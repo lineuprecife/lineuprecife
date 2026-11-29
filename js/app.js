@@ -141,9 +141,48 @@ function cargaAbrev(txt){   /* texto simples (tabela, impressão, busca): BARRIL
 function cargaHtml(txt){   /* cartão: um produto por linha; passar o mouse na sigla mostra o nome da embalagem */
   return cargaParse(txt).map(function(r){ var q = cargaQtd(r), P = String(r.p).trim().toUpperCase(), rot = r.e.length ? r.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P); return '<div class="cargo-l">' + rot + (q ? ' <span class="meta">(' + esc(q) + ')</span>' : '') + '</div>'; }).join("");
 }
+/* ---- Produtos do navio (linhas): cada produto tem sentido (descarga/embarque), característica, toneladas, operador, origem/destino e,
+   só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; o navio só passa a ter "linhas" depois do toItem (edit.js). */
+function numStr(x){ return (x === "" || x == null) ? "" : qtdFmt(String(x).replace(".", ",")); }
+function linhaFront(l){   /* formato da API (embalagens em siglas, números) -> formato da tela (índices, textos formatados) */
+  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || ""};
+}
+function linhasDe(s){   /* sem lista vinda da API (leitura direta da planilha), monta a partir do texto da carga */
+  if(s.linhas) return s.linhas;
+  return cargaParse(s.carga).map(function(r, i){ return {id:"l" + i, s:s.mod === "EXPORTAÇÃO" ? "E" : "D", p:r.p, e:r.e, u:r.u, pu:r.pu, t:r.t, m:"", cli:"", op:"", od:""}; });
+}
+function opsDe(s){ var o = [], k = {}; linhasDe(s).forEach(function(l){ var v = String(l.op || "").trim(), c = v.toUpperCase(); if(v && !k[c]){ k[c] = 1; o.push(v); } }); return o; }
+function somaSent(s, sent, campo){ var t = 0; linhasDe(s).forEach(function(l){ if(!sent || l.s === sent) t += qtdNum(l[campo || "t"]); }); return t; }
+function subtotHtml(s, campo){   /* navio que descarrega e embarca: mostra o subtotal de cada sentido sem tirar o total do navio */
+  var d = somaSent(s, "D", campo), e = somaSent(s, "E", campo);
+  return d > 0 && e > 0 ? '<div class="meta">Descarga ' + num(d) + ' t · Embarque ' + num(e) + ' t</div>' : "";
+}
+function linhaQtd(l, lista){
+  var t = qtdNum(l.t), q = [];
+  if(l.m !== "" && (lista === "atracados" || lista === "desatracados")) q.push(lista === "atracados" && t > 0 ? num(qtdNum(l.m)) + " de " + num(t) + " t" : num(qtdNum(l.m)) + " t");
+  else if(t > 0) q.push(num(t) + " t");
+  if(l.u) q.push(l.u + " un");
+  return q.join(" · ");
+}
+function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
+  var ed = typeof EDIT !== "undefined" && EDIT.on, multi = opsDe(s).length > 1;
+  return linhasDe(s).map(function(l){
+    var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
+    var ic = l.s ? '<span class="sent ' + (l.s === "E" ? "e" : "d") + '" title="' + (l.s === "E" ? "Embarque (exportação)" : "Descarga (importação)") + '">' + (l.s === "E" ? "↑" : "↓") + '</span> ' : "";
+    var q = linhaQtd(l, lista), meta = [];
+    if(q) meta.push(esc(q)); if(multi && l.op) meta.push(esc(l.op)); if(l.od) meta.push((l.s === "E" ? "para " : "de ") + esc(l.od));
+    return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
+  }).join("");
+}
+function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) */
+  return linhasDe(s).map(function(l){
+    var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, "");
+    return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (q ? " (" + q + ")" : "");
+  }).join(" / ");
+}
 function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as siglas que aparecem na lista mostrada */
   var usa = {};
-  (itens || []).forEach(function(s){ if(s.tipo) return; cargaParse(s.carga).forEach(function(r){ r.e.forEach(function(i){ usa[i] = 1; }); }); });
+  (itens || []).forEach(function(s){ if(s.tipo) return; linhasDe(s).forEach(function(r){ r.e.forEach(function(i){ usa[i] = 1; }); }); });
   var out = EMBS.filter(function(m, i){ return usa[i]; }).map(function(m){ return '<b>' + m[1] + '</b> = ' + m[0]; });
   if((itens || []).some(function(s){ return ehCB(s.cais); })) out.push('<b>C/B</b> = a contra bordo (embarcação atracada ao lado de outra, e não direto no cais)');
   return out;
@@ -398,56 +437,61 @@ function rel(s,verb){
 function num(n){return Number(n||0).toLocaleString("pt-BR")}
 function modPill(m){
   if(!m) return "";
-  return '<span class="pill'+(m==="EXPORTAÇÃO"?" exp":"")+'">'+esc(cap(m))+'</span>';
+  return String(m).split(" + ").map(function(x){ return '<span class="pill'+(x==="EXPORTAÇÃO"?" exp":"")+'">'+esc(cap(x))+'</span>'; }).join(" ");
 }
 function listOf(id){ return (data[id] && data[id].items) || []; }
 
 /* IMO: tira espaços e o ".0" que a planilha às vezes coloca (9346811.0 -> 9346811) */
 function imoLimpo(v){ return String(v == null ? "" : v).replace(/\s+/g, "").replace(/\.0+$/, ""); }
-/* IMO vira link para a página da embarcação no MarineTraffic (abre em nova guia). Só se o IMO tiver 6 ou 7 números. */
+/* IMO vira link que abre o MAPA AO VIVO com a embarcação (nova guia). Só se o IMO tiver 6 ou 7 números.
+   Para trocar o site do mapa, mude só IMO_MAPA_URL ({imo} é substituído pelo número). Alternativas:
+     MarineTraffic (página da embarcação): https://www.marinetraffic.com/en/ais/details/ships/imo:{imo}
+     VesselFinder (mapa ao vivo):          https://www.vesselfinder.com/?imo={imo} */
+var IMO_MAPA_URL = "https://www.vesselfinder.com/?imo={imo}";
 function imoLink(imo){
   var n = imoLimpo(imo);
   if(!/^\d{6,7}$/.test(n)) return esc(n);
-  return '<a class="imo-link" href="https://www.marinetraffic.com/en/ais/details/ships/imo:' + n + '" target="_blank" rel="noopener noreferrer" title="Ver os dados desta embarcação no MarineTraffic">' + esc(n) + '</a>';
+  return '<a class="imo-link" href="' + IMO_MAPA_URL.replace("{imo}", n) + '" target="_blank" rel="noopener noreferrer" title="Ver esta embarcação ao vivo no mapa">' + esc(n) + '</a>';
 }
 function dt(v){ return '<span class="dt">'+esc(fmt(v))+'</span>'; }   /* data inteira numa linha só: quem quebra é o rótulo, não a data */
 function rowBase(s,lista){
   var prevList = lista==="rascunhos" || lista==="previstos" || lista==="fundeados", special = !!s.tipo;
   var pct = s.prev>0 ? Math.min(100,Math.round((s.mov||0)/s.prev*100)) : 0;
-  var meta = [];   /* dados do navio, um embaixo do outro: nunca quebram no meio */
+  var ops = opsDe(s), meta = [];   /* dados do navio, um embaixo do outro: nunca quebram no meio */
   function sp(r, v, mono){ return '<div><span>'+r+'</span> <b'+(mono?' class="mono"':'')+'>'+esc(v)+'</b></div>'; }
   if(s.cbo) meta.push(sp('<abbr title="Carimbo: registro que a embarcação recebe no porto a cada atracação">CBO (Carimbo)</abbr>', s.cbo, 1));
   if(imoLimpo(s.imo)) meta.push('<div><span>IMO</span> <b class="mono">'+imoLink(s.imo)+'</b></div>');
   if(s.comp) meta.push(sp("Compr.", s.comp));
   if(s.calado) meta.push(sp("Calado", s.calado));
+  if(prevList && s.anterior) meta.push(sp("Vem de", s.anterior));   /* de onde vem fica junto da embarcação, não do peso */
   if(ehCB(s.cais)){ var hcb = typeof cbHost === "function" ? cbHost(s) : ""; meta.push(sp("A contra bordo de", hcb || "outra embarcação")); }
   var nv = navegacaoItem(s);
   if(nv) meta.push('<div><span>Navegação</span> <b title="'+nv.nome+'">'+nv.nome+'</b></div>');
   var cargo = special
-    ? '<div class="cargo">'+esc(s.tipo)+'</div><span class="pill neutral">Sem carga</span>'
-    : '<div class="cargo" title="'+esc(cap(s.carga)||"")+'">'+(cargaHtml(s.carga)||"Não informada")+'</div>'+modPill(s.mod)+(s.origem?'<div class="meta">'+(s.mod==="IMPORTAÇÃO"?"Origem":s.mod==="EXPORTAÇÃO"?"Destino":"Origem/destino")+': '+esc(s.origem)+'</div>':'');
+    ? '<div class="cargo">'+esc(String(s.tipo).toUpperCase())+'</div><span class="pill neutral">Sem carga</span>'
+    : '<div class="cargo" title="'+esc(cap(s.carga)||"")+'">'+(cargaHtmlL(s,lista)||"Não informada")+'</div>'+modPill(s.mod)+(!s.linhas&&s.origem?'<div class="meta">'+(s.mod==="IMPORTAÇÃO"?"Origem":s.mod==="EXPORTAÇÃO"?"Destino":"Origem/destino")+': '+esc(s.origem)+'</div>':'');
   var when, prog;
   if(prevList){
     var chega = rel(s.chegada,"chega");
     when = '<div>'+(lista==="fundeados"?'Chegada confirmada ':'Previsão de chegada ')+dt(s.chegada)+'</div>'+(chega?'<div class="rel">'+esc(chega)+'</div>':'')+(s.atracacao?'<div>Previsão de atracação '+dt(s.atracacao)+'</div>':'')+(s.saida?'<div>Previsão de saída '+dt(s.saida)+'</div>':'');
-    prog = '<div><b>'+num(s.prev)+'</b> t</div>'+(s.anterior?'<div class="meta">Vem de '+esc(s.anterior)+'</div>':'');
+    prog = '<div><b>'+num(s.prev)+'</b> t</div>'+subtotHtml(s);
   } else {
     when = '<div>Atracação '+dt(s.chegada)+'</div>'+
       (s.saida?'<div>Previsão de saída '+dt(s.saida)+'</div>'+(lista==="atracados"?'<div class="rel">'+esc(rel(s.saida,"sai"))+'</div>':''):'<div class="meta">Previsão de saída não informada</div>');
     if(special || !s.prev){ prog = '<span class="meta">Sem movimentação de carga</span>'; }
-    else if(lista==="fundeados"){ prog = '<div><b>'+num(s.prev)+'</b> t previstas</div>'; }
-    else { prog = '<div class="bar"><i style="width:'+pct+'%"></i></div><div><b>'+num(s.mov)+'</b> de '+num(s.prev)+' t · '+pct+'%</div><div class="meta">Saldo '+num(s.prev-(s.mov||0))+' t</div>'; }
+    else if(lista==="fundeados"){ prog = '<div><b>'+num(s.prev)+'</b> t previstas</div>'+subtotHtml(s); }
+    else { prog = '<div class="bar"><i style="width:'+pct+'%"></i></div><div><b>'+num(s.mov)+'</b> de '+num(s.prev)+' t · '+pct+'%</div><div class="meta">Saldo '+num(s.prev-(s.mov||0))+' t</div>'+subtotHtml(s); }
   }
   if(lista==="desatracados"){
     when = (s.chegada?'<div>Atracação '+dt(s.chegada)+'</div>':'')+(s.saida?'<div>Saída '+dt(s.saida)+'</div>':'<div class="meta">Saída não informada</div>');
-    if(!special && (s.mov||s.prev)) prog = '<div><b>'+num(s.mov||s.prev)+'</b> t movimentadas</div>';
+    if(!special && (s.mov||s.prev)) prog = '<div><b>'+num(s.mov||s.prev)+'</b> t movimentadas</div>'+(s.mov ? subtotHtml(s,"m") : subtotHtml(s));
   }
   return '<div class="row">'+
     '<div class="c-berth berth-n'+(s.cais.length>3?' sm':'')+'"'+(ehCB(s.cais)?' title="Berço '+esc(caisBase(s.cais))+' · a contra bordo (atracada ao lado de outra embarcação)"':'')+'><small>BERÇO</small>'+(s.cais?esc(s.cais):"—")+'</div>'+
     '<div class="c-ship"><div class="ship">'+bandeiraHtml(s.nacionalidade)+esc(s.navio)+'</div><div class="specs">'+meta.join("")+'</div></div>'+
     '<div class="c-rest">'+
       '<div class="c-cargo"><span class="lab">Carga</span>'+cargo+'</div>'+
-      '<div class="c-who who"><span class="lab">Agência / Operador</span><b>'+esc(s.agencia||"Não informada")+'</b><span class="meta">'+(s.operador?esc(s.operador):"Sem operador")+'</span></div>'+
+      '<div class="c-who who"><span class="lab">Agência / Operador</span><b>'+esc(s.agencia||"Não informada")+'</b><span class="meta">'+(ops.length>1?"Operador por produto":ops.length===1?esc(ops[0]):(s.operador?esc(s.operador):"Sem operador"))+'</span></div>'+
       '<div class="c-when when"><span class="lab">Datas</span>'+when+'</div>'+
       '<div class="c-prog prog"><span class="lab">'+esc(HEADS[lista][5])+'</span>'+prog+'</div>'+
     '</div></div>';

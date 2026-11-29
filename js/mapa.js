@@ -99,7 +99,7 @@ function renderMapa(){
   var box = document.getElementById("dots"); if(!box) return;
   mapaBercos();
   box.innerHTML = mapaPos(listOf("atracados")).map(function(d){
-    var s = d.s, cls = s.mod === "IMPORTAÇÃO" ? "imp" : s.mod === "EXPORTAÇÃO" ? "exp" : "out", fx = d.x / MAPA.W;
+    var s = d.s, cls = s.mod === "IMPORTAÇÃO" ? "imp" : s.mod === "EXPORTAÇÃO" ? "exp" : comCarga(s.mod) ? "mix" : "out", fx = d.x / MAPA.W;
     /* O desenho vem com a proa para o oeste (sentido do cais). Boreste atracado: a proa fica nesse sentido. Bombordo atracado: espelha, proa para o leste. */
     var bd = mapaBordo(s), cb = cbHost(s), cbTxt = ehCB(s.cais) ? "a contra bordo" + (cb ? " de " + cb : " de outra embarcação") : "";
     var bdTxt = bd === "BE" ? "Boreste" : bd === "BB" ? "Bombordo" : "";

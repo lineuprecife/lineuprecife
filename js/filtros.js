@@ -7,7 +7,9 @@ var FMS = [
   {k:"cais",     label:"Berço"},
   {k:"agencia",  label:"Agência de navegação"},
   {k:"operador", label:"Operador portuário"},
-  {k:"carga",    label:"Carga"},
+  {k:"cliente",  label:"Cliente"},          /* só aparece para quem entrou: o público não recebe o cliente */
+  {k:"carga",    label:"Produto"},
+  {k:"caract",   label:"Característica"},
   {k:"origem",   label:"Procedência / destino"},
   {k:"anterior", label:"Porto anterior"},
   {k:"proximo",  label:"Próximo porto"}
@@ -40,11 +42,15 @@ function fpre(p){   /* [de, ate] em AAAA-MM-DD */
 /* valores de um campo numa embarcação (sempre uma lista; o cais "0 E 1" vale para os dois cais) */
 function fvals(s, k){
   if(k === "cais"){ var ks = caisKeys(s.cais); return ks.length ? ks : (s.cais ? [s.cais] : []); }
+  function dist(f){ var o = [], seen = {}; linhasDe(s).forEach(function(l){ var v = String(f(l) || "").trim(), c = v.toUpperCase(); if(v && !seen[c]){ seen[c] = 1; o.push(v); } }); return o; }
   if(k === "carga"){
     if(s.tipo) return [cap(String(s.tipo))];
-    var ps = cargaParse(s.carga).map(function(r){ return cap(r.p); });
-    return ps.filter(function(p, i){ return ps.indexOf(p) === i; });
+    return dist(function(l){ return cap(String(l.p)); });
   }
+  if(k === "operador"){ var ops = opsDe(s); return ops.length ? ops : (s.operador ? [s.operador] : []); }   /* um por produto */
+  if(k === "cliente") return dist(function(l){ return l.cli; });
+  if(k === "origem"){ var ods = dist(function(l){ return l.od; }); return ods.length ? ods : (s.origem ? [s.origem] : []); }
+  if(k === "caract"){ var cs = []; linhasDe(s).forEach(function(l){ l.e.forEach(function(i){ var n = EMBS[i][0] + " (" + EMBS[i][1] + ")"; if(cs.indexOf(n) < 0) cs.push(n); }); }); return cs; }
   return s[k] ? [s[k]] : [];
 }
 function caisN(l){ var k = caisKeys(l)[0]; return k === undefined ? 99 : (k === "00-TA" ? 0 : parseInt(k, 10)); }   /* 00-TA vale 0 (primeiro); 1 a 9 em ordem; o que não for berço vai para o fim */
@@ -60,7 +66,7 @@ function fopts(id, k){
 
 function matches(s){
   var id = state.tab, f = fget(id);
-  if(f.mod){ if(f.mod === "_SEM"){ if(!s.tipo) return false; } else if(s.mod !== f.mod) return false; }
+  if(f.mod){ if(f.mod === "_SEM"){ if(!s.tipo) return false; } else if(String(s.mod || "").indexOf(f.mod) < 0) return false; }   /* navio com descarga e embarque aparece nos dois filtros */
   for(var i = 0; i < FMS.length; i++){
     var k = FMS[i].k;
     if(f[k].length && !fvals(s, k).some(function(v){ return f[k].indexOf(fkey(v)) >= 0; })) return false;
@@ -76,7 +82,7 @@ function matches(s){
     if(f.cmax !== "" && c > toNum(f.cmax)) return false;
   }
   if(state.q){
-    var hay = [s.navio, s.carga, s.agencia, s.operador, s.origem, s.tipo, s.cais, s.cbo, s.imo, s.anterior, s.proximo].join(" ").toLowerCase();
+    var hay = [s.navio, s.carga, s.agencia, s.operador, s.origem, s.tipo, s.cais, s.cbo, s.imo, s.anterior, s.proximo, linhasDe(s).map(function(l){ return l.cli + " " + l.op + " " + l.od; }).join(" ")].join(" ").toLowerCase();
     if(hay.indexOf(state.q) < 0) return false;
   }
   return true;

@@ -20,11 +20,13 @@ function valorCol(s, k){
   if(k === "saldo") return (s.prev || 0) - (s.mov || 0);
   if(k === "navegacao") return (navegacaoItem(s) || {}).nome || "";
   if(k === "nacionalidade"){ var p = acharPais(s.nacionalidade); return p ? p.nome.toUpperCase() : String(s.nacionalidade || "").toUpperCase(); }   /* gentílico: "Panamenha", não "Panamá" */
-  if(k === "carga") return s.tipo ? s.carga : cargaAbrev(s.carga);                                                 /* BARRILHA-GR, DIVERSOS-CG */
+  if(k === "carga") return s.tipo ? String(s.tipo).toUpperCase() : cargaAbrevL(s);                                                       /* ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB */
+  if(k === "cliente") return fvals(s, "cliente").join(" / ");                                                      /* só existe para quem entrou */
   return s[k];
 }
 function tabelaHtml(id, items){
-  var cols = COLS_TAB[id], ed = typeof EDIT !== "undefined" && EDIT.on;
+  var cols = COLS_TAB[id].slice(), ed = typeof EDIT !== "undefined" && EDIT.on;
+  if(ed){ var ic = cols.map(function(c){ return c[0]; }).indexOf("carga"); if(ic >= 0) cols.splice(ic + 1, 0, ["cliente", "Cliente (só quem entrou)"]); }   /* a impressão usa COLS_TAB direto: sem cliente */
   var h = '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cols.map(function(c){ return '<th' + (c[0] === 'navio' ? ' class="nv"' : '') + '>' + c[1] + '</th>'; }).join("") + (ed ? '<th>Ações</th>' : '') + '</tr></thead><tbody>';
   items.forEach(function(s){
     h += '<tr>' + cols.map(function(c){
