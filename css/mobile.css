@@ -96,7 +96,28 @@
   .ms-dev{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
   @media (prefers-reduced-motion:reduce){.msheet-bg,.msheet-p{transition:none}}
 
-  /* ---------- Barra de situações (flutuante, embaixo): ver css/abas.css ---------- */
+  /* ---------- Menu de situações: FIXO logo abaixo do cabeçalho, ícones centralizados ----------
+     (repete de propósito o que está no abas.css, para valer mesmo que só este arquivo seja atualizado) */
+  .folder::before{content:"";position:fixed;z-index:39;left:0;right:0;top:var(--hdr-h,64px);height:86px;pointer-events:none;background:linear-gradient(180deg,var(--bg) 0,var(--bg) 66%,rgba(243,245,248,0))}
+  .folder .tabs,.folder .tabs.t5{
+    --dock-pad:5px;
+    position:fixed;z-index:40;margin:0;padding:var(--dock-pad);
+    left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
+    top:calc(var(--hdr-h,64px) + 8px);bottom:auto;
+    border-radius:20px;background:rgba(255,255,255,.92);
+    -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid rgba(17,45,75,.07);
+    box-shadow:0 12px 28px -16px rgba(17,45,75,.38),0 1px 3px rgba(17,45,75,.07)
+  }
+  .folder .tab-ind{border-radius:15px}
+  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:8px 2px 7px;border-radius:15px;text-align:center}
+  .folder .tab .ic{width:20px;height:20px;margin:0 auto}
+  .folder .tab[aria-selected="true"] .ic{transform:none}
+  .folder .tab .tx{align-items:center;gap:2px;width:100%;max-width:100%;flex:none;padding:0;text-align:center}
+  .folder .tab .n{font-size:16px;text-align:center}
+  .folder .tab .l{max-width:100%;font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:none;text-align:center}
+  .folder .tabs.t5 .tab .l{font-size:8.5px;letter-spacing:0}
+
 
   /* Pasta no celular: sem moldura (a barra de situações fica embaixo); os cartões são neutros, a cor da etapa fica só na barra de progresso */
   .folder{margin-top:0}
