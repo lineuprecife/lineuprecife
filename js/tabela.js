@@ -13,7 +13,7 @@ var COLS_TAB = {
 COLS_TAB.rascunhos = COLS_TAB.previstos;
 COLS_TAB.fundeados = COLS_TAB.previstos.map(function(c, i){ return i === 0 ? ["chegada","Chegada confirmada","d"] : c; });
 
-function viewOf(id){ if(window.matchMedia && window.matchMedia("(max-width:700px)").matches) return "cartoes"; return (state.views && state.views[id]) || (id === "desatracados" ? "tabela" : "cartoes"); }
+function viewOf(id){ if(window.matchMedia && window.matchMedia("(max-width:700px)").matches) return "cartoes"; return (state.views && state.views[id]) || "cartoes"; }   /* toda lista abre primeiro em cartões; a tabela só quando a pessoa escolhe */
 
 /* valor de texto de uma coluna, igual na tela e na impressão */
 function valorCol(s, k){

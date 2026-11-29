@@ -477,6 +477,8 @@ function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> [
 function renderBerths(){ if(typeof renderMapa === "function") renderMapa(); }   /* a antiga grade "Ocupação dos berços" saiu; o mapa é a ocupação */
 function renderPanel(){
   var id = state.tab, el = $("panel");
+  el.classList.remove("enter");   /* animação de entrada só quando a aba muda (ou na 1ª abertura), não a cada atualização automática */
+  if(data[id] && state._abaVista !== id){ state._abaVista = id; void el.offsetWidth; el.classList.add("enter"); }   /* só conta como "vista" depois que os dados chegaram */
   el.classList.remove("wide");   /* só a tabela completa usa a largura quase total da tela */
   var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados";
    /* mapa só faz sentido para quem está atracado */
