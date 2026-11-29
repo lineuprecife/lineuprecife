@@ -683,6 +683,17 @@ document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !$("m
 (function(){ var t = document.querySelector(".top"), on = false;
   function f(){ var v = window.scrollY > 4; if(v !== on){ on = v; t.classList.toggle("stuck", v); } }
   window.addEventListener("scroll", f, {passive:true}); f(); })();
+/* Alturas do cabeçalho fixo (e do aviso de erro, se houver): o menu de situações se apoia nelas (ver abas.css) */
+function syncTop(){
+  var t = document.querySelector(".top"), w = $("warn"), root = document.documentElement.style;
+  var h = t ? t.offsetHeight : 0;
+  root.setProperty("--top-h", h+"px");
+  root.setProperty("--hdr-h", (h + (w && !w.hidden ? w.offsetHeight : 0))+"px");
+}
+syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("load", syncTop);
+if(window.ResizeObserver){ var _ro = new ResizeObserver(syncTop); _ro.observe(document.querySelector(".top")); _ro.observe($("warn")); }
+/* a dica "deslize" do mapa some assim que a pessoa mexe nele */
+(function(){ var w = document.querySelector(".mapa-wrap"), c = document.querySelector(".mapa-card"); if(w && c) w.addEventListener("scroll", function(){ c.classList.add("moved"); }, {once:true, passive:true}); })();
 function renderHead(){
   var base = data.atracados || data.previstos || null;
   var stampTxt = (base && base.atualizado) || "—";
@@ -707,7 +718,7 @@ function renderHead(){
     $("warn-t").textContent = "Não foi possível ler "+(bad.length>1?"as abas ":"a aba ")+bad.join(", ")+". Confira se a planilha está compartilhada como \"Qualquer pessoa com o link\" (leitor) e se o nome da aba está igual ao da planilha."+(lastErr==="cabecalho"?" A primeira linha da aba precisa ter as colunas Situação e Navio.":"")+(lastOk?" Os dados abaixo são da última leitura, às "+lastOk+".":"");
   } else w.hidden = true;
 }
-function renderAll(){ renderHead(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }
+function renderAll(){ renderHead(); syncTop(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }
 
 function refresh(){
   if(CONFIG.api) return refreshApi();
