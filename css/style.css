@@ -714,3 +714,4 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 .viewsw button{display:inline-grid;place-items:center;width:44px;padding:0;min-height:38px}
 
 .cargo-l .cargo-o{font-weight:500;line-height:1.35;margin-top:1px}
+.cargo-l .cargo-op{font-weight:500}
