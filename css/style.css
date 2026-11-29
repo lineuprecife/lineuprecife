@@ -254,6 +254,7 @@ footer b{color:var(--ink);font-weight:600}
 .dots{position:absolute;inset:0}
 .dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6);cursor:pointer}
 .dot.imp,.lg.imp{background:var(--blue)}
+.dot.mix,.lg.mix{background:#2F9E8F}
 .dot.exp,.lg.exp{background:var(--sun)}
 .dot.out,.lg.out{background:var(--muted)}
 .dot span{position:absolute;bottom:135%;left:50%;transform:translateX(-50%);display:none;z-index:5;background:var(--head);color:#fff;padding:5px 9px;border-radius:6px;font:600 12px/1.3 var(--f-body);white-space:nowrap;pointer-events:none}
@@ -270,6 +271,7 @@ footer b{color:var(--ink);font-weight:600}
 .navmap svg{display:block;width:100%;height:auto;overflow:visible;transform:rotate(var(--giro,0deg)) scaleX(var(--esp,1));transform-origin:50% 50%}   /* gira só o desenho, pelo centro; o nome continua reto */
 .navmap .h{stroke:#fff;stroke-width:1.6;vector-effect:non-scaling-stroke}
 .navmap.imp .h{fill:var(--blue)}
+.navmap.mix .h{fill:#2F9E8F}
 .navmap.exp .h{fill:var(--sun)}
 .navmap.out .h{fill:var(--muted)}
 .navmap .c{fill:rgba(255,255,255,.88)}
@@ -787,3 +789,8 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
   body dialog[open]{animation:luDlg .32s var(--ease)}
   .folder-body .tabaviso:not([hidden]){animation:luFadeUp .45s var(--ease) backwards}
 }
+
+/* produtos do navio: ↓ descarga / ↑ embarque */
+.sent{display:inline-block;width:1.1em;text-align:center;font-weight:800;color:var(--blue)}
+.sent.e{color:var(--sun-ink)}
+.cargo-l .cli{font-weight:600}
