@@ -13,7 +13,7 @@
    ===================================================================================== */
 @media (max-width:700px){
 
-  html{scroll-padding-bottom:84px}
+  html{scroll-padding-bottom:104px}
   body{font-size:14px;padding-bottom:0;-webkit-tap-highlight-color:transparent}
   .wrap{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
 
@@ -35,28 +35,16 @@
   .stamp .resp-ct{justify-content:center;gap:0 12px;margin-top:1px;font-size:11px}
   .nav{height:6px;border-bottom-width:3px}
 
-  /* ---------- Barra de situações fixa embaixo ---------- */
-  .tabs,.tabs.t5{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;gap:0;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(11,34,54,.1);grid-template-columns:repeat(4,minmax(0,1fr))}
-  .tabs.t5{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .tab{position:relative;align-items:center;justify-content:center;gap:1px;min-height:56px;padding:8px 2px 7px;border:0;border-radius:0;background:transparent;text-align:center}
-  .tab:hover{border-color:transparent}
-  .tab .n{font-size:18px;line-height:1.1;color:var(--c,var(--ink))}
-  .tab .l{font-size:10px;line-height:1.2;letter-spacing:0;text-transform:none;font-weight:600;color:var(--c-ink,var(--muted));max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .tab::before{content:"";position:absolute;top:0;left:20%;right:20%;height:3px;border-radius:0 0 3px 3px;background:var(--c,var(--blue));opacity:.35}
-  .tabs.t5 .tab .l{font-size:9px;letter-spacing:-.01em}
-  .tab[aria-selected="true"]{background:var(--c-soft,var(--blue-soft));color:var(--c-ink,var(--blue))}
-  .tab[aria-selected="true"] .n,.tab[aria-selected="true"] .l{color:var(--c-ink,var(--blue))}
-  .tab[aria-selected="true"]::before{left:8%;right:8%;opacity:1}
+  /* ---------- Barra de situações (flutuante, embaixo): ver css/abas.css ---------- */
 
-  /* Pasta no celular: sem moldura (a barra de situações fica embaixo); cada cartão ganha a faixa da cor da situação */
+  /* Pasta no celular: sem moldura (a barra de situações fica embaixo); os cartões são neutros, a cor da etapa fica só na barra de progresso */
   .folder{margin-top:0}
   .folder-body{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
   .list>.row:not(.head):active{transform:scale(.992)}
   .list>.row .c-berth{border-radius:12px}
   .folder-body .tools{margin-top:10px}
-  .list>.row:not(.head){border-left:5px solid var(--c,var(--blue))}
-  .list .c-berth{background:var(--c-soft,var(--blue-soft));color:var(--c,var(--blue))}
-  .list .c-berth small{color:var(--c,var(--blue))}
+  .list .c-berth{background:#F2F5F9;color:#1F3249}
+  .list .c-berth small{color:#6A7888}
 
   /* ---------- Barra do editor: quem está logado, "Nova embarcação" em destaque e os atalhos ---------- */
   .editbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding:10px;border-radius:12px}
@@ -119,10 +107,10 @@
   .berth .c{font-size:10px}
   .berth .s{font-size:12px}
   /* Rodapé: o mesmo do computador (faixa azul-escuro, centralizado). Fica com folga embaixo para a barra fixa de situações não cobrir o texto. */
-  footer{margin-top:26px;padding:20px 0 calc(78px + env(safe-area-inset-bottom,0px));font-size:12.5px}
+  footer{margin-top:26px;padding:20px 0 calc(100px + env(safe-area-inset-bottom,0px));font-size:12.5px}
   footer .wrap{align-items:center;gap:4px}
 
-  #toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));font-size:14px}
+  #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));font-size:14px}
 
   /* ---------- Janelas pequenas (entrar, senha, aviso, histórico...): gaveta que sobe de baixo ---------- */
   dialog:not(.wide){inset:auto 0 0 0;margin:0;width:100%;max-width:100%;max-height:88dvh;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(5,15,25,.25)}
@@ -189,7 +177,6 @@
 /* telas muito estreitas */
 @media (max-width:360px){
   .brand h1{font-size:14px}
-  .tab .l{font-size:9px}
   .list>.row .acts .btn{font-size:13px}
   dialog.wide .btns .btn{font-size:13px}
 }

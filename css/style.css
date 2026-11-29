@@ -44,13 +44,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .warn{background:var(--danger-soft);color:var(--danger);border-bottom:1px solid var(--line)}
 .warn .wrap{padding-block:10px;font-size:14px}
 
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
-.tab{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px;min-width:0}
-.tab .n{font:700 30px/1 var(--f-display)}
-.tab .l{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.tab:hover{border-color:var(--blue)}
-.tab[aria-selected="true"]{background:var(--head);border-color:var(--head);color:var(--head-ink)}
-.tab[aria-selected="true"] .l{color:var(--head-muted)}
 
 .berths{margin-top:20px}
 .sec-t{font:600 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
@@ -154,10 +147,8 @@ footer b{color:var(--ink);font-weight:600}
   .c-rest{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   .c-prog{grid-column:1/-1}
   .lab{display:block;font:600 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
-  .tab .n{font-size:26px}
 }
 @media (max-width:520px){
-  .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
   .stamp{text-align:left}
 }
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
@@ -178,9 +169,6 @@ footer b{color:var(--ink);font-weight:600}
 .nav h1{margin:0;font:700 clamp(18px,3vw,24px)/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase}
 .nav span{font-size:13px;color:var(--head-muted)}
 .sec-t{font:700 18px var(--f-display);letter-spacing:0;text-transform:none;color:var(--blue);border-left:4px solid var(--sun);padding-left:10px}
-.tab .n{color:var(--blue)}
-.tab[aria-selected="true"] .n{color:#fff}
-.tab[aria-selected="true"]{border-bottom:4px solid var(--sun)}
 .ship{color:var(--blue)}
 @media not all /* modo escuro desligado: a página é sempre clara */{.logo{background:#fff;padding:5px 10px}.ship,.tab .n,.sec-t{color:var(--ink)}}
 @media (max-width:520px){.logo img{height:52px}}
@@ -231,7 +219,6 @@ footer b{color:var(--ink);font-weight:600}
   .stamp{font-size:12px}
   .right .btn{padding:8px 12px;min-height:40px;font-size:14px}
   .nav{height:8px;border-bottom-width:3px}
-  .tab{padding:10px 12px}
   .berth-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .berth{padding:6px 7px;height:86px}
   .berth .s{font-size:11.5px}
@@ -323,7 +310,6 @@ footer b{color:var(--ink);font-weight:600}
   .c-when,.c-prog{grid-column:1/-1}
   .row{padding:14px 12px;gap:10px 12px}
   .ship{font-size:17px}
-  .tabs{gap:8px}
 }
 .search{text-overflow:ellipsis}
 
@@ -350,7 +336,7 @@ footer b{color:var(--ink);font-weight:600}
 .aviso span{flex:1 1 240px;min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .tabaviso{margin-top:14px}
 .tabaviso .aviso{background:#FFF6DA;color:#5C4300;border-color:#F1DB9C;border-left-color:#F2B705}
-.avisos+.tabs,.editbar+.avisos{margin-top:16px}
+.editbar+.avisos{margin-top:16px}
 
 /* Tabela completa no celular: igual à do PC, deslizando para os lados com o dedo */
 @media (max-width:700px){
@@ -358,17 +344,6 @@ footer b{color:var(--ink);font-weight:600}
   .tbl{font-size:13px}
   .tbl th,.tbl td{padding:9px 10px}
 }
-
-/* Celular: os 4 botões das abas lado a lado, sem rolagem lateral */
-@media (max-width:520px){
-  .tabs{gap:5px}
-  .tab{padding:8px 4px 7px;align-items:center;text-align:center;gap:3px;border-radius:7px}
-  .tab .n{font-size:20px}
-  .tab .l{font-size:8.5px;letter-spacing:0;max-width:100%;overflow:hidden;text-overflow:clip}
-  .tab[aria-selected="true"]{border-bottom-width:3px}
-}
-@media (max-width:350px){ .tabs{gap:4px} .tab{padding:8px 1px 7px} .tab .l{font-size:7px} .tab .n{font-size:18px} }
-@media (min-width:375px) and (max-width:520px){ .tab .l{font-size:9px;letter-spacing:0} }
 
 /* Celular: o subtítulo ocupa a largura toda, abaixo do logo e do título, em uma linha só */
 @media (max-width:700px){
@@ -431,11 +406,6 @@ footer b{color:var(--ink);font-weight:600}
   .aviso{padding:8px 12px;font-size:12.5px}
   .avisos{margin-top:12px}
 
-  /* Abas de situação */
-  .tabs{margin-top:12px}
-  .tab{padding:7px 3px 6px}
-  .tab .n{font-size:19px}
-
   /* Busca, filtros e modo de exibição */
   .tools{margin-top:14px}
   .tools-row{gap:8px}
@@ -482,7 +452,6 @@ footer b{color:var(--ink);font-weight:600}
 }
 @media (max-width:520px){
   .list .ship{font-size:15px}
-  .tabs{gap:5px}
 }
 
 
@@ -650,49 +619,6 @@ footer .f-dev{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,
 }
 
 /* =====================================================================
-   PASTAS DE ARQUIVO: cada situação tem a sua aba e o seu tom de azul.
-   Previstos = azul-claro · Fundeados = azul-ciano · Atracados = azul do Porto · Desatracados = azul-marinho.
-   Para mudar uma cor, troque os três valores da linha da situação (--c = cor forte, --c-soft = fundo suave, --c-ink = texto).
-   ===================================================================== */
-.folder{--c:#1F5F9E;--c-soft:#E8EFF7;--c-ink:#174A7C;margin-top:20px}
-.folder[data-t="previstos"],.folder .tab[data-t="previstos"]{--c:#4F83B5;--c-soft:#EDF3F9;--c-ink:#355F88}
-.folder[data-t="fundeados"],.folder .tab[data-t="fundeados"]{--c:#3E8FA3;--c-soft:#E8F2F5;--c-ink:#2A6677}
-.folder[data-t="atracados"],.folder .tab[data-t="atracados"]{--c:#1F5F9E;--c-soft:#E8EFF7;--c-ink:#174A7C}
-.folder[data-t="desatracados"],.folder .tab[data-t="desatracados"]{--c:#34465F;--c-soft:#ECEFF3;--c-ink:#2B3A4F}
-.folder[data-t="rascunhos"],.folder .tab[data-t="rascunhos"]{--c:#7C8797;--c-soft:#EEF0F3;--c-ink:#515C6B}
-
-/* corpo da pasta: borda de cima na cor da aba aberta */
-.folder-body{position:relative;z-index:0;background:linear-gradient(var(--c-soft),var(--surface) 96px);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:0 14px 14px 14px;padding:2px 16px 18px;box-shadow:0 8px 20px rgba(11,34,54,.07)}
-.folder-body .tools{margin-top:14px}
-.folder-body .tabaviso{margin-top:14px}
-.folder .list{border-color:var(--c-soft);box-shadow:0 1px 3px rgba(11,34,54,.06)}
-.folder .row.head{background:var(--c-soft);color:var(--c-ink)}
-.folder .berth-n{color:var(--c)}
-.folder .ship{color:var(--c-ink)}
-.folder .bar i{background:var(--c)}
-.folder .seg button[aria-pressed="true"]{color:var(--c-ink)}
-.folder .btn-f.on{border-color:var(--c);background:var(--c-soft);color:var(--c-ink)}
-.folder .tbl th{background:var(--c-soft);color:var(--c-ink);box-shadow:inset 0 -2px 0 var(--c)}
-.folder .tbl td.nv{color:var(--c-ink)}
-.folder .tbl tr:hover td{background:var(--c-soft)}
-
-@media (min-width:701px){
-  .folder .tabs{display:flex;align-items:flex-end;gap:6px;margin:0;padding:0}
-  .folder .tab{flex:0 1 214px;min-width:0;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;padding:10px 16px 9px;background:var(--c-soft);color:var(--c-ink);border:1px solid var(--c);border-top:4px solid var(--c);border-bottom:0;border-radius:14px 14px 0 0;transition:margin-top .12s ease,background .12s ease}
-  .folder .tab:hover{margin-top:3px;border-color:var(--c)}
-  .folder .tab .l{order:1;font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--c-ink)}
-  .folder .tab .n{order:2;min-width:30px;padding:2px 9px;border-radius:999px;background:var(--surface);color:var(--c);font:700 15px/1.3 var(--f-display);text-align:center}
-  .folder .tab[aria-selected="true"]{position:relative;z-index:1;margin-top:0;margin-bottom:-4px;padding-top:13px;padding-bottom:13px;background:var(--c);border-color:var(--c);color:#fff}
-  .folder .tab[aria-selected="true"] .l{color:#fff}
-  .folder .tab[aria-selected="true"] .n{background:#fff;color:var(--c)}
-  .folder .list>.row:not(.head){box-shadow:inset 4px 0 0 var(--c)}
-}
-@media (min-width:701px) and (max-width:900px){
-  .folder .tab{flex-basis:0;flex-grow:1;padding-inline:10px}
-  .folder .tab .l{font-size:11px;letter-spacing:.04em}
-}
-
-/* =====================================================================
    ACABAMENTO PREMIUM: cores suaves, sombras em camadas, cantos generosos e movimento discreto.
    Tudo aqui é só aparência; nenhuma informação ou função muda.
    ===================================================================== */
@@ -711,9 +637,8 @@ body{background:linear-gradient(180deg,#F9FAFC 0,var(--bg) 380px) no-repeat,var(
 .btn-lock{border-color:var(--line);box-shadow:var(--sh-1);transition:transform .2s var(--ease),box-shadow .2s,background .2s,border-color .2s}
 .btn-lock:hover{transform:translateY(-1px);box-shadow:var(--sh-2)}
 
-/* pasta: corpo com sombra em camadas */
-.folder-body{border-radius:0 18px 18px 18px;background:linear-gradient(var(--c-soft),var(--surface) 120px);box-shadow:var(--sh-3)}
-.folder .list{border-radius:14px;box-shadow:var(--sh-1);border-color:#E9EEF3}
+/* lista: cantos generosos e linhas discretas (cores das abas: ver css/abas.css) */
+.folder .list{border-radius:14px}
 .folder .row.head{font-size:10.5px;letter-spacing:.14em;border-bottom:1px solid #E1E8EF}
 .folder .list>.row:not(.head){transition:background .25s ease,box-shadow .25s ease;border-top-color:#EEF2F6}
 
@@ -756,13 +681,11 @@ body dialog{border-radius:20px;box-shadow:0 2px 6px rgba(10,30,55,.10),0 36px 90
 body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 
 @media (min-width:701px){
-  .folder .tab{box-shadow:0 -1px 0 rgba(255,255,255,.7) inset}
-  .folder .tab[aria-selected="true"]{box-shadow:0 -8px 18px -10px rgba(17,45,75,.45)}
-  .folder .c-berth{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:58px;min-height:58px;border-radius:14px;background:var(--c-soft);box-shadow:inset 0 0 0 1px rgba(17,45,75,.06)}
+  .folder .c-berth{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:58px;min-height:58px;border-radius:14px;background:#F2F5F9;box-shadow:inset 0 0 0 1px rgba(17,45,75,.06)}
   .folder .c-berth small{margin:0 0 2px}
 }
 @media (hover:hover) and (min-width:701px){
-  .folder .list>.row:not(.head):hover{background:#F8FAFC;box-shadow:inset 4px 0 0 var(--c),0 10px 26px -14px rgba(17,45,75,.28);position:relative;z-index:1}
+  .folder .list>.row:not(.head):hover{background:#F8FAFC;box-shadow:0 10px 26px -14px rgba(17,45,75,.28);position:relative;z-index:1}
 }
 
 /* movimento: só para quem não pediu menos animação; a lista só "entra" ao abrir a aba, não a cada atualização automática */
@@ -775,17 +698,6 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
   .top .wrap{animation:luFade .7s ease backwards}
   .folder{animation:luFadeUp .65s var(--ease) .08s backwards}
   .mapa-sec{animation:luFadeUp .7s var(--ease) .2s backwards}
-  .list.enter>.row:not(.head){animation:luCard .5s var(--ease) backwards}
-  .list.enter>.row:nth-child(2){animation-delay:.03s}
-  .list.enter>.row:nth-child(3){animation-delay:.07s}
-  .list.enter>.row:nth-child(4){animation-delay:.11s}
-  .list.enter>.row:nth-child(5){animation-delay:.15s}
-  .list.enter>.row:nth-child(6){animation-delay:.19s}
-  .list.enter>.row:nth-child(7){animation-delay:.23s}
-  .list.enter>.row:nth-child(8){animation-delay:.27s}
-  .list.enter>.row:nth-child(n+9){animation-delay:.31s}
-  .list.enter .bar i{animation:luBar 1s var(--ease) .25s backwards}
-  .list.enter .tbl-wrap{animation:luFade .45s ease backwards}
   body dialog[open]{animation:luDlg .32s var(--ease)}
   .folder-body .tabaviso:not([hidden]){animation:luFadeUp .45s var(--ease) backwards}
 }
