@@ -196,7 +196,7 @@ function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Expo
   var n = naturezaDominante(s); return n ? pillNat(n) : modPill(s.mod);
 }
 function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
-  var ed = typeof EDIT !== "undefined" && EDIT.on, multi = opsDe(s).length > 1;
+  var ed = typeof EDIT !== "undefined" && EDIT.on;
   var unico = linhasDe(s).length === 1;
   return linhasDe(s).map(function(l){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
@@ -205,8 +205,7 @@ function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ desca
     var sub = "";   /* abaixo do produto: "Origem: Buenos Aires (1.000 t)"; sem origem/destino cadastrado, só "(1.000 t)" */
     if(l.od) sub += (l.s === "E" ? "Destino: " : l.s ? "Origem: " : "Origem/destino: ") + esc(l.od);
     if(q) sub += (sub ? " " : "") + "(" + esc(q) + ")";
-    if(multi && l.op) sub += (sub ? " · " : "") + esc(l.op);
-    return '<div class="cargo-l">' + ic + rot + (sub ? '<div class="meta cargo-o">' + sub + '</div>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
+    return '<div class="cargo-l">' + ic + rot + (sub ? '<div class="meta cargo-o">' + sub + '</div>' : '') + (l.op ? '<div class="meta cargo-o cargo-op">Operador: ' + esc(l.op) + '</div>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
   }).join("");
 }
 function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) (importação / mercosul) */
@@ -430,11 +429,11 @@ function nomeAba(id){ return (CONFIG.banco && !CONFIG.api) ? CONFIG.banco.sheet 
 /* === INTERFACE === */
 var MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 var HEADS = {
-  rascunhos:["Berço","Embarcação","Carga","Agência / Operador","Datas","Tonelagem prevista"],
-  atracados:["Berço","Embarcação","Carga","Agência / Operador","Datas","Carga movimentada"],
-  previstos:["Berço","Embarcação","Carga","Agência / Operador","Datas","Tonelagem prevista"],
-  fundeados:["Berço","Embarcação","Carga","Agência / Operador","Datas","Carga prevista"],
-  desatracados:["Berço","Embarcação","Carga","Agência / Operador","Datas","Carga movimentada"]
+  rascunhos:["Berço","Embarcação","Carga","Agência","Datas","Tonelagem prevista"],
+  atracados:["Berço","Embarcação","Carga","Agência","Datas","Carga movimentada"],
+  previstos:["Berço","Embarcação","Carga","Agência","Datas","Tonelagem prevista"],
+  fundeados:["Berço","Embarcação","Carga","Agência","Datas","Carga prevista"],
+  desatracados:["Berço","Embarcação","Carga","Agência","Datas","Carga movimentada"]
 };
 var EMPTY = {
   rascunhos:"Nenhum rascunho. Use \"+ Nova embarcação\" para começar uma previsão; ela só vai para o público quando você publicar no MEP.",
@@ -525,7 +524,7 @@ function rowBase(s,lista){
     '<div class="c-ship"><div class="ship">'+bandeiraHtml(s.nacionalidade)+esc(s.navio)+'</div><div class="specs">'+meta.join("")+'</div></div>'+
     '<div class="c-rest">'+
       '<div class="c-cargo"><span class="lab">Carga</span>'+cargo+'</div>'+
-      '<div class="c-who who"><span class="lab">Agência / Operador</span><b>'+esc(s.agencia||"Não informada")+'</b><span class="meta">'+(ops.length>1?"Operador por produto":ops.length===1?esc(ops[0]):(s.operador?esc(s.operador):"Sem operador"))+'</span></div>'+
+      '<div class="c-who who"><span class="lab">Agência</span><b>'+esc(s.agencia||"Não informada")+'</b>'+((special||!ops.length) ? '<span class="meta">Operador: '+esc(ops.length ? ops.join(" / ") : (s.operador||"não informado"))+'</span>' : '')+'</div>'+
       '<div class="c-when when"><span class="lab">Datas</span>'+when+'</div>'+
       '<div class="c-prog prog"><span class="lab">'+esc(HEADS[lista][5])+'</span>'+prog+'</div>'+
     '</div></div>';
