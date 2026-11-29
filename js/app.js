@@ -164,20 +164,46 @@ function linhaQtd(l, lista){
   if(l.u) q.push(l.u + " un");
   return q.join(" · ");
 }
+/* ---- Natureza da carga: (importação / mercosul), (exportação / longo curso), (descarga / cabotagem), (embarque / cabotagem) ----
+   Cada produto do navio tem a sua própria origem/destino, então cada um é classificado separadamente:
+   porto ou país do Brasil -> cabotagem (descarga/embarque) · Mercosul -> importação/exportação / mercosul · demais -> importação/exportação / longo curso. */
+function navCarga(l, s){
+  var t = String((l && l.od) || "").trim() || String((s && s.origem) || "").trim();
+  if(!t) return null;
+  var nv = navegacaoDe(t) || navegacaoPorRota([t]);
+  if(!nv && typeof PORTOS_DB !== "undefined" && PORTOS_DB.estado === "" && typeof carregarPortos === "function") carregarPortos(function(){ renderAll(); });   /* porto fora das listas internas: busca o país na base mundial (uma vez) e redesenha */
+  return nv;
+}
+function naturezaCarga(l, s){   /* {t:"importação / mercosul", exp:false} ou null se não der para saber a origem/destino */
+  var nv = navCarga(l, s); if(!nv) return null;
+  if(!s.linhas && /\+/.test(s.mod || "")) return null;   /* só o texto da planilha e modalidade mista: não dá para saber qual produto é qual */
+  var sent = (l && l.s) || (s.mod === "EXPORTAÇÃO" ? "E" : s.mod === "IMPORTAÇÃO" ? "D" : ""); if(!sent) return null;
+  var exp = sent === "E";
+  return {exp:exp, t:(nv.sigla === "CAB" ? (exp ? "embarque" : "descarga") : (exp ? "exportação" : "importação")) + " / " + (nv.sigla === "CAB" ? "cabotagem" : nv.sigla === "MS" ? "mercosul" : "longo curso")};
+}
+function naturezasDe(s){ return linhasDe(s).map(function(l){ return naturezaCarga(l, s); }); }
+function pillNat(n){ return '<span class="pill'+(n.exp?" exp":"")+'">'+esc(n.t)+'</span>'; }
+function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Exportação": uma etiqueta por natureza diferente */
+  var ns = naturezasDe(s).filter(Boolean), vistos = {}, out = [];
+  ns.forEach(function(n){ if(!vistos[n.t]){ vistos[n.t] = 1; out.push(pillNat(n)); } });
+  return out.length > 1 ? "" : out.length ? out[0] : modPill(s.mod);   /* mais de uma natureza: as etiquetas já aparecem em cada produto */
+}
 function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
   var ed = typeof EDIT !== "undefined" && EDIT.on, multi = opsDe(s).length > 1;
-  return linhasDe(s).map(function(l){
+  var nats = naturezasDe(s), dif = nats.filter(function(n, i){ return n && nats.findIndex(function(m){ return m && m.t === n.t; }) === i; }).length > 1;   /* só marca linha a linha quando o navio mistura naturezas */
+  return linhasDe(s).map(function(l, li){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
     var ic = l.s ? '<span class="sent ' + (l.s === "E" ? "e" : "d") + '" title="' + (l.s === "E" ? "Embarque (exportação)" : "Descarga (importação)") + '">' + (l.s === "E" ? "↑" : "↓") + '</span> ' : "";
     var q = linhaQtd(l, lista), meta = [];
     if(q) meta.push(esc(q)); if(multi && l.op) meta.push(esc(l.op)); if(l.od) meta.push((l.s === "E" ? "para " : "de ") + esc(l.od));
-    return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
+    return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (dif && nats[li] ? ' ' + pillNat(nats[li]) : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
   }).join("");
 }
 function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) */
   return linhasDe(s).map(function(l){
-    var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, "");
-    return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (q ? " (" + q + ")" : "");
+    var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, ""), n = naturezaCarga(l, s), par = [];
+    if(q) par.push(q); if(n) par.push(n.t);
+    return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (par.length ? " (" + par.join(" · ") + ")" : "");
   }).join(" / ");
 }
 function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as siglas que aparecem na lista mostrada */
@@ -469,7 +495,7 @@ function rowBase(s,lista){
   if(nv) meta.push('<div><span>Navegação</span> <b title="'+nv.nome+'">'+nv.nome+'</b></div>');
   var cargo = special
     ? '<div class="cargo">'+esc(String(s.tipo).toUpperCase())+'</div><span class="pill neutral">Sem carga</span>'
-    : '<div class="cargo" title="'+esc(cap(s.carga)||"")+'">'+(cargaHtmlL(s,lista)||"Não informada")+'</div>'+modPill(s.mod)+(!s.linhas&&s.origem?'<div class="meta">'+(s.mod==="IMPORTAÇÃO"?"Origem":s.mod==="EXPORTAÇÃO"?"Destino":"Origem/destino")+': '+esc(s.origem)+'</div>':'');
+    : '<div class="cargo" title="'+esc(cap(s.carga)||"")+'">'+(cargaHtmlL(s,lista)||"Não informada")+'</div>'+naturezaHtml(s)+(!s.linhas&&s.origem?'<div class="meta">'+(s.mod==="IMPORTAÇÃO"?"Origem":s.mod==="EXPORTAÇÃO"?"Destino":"Origem/destino")+': '+esc(s.origem)+'</div>':'');
   var when, prog;
   if(prevList){
     var chega = rel(s.chegada,"chega");
