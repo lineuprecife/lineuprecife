@@ -181,31 +181,37 @@ function naturezaCarga(l, s){   /* {t:"importação / mercosul", exp:false} ou n
   var exp = sent === "E";
   return {exp:exp, t:(nv.sigla === "CAB" ? (exp ? "embarque" : "descarga") : (exp ? "exportação" : "importação")) + " / " + (nv.sigla === "CAB" ? "cabotagem" : nv.sigla === "MS" ? "mercosul" : "longo curso")};
 }
-function naturezasDe(s){ return linhasDe(s).map(function(l){ return naturezaCarga(l, s); }); }
 function pillNat(n){ return '<span class="pill'+(n.exp?" exp":"")+'">'+esc(n.t)+'</span>'; }
-function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Exportação": uma etiqueta por natureza diferente */
-  var ns = naturezasDe(s).filter(Boolean), vistos = {}, out = [];
-  ns.forEach(function(n){ if(!vistos[n.t]){ vistos[n.t] = 1; out.push(pillNat(n)); } });
-  return out.length > 1 ? "" : out.length ? out[0] : modPill(s.mod);   /* mais de uma natureza: as etiquetas já aparecem em cada produto */
+function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqueta do navio (empate: a do primeiro produto) */
+  var ls = linhasDe(s), soma = {}, ordem = [], ref = {};
+  ls.forEach(function(l){
+    var n = naturezaCarga(l, s); if(!n) return;
+    if(!(n.t in soma)){ soma[n.t] = 0; ordem.push(n.t); ref[n.t] = n; }
+    soma[n.t] += qtdNum(l.t);
+  });
+  var best = null; ordem.forEach(function(t){ if(best === null || soma[t] > soma[best]) best = t; });
+  return best === null ? null : ref[best];
+}
+function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Exportação" */
+  var n = naturezaDominante(s); return n ? pillNat(n) : modPill(s.mod);
 }
 function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
   var ed = typeof EDIT !== "undefined" && EDIT.on, multi = opsDe(s).length > 1;
   var unico = linhasDe(s).length === 1;
-  var nats = naturezasDe(s), dif = nats.filter(function(n, i){ return n && nats.findIndex(function(m){ return m && m.t === n.t; }) === i; }).length > 1;   /* só marca linha a linha quando o navio mistura naturezas */
-  return linhasDe(s).map(function(l, li){
+  return linhasDe(s).map(function(l){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
     var ic = l.s ? '<span class="sent ' + (l.s === "E" ? "e" : "d") + '" title="' + (l.s === "E" ? "Embarque (exportação)" : "Descarga (importação)") + '">' + (l.s === "E" ? "↑" : "↓") + '</span> ' : "";
     var q = linhaQtd(l, unico ? "" : lista), meta = [];   /* um produto só: o movimentado já está no total do navio, então fica só a tonelagem do produto */
     if(q) meta.push(esc(q)); if(multi && l.op) meta.push(esc(l.op)); if(l.od) meta.push((l.s === "E" ? "para " : "de ") + esc(l.od));
-    return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (dif && nats[li] ? ' ' + pillNat(nats[li]) : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
+    return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
   }).join("");
 }
-function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) */
+function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) (importação / mercosul) */
+  var n = naturezaDominante(s);
   return linhasDe(s).map(function(l){
-    var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, ""), n = naturezaCarga(l, s), par = [];
-    if(q) par.push(q); if(n) par.push(n.t);
-    return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (par.length ? " (" + par.join(" · ") + ")" : "");
-  }).join(" / ");
+    var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, "");
+    return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (q ? " (" + q + ")" : "");
+  }).join(" / ") + (n ? " (" + n.t + ")" : "");
 }
 function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as siglas que aparecem na lista mostrada */
   var usa = {};
