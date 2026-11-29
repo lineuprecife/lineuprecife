@@ -478,9 +478,9 @@ function listOf(id){ return (data[id] && data[id].items) || []; }
 function imoLimpo(v){ return String(v == null ? "" : v).replace(/\s+/g, "").replace(/\.0+$/, ""); }
 /* IMO vira link que abre o MAPA AO VIVO com a embarcação (nova guia). Só se o IMO tiver 6 ou 7 números.
    Para trocar o site do mapa, mude só IMO_MAPA_URL ({imo} é substituído pelo número). Alternativas:
-     MarineTraffic (página da embarcação): https://www.marinetraffic.com/en/ais/details/ships/imo:{imo}
-     VesselFinder (mapa ao vivo):          https://www.vesselfinder.com/?imo={imo} */
-var IMO_MAPA_URL = "https://www.vesselfinder.com/?imo={imo}";
+     MarineTraffic (página da embarcação, posição mais recente): https://www.marinetraffic.com/en/ais/details/ships/imo:{imo}
+     VesselFinder (mapa ao vivo; navio longe da costa pode aparecer com posição de dias atrás): https://www.vesselfinder.com/?imo={imo} */
+var IMO_MAPA_URL = "https://www.marinetraffic.com/en/ais/details/ships/imo:{imo}";
 function imoLink(imo){
   var n = imoLimpo(imo);
   if(!/^\d{6,7}$/.test(n)) return esc(n);
