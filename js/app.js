@@ -190,7 +190,7 @@ function mapRows(rows, layout){
       cais: clean(r[L.cais]),
       navio: navio,
       cbo: L.cbo!=null ? clean(r[L.cbo]) : "",
-      imo: L.imo!=null ? clean(r[L.imo]) : "",
+      imo: L.imo!=null ? imoLimpo(clean(r[L.imo])) : "",
       comp: clean(r[L.comp]),
       calado: clean(r[L.calado]),
       agencia: clean(r[L.agencia]),
@@ -312,7 +312,7 @@ function mapBanco(rows){
       atracacao: d("prevAtrac"),
       saida: desat ? (d("saida") || d("prevSaida")) : d("prevSaida"),
       cais: prevL ? (g("prevCais") || g("cais")) : (g("cais") || g("prevCais")),
-      navio: navio, cbo: g("cbo"), imo: g("imo"),
+      navio: navio, cbo: g("cbo"), imo: imoLimpo(g("imo")),
       comp: g("comp"), calado: g("calado"), agencia: g("agencia"), operador: g("operador"), carga: g("carga"),
       mod: g("mod").toUpperCase(), origem: g("origem"), anterior: g("anterior"), proximo: g("proximo"),
       prev: toNum(g("prev")), mov: toNum(desat ? g("final") : g("mov")), tipo: ""
@@ -402,9 +402,11 @@ function modPill(m){
 }
 function listOf(id){ return (data[id] && data[id].items) || []; }
 
+/* IMO: tira espaços e o ".0" que a planilha às vezes coloca (9346811.0 -> 9346811) */
+function imoLimpo(v){ return String(v == null ? "" : v).replace(/\s+/g, "").replace(/\.0+$/, ""); }
 /* IMO vira link para a página da embarcação no MarineTraffic (abre em nova guia). Só se o IMO tiver 6 ou 7 números. */
 function imoLink(imo){
-  var n = String(imo == null ? "" : imo).trim();
+  var n = imoLimpo(imo);
   if(!/^\d{6,7}$/.test(n)) return esc(n);
   return '<a class="imo-link" href="https://www.marinetraffic.com/en/ais/details/ships/imo:' + n + '" target="_blank" rel="noopener noreferrer" title="Ver os dados desta embarcação no MarineTraffic">' + esc(n) + '</a>';
 }
@@ -415,7 +417,7 @@ function rowBase(s,lista){
   var meta = [];   /* dados do navio, um embaixo do outro: nunca quebram no meio */
   function sp(r, v, mono){ return '<div><span>'+r+'</span> <b'+(mono?' class="mono"':'')+'>'+esc(v)+'</b></div>'; }
   if(s.cbo) meta.push(sp('<abbr title="Carimbo: registro que a embarcação recebe no porto a cada atracação">CBO (Carimbo)</abbr>', s.cbo, 1));
-  if(s.imo) meta.push('<div><span>IMO</span> <b class="mono">'+imoLink(s.imo)+'</b></div>');
+  if(imoLimpo(s.imo)) meta.push('<div><span>IMO</span> <b class="mono">'+imoLink(s.imo)+'</b></div>');
   if(s.comp) meta.push(sp("Compr.", s.comp));
   if(s.calado) meta.push(sp("Calado", s.calado));
   if(ehCB(s.cais)){ var hcb = typeof cbHost === "function" ? cbHost(s) : ""; meta.push(sp("A contra bordo de", hcb || "outra embarcação")); }
@@ -459,6 +461,7 @@ function renderTabs(){
     var n = data[t.id] ? data[t.id].items.length : "—";
     return '<button class="tab" role="tab" type="button" data-t="'+t.id+'" aria-selected="'+sel+'"><span class="n">'+n+'</span><span class="l">'+t.label+'</span></button>';
   }).join("");
+  var fo = $("folder"); if(fo) fo.setAttribute("data-t", state.tab);   /* a pasta (borda, cabeçalhos, faixa dos cartões) toma a cor da aba aberta */
 }
 var BERCOS = ["00-TA","1","2","3","4","5","6","7","8","9"];
 function ehCB(c){ return /\/\s*CB\s*$/i.test(String(c == null ? "" : c)); }                 /* "7 / CB": a contra bordo de outro navio, no berço 7 */
