@@ -7,10 +7,10 @@
 <title>Line-up Porto do Recife</title>
 <link rel="icon" href="assets/logo/logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261129b">
-<link rel="stylesheet" href="css/edit.css?v=20261129a">
-<link rel="stylesheet" href="css/abas.css?v=20261129b">
-<link rel="stylesheet" href="css/mobile.css?v=20261129b" media="(max-width:700px)">
+<link rel="stylesheet" href="css/style.css?v=20261129c">
+<link rel="stylesheet" href="css/edit.css?v=20261129c">
+<link rel="stylesheet" href="css/abas.css?v=20261129c">
+<link rel="stylesheet" href="css/mobile.css?v=20261129c" media="(max-width:700px)">
 </head>
 <body>
 
@@ -46,16 +46,16 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input class="search" id="q" type="search" placeholder="Buscar embarcação, carga, agência…" aria-label="Buscar">
       </label>
-      <button class="btn-f" id="btn-filtros" type="button" aria-expanded="false" aria-controls="fpanel">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-        Filtrar/Imprimir <span class="badge" id="f-badge" hidden>0</span>
+      <button class="btn-f ibtn" id="btn-filtros" type="button" aria-expanded="false" aria-controls="fpanel" title="Filtrar/Imprimir" aria-label="Filtrar/Imprimir">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+        <span class="badge" id="f-badge" hidden>0</span>
       </button>
       <div class="seg viewsw" id="viewsw" role="group" aria-label="Modo de exibição">
-        <button type="button" data-v="cartoes" aria-pressed="true">Cartões</button>
-        <button type="button" data-v="tabela" aria-pressed="false">Tabela completa</button>
+        <button type="button" data-v="cartoes" aria-pressed="true" title="Cartões" aria-label="Cartões"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></button>
+        <button type="button" data-v="tabela" aria-pressed="false" title="Tabela completa" aria-label="Tabela completa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.8h17M9.5 10v9.5"/></svg></button>
       </div>
     </div>
-    <div class="fpanel" id="fpanel" hidden></div>
+<div class="fpanel" id="fpanel" hidden></div>
     <div class="fsum" id="fsum" aria-live="polite"></div>
   </div>
 
@@ -99,6 +99,6 @@
 <script src="js/filtros.js?v=20261129a"></script>
 <script src="js/ficha.js?v=20261103a"></script>
 <script src="js/mapa.js?v=20261129a"></script>
-<script src="js/app.js?v=20261129b"></script>
+<script src="js/app.js?v=20261129c"></script>
 </body>
 </html>
