@@ -642,3 +642,46 @@ footer .f-dev{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,
   .fch-cut{position:absolute;left:8mm;right:8mm;top:148mm;height:0;border-top:.4pt dashed #888}
   .fch-cut span{position:absolute;left:0;top:-1.6mm;padding-right:2mm;background:#fff;font:5.5pt/1 Arial,sans-serif;color:#888}
 }
+
+/* =====================================================================
+   PASTAS DE ARQUIVO: cada situação tem a sua aba e o seu tom de azul.
+   Previstos = azul-claro · Fundeados = azul-ciano · Atracados = azul do Porto · Desatracados = azul-marinho.
+   Para mudar uma cor, troque os três valores da linha da situação (--c = cor forte, --c-soft = fundo suave, --c-ink = texto).
+   ===================================================================== */
+.folder{--c:#0060B0;--c-soft:#E4EFFA;--c-ink:#004A8F;margin-top:20px}
+.folder[data-t="previstos"],.folder .tab[data-t="previstos"]{--c:#2784D6;--c-soft:#E6F2FD;--c-ink:#1A5FA0}
+.folder[data-t="fundeados"],.folder .tab[data-t="fundeados"]{--c:#0A8FAE;--c-soft:#E2F4F8;--c-ink:#07667D}
+.folder[data-t="atracados"],.folder .tab[data-t="atracados"]{--c:#0060B0;--c-soft:#E4EFFA;--c-ink:#004A8F}
+.folder[data-t="desatracados"],.folder .tab[data-t="desatracados"]{--c:#1B3A63;--c-soft:#E6EBF3;--c-ink:#1B3A63}
+.folder[data-t="rascunhos"],.folder .tab[data-t="rascunhos"]{--c:#6B7F99;--c-soft:#ECEFF4;--c-ink:#4A5B73}
+
+/* corpo da pasta: borda de cima na cor da aba aberta */
+.folder-body{position:relative;z-index:0;background:linear-gradient(var(--c-soft),var(--surface) 96px);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:0 14px 14px 14px;padding:2px 16px 18px;box-shadow:0 8px 20px rgba(11,34,54,.07)}
+.folder-body .tools{margin-top:14px}
+.folder-body .tabaviso{margin-top:14px}
+.folder .list{border-color:var(--c-soft);box-shadow:0 1px 3px rgba(11,34,54,.06)}
+.folder .row.head{background:var(--c-soft);color:var(--c-ink)}
+.folder .berth-n{color:var(--c)}
+.folder .ship{color:var(--c-ink)}
+.folder .bar i{background:var(--c)}
+.folder .seg button[aria-pressed="true"]{color:var(--c-ink)}
+.folder .btn-f.on{border-color:var(--c);background:var(--c-soft);color:var(--c-ink)}
+.folder .tbl th{background:var(--c-soft);color:var(--c-ink);box-shadow:inset 0 -2px 0 var(--c)}
+.folder .tbl td.nv{color:var(--c-ink)}
+.folder .tbl tr:hover td{background:var(--c-soft)}
+
+@media (min-width:701px){
+  .folder .tabs{display:flex;align-items:flex-end;gap:6px;margin:0;padding:0}
+  .folder .tab{flex:0 1 214px;min-width:0;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;padding:10px 16px 9px;background:var(--c-soft);color:var(--c-ink);border:1px solid var(--c);border-top:4px solid var(--c);border-bottom:0;border-radius:14px 14px 0 0;transition:margin-top .12s ease,background .12s ease}
+  .folder .tab:hover{margin-top:3px;border-color:var(--c)}
+  .folder .tab .l{order:1;font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--c-ink)}
+  .folder .tab .n{order:2;min-width:30px;padding:2px 9px;border-radius:999px;background:var(--surface);color:var(--c);font:700 15px/1.3 var(--f-display);text-align:center}
+  .folder .tab[aria-selected="true"]{position:relative;z-index:1;margin-top:0;margin-bottom:-4px;padding-top:13px;padding-bottom:13px;background:var(--c);border-color:var(--c);color:#fff}
+  .folder .tab[aria-selected="true"] .l{color:#fff}
+  .folder .tab[aria-selected="true"] .n{background:#fff;color:var(--c)}
+  .folder .list>.row:not(.head){box-shadow:inset 4px 0 0 var(--c)}
+}
+@media (min-width:701px) and (max-width:900px){
+  .folder .tab{flex-basis:0;flex-grow:1;padding-inline:10px}
+  .folder .tab .l{font-size:11px;letter-spacing:.04em}
+}
