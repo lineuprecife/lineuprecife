@@ -498,14 +498,69 @@ function rowBase(s,lista){
 }
 /* matches() e fsort() ficam em js/filtros.js */
 function tabVisivel(t){ return t.id !== "rascunhos" || (typeof verRascunhos === "function" && verRascunhos()); }
+/* Ícones das abas: traço fino, desenhados aqui mesmo (nada externo). Para trocar um, mude só o desenho da etapa. */
+function icoAba(d){ return '<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>'; }
+var TAB_ICO = {
+  rascunhos: icoAba('<path d="M4.2 19.8l.9-3.9L16.6 4.4a2 2 0 0 1 2.8 2.8L7.9 18.9z"/><path d="M14.6 6.4l3 3"/>'),                                                              /* lápis */
+  previstos: icoAba('<rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M3.5 10h17M8 3.2v3.6M16 3.2v3.6"/><path d="M12 12.9v2.7l1.8 1.1"/>'),                       /* calendário com relógio */
+  fundeados: icoAba('<circle cx="12" cy="5.2" r="2.1"/><path d="M12 7.3v13.2M8.6 11h6.8M4.4 13.6c.5 3.9 3.7 6.9 7.6 6.9s7.1-3 7.6-6.9"/>'),                                 /* âncora */
+  atracados: icoAba('<path d="M3.6 14.2h16.8l-2.1 4.9a1.7 1.7 0 0 1-1.56 1.03H7.26a1.7 1.7 0 0 1-1.56-1.03z"/><path d="M6.8 14.2V9.6h10.4v4.6M12 9.6V4.4M9.4 6.6H12"/>'),      /* navio */
+  desatracados: icoAba('<path d="M9.5 4.6H7a2.5 2.5 0 0 0-2.5 2.5v9.8A2.5 2.5 0 0 0 7 19.4h2.5"/><path d="M14.2 8.2L18 12l-3.8 3.8M18 12H9.8"/>')                          /* saída */
+};
+var TAB_SUB = {
+  rascunhos:"Em preparação, ainda não publicadas",
+  previstos:"Chegadas programadas",
+  fundeados:"Aguardando atracação",
+  atracados:"Operando nos berços",
+  desatracados:"Já deixaram o cais"
+};
+function replay(el, cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+/* As abas são montadas UMA vez; depois só mudam número e seleção. Assim o bloco colorido (.tab-ind) desliza de verdade
+   (a posição vem de --i e --n, e a cor da etapa de data-t na pasta) em vez de ser recriado a cada atualização. */
 function renderTabs(){
-  var vis = TABS.filter(tabVisivel); $("tabs").className = "tabs" + (vis.length > 4 ? " t5" : "");
-  $("tabs").innerHTML = vis.map(function(t){
-    var sel = t.id===state.tab;
-    var n = data[t.id] ? data[t.id].items.length : "—";
-    return '<button class="tab" role="tab" type="button" data-t="'+t.id+'" aria-selected="'+sel+'"><span class="n">'+n+'</span><span class="l">'+t.label+'</span></button>';
-  }).join("");
-  var fo = $("folder"); if(fo) fo.setAttribute("data-t", state.tab);   /* a pasta (borda, cabeçalhos, faixa dos cartões) toma a cor da aba aberta */
+  var vis = TABS.filter(tabVisivel), box = $("tabs"), ids = vis.map(function(t){ return t.id; }), sig = ids.join(",");
+  if(box.getAttribute("data-sig") !== sig){
+    box.setAttribute("data-sig", sig);
+    box.innerHTML = '<i class="tab-ind" aria-hidden="true"></i>' + vis.map(function(t){
+      return '<button class="tab" role="tab" type="button" data-t="'+t.id+'" aria-controls="panel">'+(TAB_ICO[t.id]||"")+'<span class="tx"><span class="n"></span><span class="l">'+esc(t.label)+'</span></span></button>';
+    }).join("");
+  }
+  box.className = "tabs" + (vis.length > 4 ? " t5" : "");
+  var idx = 0;
+  vis.forEach(function(t, i){
+    var b = box.querySelector('.tab[data-t="'+t.id+'"]'); if(!b) return;
+    var sel = t.id === state.tab; if(sel) idx = i;
+    b.setAttribute("aria-selected", sel ? "true" : "false"); b.tabIndex = sel ? 0 : -1;
+    var n = b.querySelector(".n"), d = data[t.id], v = d && d.items ? String(d.items.length) : "—";
+    if(n.textContent !== v){ var primeira = n.textContent === ""; n.textContent = v; if(!primeira) replay(n, "bump"); }
+  });
+  box.style.setProperty("--n", vis.length); box.style.setProperty("--i", idx);
+  /* sentido da troca: para a direita se a nova aba está à direita da anterior */
+  var antes = state._tabId, mudou = !!antes && antes !== state.tab;
+  if(mudou){ var pi = ids.indexOf(antes); if(pi >= 0 && pi !== idx) state.dir = idx > pi ? 1 : -1; }
+  state._tabId = state.tab;
+  var fo = $("folder"); if(fo) fo.setAttribute("data-t", state.tab);   /* o tom da etapa (bloco ativo, pontinho e barras de progresso) vem daqui */
+  var cur = TABS.filter(function(t){ return t.id === state.tab; })[0], tt = $("ft-t");
+  if(cur && tt){
+    var novoTit = tt.textContent !== cur.label;
+    tt.textContent = cur.label; $("ft-s").textContent = TAB_SUB[cur.id] || "";
+    if(novoTit && mudou){ replay(tt, "swap"); replay($("ft-s"), "swap"); replay($("ft-dot"), "swap"); }
+  }
+}
+/* Troca de aba com animação: a lista atual sai para um lado, a nova entra do lado oposto (o sentido segue a direção da troca). */
+function trocarAba(id){
+  if(id === state.tab) return;
+  var el = $("panel"), calmo = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  state.tab = id; renderTabs();
+  function fim(){
+    clearTimeout(state._swap); state._swap = 0;
+    el.classList.remove("leaving"); el.removeAttribute("data-leave");
+    renderAvisos(); renderFilters(); renderPanel();
+  }
+  clearTimeout(state._swap);
+  if(calmo || !el.firstElementChild){ fim(); return; }
+  el.classList.remove("enter"); el.setAttribute("data-leave", state.dir < 0 ? "prev" : "next"); el.classList.add("leaving");
+  state._swap = setTimeout(fim, 230);
 }
 var BERCOS = ["00-TA","1","2","3","4","5","6","7","8","9"];
 function ehCB(c){ return /\/\s*CB\s*$/i.test(String(c == null ? "" : c)); }                 /* "7 / CB": a contra bordo de outro navio, no berço 7 */
@@ -521,8 +576,9 @@ function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> [
 function renderBerths(){ if(typeof renderMapa === "function") renderMapa(); }   /* a antiga grade "Ocupação dos berços" saiu; o mapa é a ocupação */
 function renderPanel(){
   var id = state.tab, el = $("panel");
+  if(el.classList.contains("leaving")) return;   /* a lista anterior ainda está saindo; a troca termina em trocarAba() */
   el.classList.remove("enter");   /* animação de entrada só quando a aba muda (ou na 1ª abertura), não a cada atualização automática */
-  if(data[id] && state._abaVista !== id){ state._abaVista = id; void el.offsetWidth; el.classList.add("enter"); }   /* só conta como "vista" depois que os dados chegaram */
+  if(data[id] && state._abaVista !== id){ state._abaVista = id; el.setAttribute("data-dir", state.dir < 0 ? "prev" : "next"); void el.offsetWidth; el.classList.add("enter"); }   /* só conta como "vista" depois que os dados chegaram */
   el.classList.remove("wide");   /* só a tabela completa usa a largura quase total da tela */
   var ms = document.getElementById("mapa-sec"); if(ms) ms.hidden = id !== "atracados";
    /* mapa só faz sentido para quem está atracado */
@@ -596,8 +652,15 @@ function refresh(){
 }
 
 $("tabs").addEventListener("click",function(e){
-  var b = e.target.closest("[data-t]"); if(!b) return;
-  state.tab = b.getAttribute("data-t"); renderTabs(); renderAvisos(); renderFilters(); renderPanel();
+  var b = e.target.closest(".tab"); if(!b) return;
+  trocarAba(b.getAttribute("data-t"));
+});
+$("tabs").addEventListener("keydown",function(e){   /* setas, Home e End percorrem as abas */
+  var k = e.key; if(k !== "ArrowLeft" && k !== "ArrowRight" && k !== "Home" && k !== "End") return;
+  var bs = Array.prototype.slice.call($("tabs").querySelectorAll(".tab")), i = bs.indexOf(document.activeElement); if(i < 0) return;
+  e.preventDefault();
+  i = k === "Home" ? 0 : k === "End" ? bs.length - 1 : (i + (k === "ArrowRight" ? 1 : -1) + bs.length) % bs.length;
+  trocarAba(bs[i].getAttribute("data-t")); bs[i].focus();
 });
 $("q").addEventListener("input",function(e){ state.q = e.target.value.trim().toLowerCase(); renderPanel(); });
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) refresh(); });
