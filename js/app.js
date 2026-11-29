@@ -650,11 +650,47 @@ function renderAvisos(){
 var ICO_MAIL = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>';
 var ICO_TEL = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 function telHref(t){ var d = String(t||"").replace(/\D/g,""); return "tel:"+(d.length>=10 && d.slice(0,2)!=="55" ? "+55" : "+")+d; }
+/* Gaveta de informações (celular): responsável + contatos, em botões que ligam / escrevem / abrem o mapa */
+function pill(href, ico, txt, ext){ return '<a class="ms-btn" href="'+href+'"'+(ext?' target="_blank" rel="noopener noreferrer"':'')+'>'+ico+'<span>'+esc(txt)+'</span></a>'; }
+function renderSheetResp(rp){
+  var box = $("ms-resp"); box.hidden = !(rp && rp.nome);
+  if(box.hidden) return;
+  var ini = rp.nome.split(/\s+/).filter(Boolean); ini = (ini[0].charAt(0) + (ini.length>1 ? ini[ini.length-1].charAt(0) : "")).toUpperCase();
+  $("ms-av").textContent = ini; $("ms-rn").textContent = rp.nome; $("ms-rc").textContent = rp.cargo || "";
+  var l = [];
+  if(rp.telefone) l.push(pill(telHref(rp.telefone), ICO_TEL, rp.telefone));
+  if(rp.email) l.push(pill("mailto:"+esc(rp.email), ICO_MAIL, rp.email));
+  $("ms-rl").innerHTML = l.join(""); $("ms-rl").hidden = !l.length;
+}
+function renderSheetPorto(){
+  $("ms-setor").textContent = CONFIG.setor || "";
+  var a = $("ms-end"); a.textContent = (CONFIG.endereco || "").replace(/(\d{5})-(\d{3})/, "$1‑$2");   /* hífen sem quebra: o CEP não parte no meio */ a.hidden = !CONFIG.endereco;
+  a.href = "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(CONFIG.endereco || "");
+  var l = [];
+  if(CONFIG.telefones) l.push(pill(telHref(CONFIG.telefones), ICO_TEL, CONFIG.telefones));
+  if(CONFIG.emails) l.push(pill("mailto:"+esc(CONFIG.emails), ICO_MAIL, CONFIG.emails));
+  $("ms-pl").innerHTML = l.join("");
+}
+function sheet(open){
+  var s = $("msheet"), b = $("btn-info");
+  if(open){ s.hidden = false; requestAnimationFrame(function(){ s.classList.add("on"); }); document.documentElement.classList.add("ms-lock"); b.setAttribute("aria-expanded","true"); var x = s.querySelector(".ms-x"); if(x) x.focus(); }
+  else { s.classList.remove("on"); document.documentElement.classList.remove("ms-lock"); b.setAttribute("aria-expanded","false"); setTimeout(function(){ if(!s.classList.contains("on")) s.hidden = true; }, 260); b.focus(); }
+}
+$("btn-info").addEventListener("click", function(){ sheet(true); });
+$("msheet").addEventListener("click", function(e){ if(e.target.closest("[data-close]")) sheet(false); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !$("msheet").hidden) sheet(false); });
+/* sombra do cabeçalho só depois que a página rola */
+(function(){ var t = document.querySelector(".top"), on = false;
+  function f(){ var v = window.scrollY > 4; if(v !== on){ on = v; t.classList.toggle("stuck", v); } }
+  window.addEventListener("scroll", f, {passive:true}); f(); })();
 function renderHead(){
   var base = data.atracados || data.previstos || null;
-  $("stamp").textContent = (base && base.atualizado) || "—";
+  var stampTxt = (base && base.atualizado) || "—";
+  $("stamp").textContent = stampTxt;
+  $("stamp-m").textContent = stampTxt; $("ms-stamp").textContent = stampTxt;
   renderAvisos();
   var rp = RESP || CONFIG.responsavel, rb = $("resp"); rb.hidden = !(rp && rp.nome);
+  renderSheetResp(rp);
   if(!rb.hidden){
     $("resp-n").textContent = rp.nome;
     $("resp-c").textContent = rp.cargo ? " · "+rp.cargo : "";
@@ -665,6 +701,7 @@ function renderHead(){
   }
   var bad = TABS.filter(function(t){return errors[t.id] && tabVisivel(t)}).map(function(t){return nomeAba(t.id)}).filter(function(n,i,a){return a.indexOf(n)===i});
   var w = $("warn");
+  $("live").classList.toggle("off", bad.length > 0);   /* pontinho âmbar quando a última leitura falhou */
   if(bad.length){
     w.hidden = false;
     $("warn-t").textContent = "Não foi possível ler "+(bad.length>1?"as abas ":"a aba ")+bad.join(", ")+". Confira se a planilha está compartilhada como \"Qualquer pessoa com o link\" (leitor) e se o nome da aba está igual ao da planilha."+(lastErr==="cabecalho"?" A primeira linha da aba precisa ter as colunas Situação e Navio.":"")+(lastOk?" Os dados abaixo são da última leitura, às "+lastOk+".":"");
@@ -703,6 +740,7 @@ $("f-end").textContent = CONFIG.endereco || "";
 $("f-tel").innerHTML = '<a href="'+telHref(CONFIG.telefones)+'">'+esc(CONFIG.telefones)+'</a>';
 $("f-setor").textContent = CONFIG.setor || "";
 if(CONFIG.emails){ $("f-mail").innerHTML = '<a href="mailto:'+esc(CONFIG.emails)+'">'+esc(CONFIG.emails)+'</a>'; $("f-mail-box").hidden = false; }
+renderSheetPorto();
 state.tab = TELA_INICIAL;
 var h0 = (location.hash||"").replace("#","");
 if(h0 !== "rascunhos" && TABS.some(function(t){return t.id===h0})) state.tab = h0;
