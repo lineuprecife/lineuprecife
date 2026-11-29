@@ -21,19 +21,18 @@
      · esquerda: logo + "LINE-UP DE EMBARCAÇÕES" + "● Atualizado em ..." (a data fica sempre à vista)
      · direita: botão ⓘ (abre a gaveta com responsável, cargo, contatos e endereço do porto) e o cadeado de login
      · a gaveta de informações está no fim deste bloco (.msheet) */
-  html{scroll-padding-top:calc(var(--hdr-h,64px) + 90px)}
-  main.wrap{padding-top:88px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
+  html{scroll-padding-top:calc(var(--hdr-h,64px) + 86px)}
+  main.wrap{padding-top:84px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
   .warn{position:sticky;top:var(--top-h,58px);z-index:55}
+  /* Cabeçalho + menu de situações = UM bloco azul-marinho (mesma cor-base #0E3A60). Os brilhos do cabeçalho morrem antes da base, para não haver emenda. */
   .top{
     position:sticky;top:0;z-index:60;color:#fff;border-bottom:0;
     background:
-      radial-gradient(120% 200% at 0% -60%,rgba(86,160,216,.55) 0%,rgba(86,160,216,0) 60%),
-      linear-gradient(120deg,#0A2A47 0%,#0F3C63 55%,#14507F 100%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px -12px rgba(5,20,36,.55);
-    transition:box-shadow .25s ease
+      radial-gradient(ellipse 320px 50px at 0% 0%,rgba(86,160,216,.42),rgba(86,160,216,0)),
+      radial-gradient(ellipse 260px 46px at 100% 0%,rgba(70,140,200,.30),rgba(70,140,200,0)),
+      #0E3A60;
+    box-shadow:none
   }
-  .top.stuck{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 26px -12px rgba(5,20,36,.62)}
-  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;opacity:.8;background:linear-gradient(90deg,rgba(141,180,211,0),var(--sun) 50%,rgba(141,180,211,0))}
   .top .wrap{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:10px;min-height:58px;text-align:left;padding-block:calc(env(safe-area-inset-top,0px) + 8px) 9px}
   .brand{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;text-align:left}
   .logo{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.7)}
@@ -96,30 +95,31 @@
   .ms-dev{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
   @media (prefers-reduced-motion:reduce){.msheet-bg,.msheet-p{transition:none}}
 
-  /* ---------- Menu de situações: FIXO logo abaixo do cabeçalho, ícones centralizados ----------
-     (repete de propósito o que está no abas.css, para valer mesmo que só este arquivo seja atualizado) */
-  .folder::before{content:"";position:fixed;z-index:39;left:0;right:0;top:var(--hdr-h,64px);height:86px;pointer-events:none;background:linear-gradient(180deg,var(--bg) 0,var(--bg) 66%,rgba(243,245,248,0))}
+  /* ---------- Menu de situações: continua o cabeçalho (mesma cor), fixo logo abaixo dele ----------
+     · aba ativa = bloco branco com texto azul-marinho; as outras = texto branco, maior e em negrito */
   .folder .tabs,.folder .tabs.t5{
-    --dock-pad:5px;
-    position:fixed;z-index:40;margin:0;padding:var(--dock-pad);
-    left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
-    top:calc(var(--hdr-h,64px) + 8px);bottom:auto;
-    border-radius:20px;background:rgba(255,255,255,.92);
-    -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
-    border:1px solid rgba(17,45,75,.07);
-    box-shadow:0 12px 28px -16px rgba(17,45,75,.38),0 1px 3px rgba(17,45,75,.07)
+    --dock-pad:8px;
+    position:fixed;z-index:50;margin:0;padding:var(--dock-pad);
+    left:0;right:0;top:calc(var(--hdr-h,64px) - 6px);bottom:auto;
+    border:0;border-radius:0 0 24px 24px;background:#0E3A60;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:0 16px 26px -18px rgba(5,20,36,.65)
   }
-  .folder .tab-ind{border-radius:15px}
-  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:8px 2px 7px;border-radius:15px;text-align:center}
-  .folder .tab .ic{width:20px;height:20px;margin:0 auto}
+  .folder .tabs::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;pointer-events:none;opacity:.75;background:linear-gradient(90deg,rgba(141,180,211,0),var(--sun) 50%,rgba(141,180,211,0))}
+  .folder .tab-ind{border-radius:15px;background-color:#fff;background-image:none;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}
+  .folder .tab,.folder .tab:hover{color:rgba(255,255,255,.86)}
+  .folder .tab[aria-selected="true"],.folder .tab[aria-selected="true"]:hover{color:#0E3A60}
+  .folder .tab:not([aria-selected="true"]):hover{background:transparent}
+  .folder .tab:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:8px 2px 7px;border-radius:15px;text-align:center}
+  .folder .tab .ic{width:21px;height:21px;margin:0 auto}
   .folder .tab[aria-selected="true"] .ic{transform:none}
   .folder .tab .tx{align-items:center;gap:2px;width:100%;max-width:100%;flex:none;padding:0;text-align:center}
-  .folder .tab .n{font-size:16px;text-align:center}
-  .folder .tab .l{max-width:100%;font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:none;text-align:center}
-  .folder .tabs.t5 .tab .l{font-size:8.5px;letter-spacing:0}
+  .folder .tab .n{font-size:18px;font-weight:800;text-align:center}
+  .folder .tab .l{max-width:100%;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;text-align:center}
+  .folder .tabs.t5 .tab .l{font-size:9.5px}
 
-
-  /* Pasta no celular: sem moldura (a barra de situações fica embaixo); os cartões são neutros, a cor da etapa fica só na barra de progresso */
+  /* Pasta no celular: sem moldura (o menu de situações fica fixo no topo); os cartões são neutros, a cor da etapa fica só na barra de progresso */
   .folder{margin-top:0}
   .folder-body{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
   .list>.row:not(.head):active{transform:scale(.992)}
@@ -262,7 +262,12 @@
 }
 
 /* telas muito estreitas */
+@media (max-width:380px){
+  .folder .tab .l{font-size:10.5px}
+}
 @media (max-width:360px){
+  .folder .tab .l{font-size:10px}
+  .folder .tab .n{font-size:17px}
   .brand h1,.titles h1{font-size:11.5px;letter-spacing:.03em}
   .top .wrap{gap:8px}
   .brand{gap:8px}
