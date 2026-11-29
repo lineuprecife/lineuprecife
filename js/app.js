@@ -534,12 +534,12 @@ function rowBase(s,lista){
 function tabVisivel(t){ return t.id !== "rascunhos" || (typeof verRascunhos === "function" && verRascunhos()); }
 /* Ícones das abas: traço fino, desenhados aqui mesmo (nada externo). Para trocar um, mude só o desenho da etapa. */
 function icoAba(d){ return '<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>'; }
-var TAB_ICO = {
-  rascunhos: icoAba('<path d="M4.2 19.8l.9-3.9L16.6 4.4a2 2 0 0 1 2.8 2.8L7.9 18.9z"/><path d="M14.6 6.4l3 3"/>'),                                                              /* lápis */
-  previstos: icoAba('<rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M3.5 10h17M8 3.2v3.6M16 3.2v3.6"/><path d="M12 12.9v2.7l1.8 1.1"/>'),                       /* calendário com relógio */
-  fundeados: icoAba('<circle cx="12" cy="5.2" r="2.1"/><path d="M12 7.3v13.2M8.6 11h6.8M4.4 13.6c.5 3.9 3.7 6.9 7.6 6.9s7.1-3 7.6-6.9"/>'),                                 /* âncora */
-  atracados: icoAba('<path d="M3.6 14.2h16.8l-2.1 4.9a1.7 1.7 0 0 1-1.56 1.03H7.26a1.7 1.7 0 0 1-1.56-1.03z"/><path d="M6.8 14.2V9.6h10.4v4.6M12 9.6V4.4M9.4 6.6H12"/>'),      /* navio */
-  desatracados: icoAba('<path d="M9.5 4.6H7a2.5 2.5 0 0 0-2.5 2.5v9.8A2.5 2.5 0 0 0 7 19.4h2.5"/><path d="M14.2 8.2L18 12l-3.8 3.8M18 12H9.8"/>')                          /* saída */
+var TAB_ICO = {   /* família de ícones: o mesmo barquinho em todas as etapas, com um complemento que diz a situação */
+  rascunhos: icoAba('<path d="M4.2 19.8l.9-3.9L16.6 4.4a2 2 0 0 1 2.8 2.8L7.9 18.9z"/><path d="M14.6 6.4l3 3"/>'),   /* lápis */
+  previstos: icoAba('<rect x="3.5" y="5" width="17" height="15.5" rx="3.4"/><path d="M8 3.2v3.2M16 3.2v3.2"/><path d="M10.2 12.6v-1.8a.8.8 0 0 1 .8-.8h2a.8.8 0 0 1 .8.8v1.8"/><path d="M7.9 12.6h8.2l-.9 3.4a1.1 1.1 0 0 1-1.05.8h-4.3a1.1 1.1 0 0 1-1.05-.8z"/>'),   /* barco dentro do calendário */
+  fundeados: icoAba('<path d="M9 9V5.4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 5.4V9"/><path d="M5.6 9h12.8l-1.7 4.5a1.4 1.4 0 0 1-1.3.9H8.6a1.4 1.4 0 0 1-1.3-.9z"/><path d="M3 17.4c1.5 1.4 3 1.4 4.5 0s3-1.4 4.5 0 3 1.4 4.5 0 3-1.4 4.5 0M3 20.7c1.5 1.4 3 1.4 4.5 0s3-1.4 4.5 0 3 1.4 4.5 0 3-1.4 4.5 0"/>'),   /* barco sobre as ondas */
+  atracados: icoAba('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M17 10.6h4M17 10.6v9.6"/>'),   /* barco junto ao cais */
+  desatracados: icoAba('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M16.6 13.4h5M19.2 10.8l2.6 2.6-2.6 2.6"/>')   /* barco seguindo em frente */
 };
 var TAB_SUB = {
   rascunhos:"Em preparação, ainda não publicadas",
