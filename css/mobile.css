@@ -51,6 +51,8 @@
   /* Pasta no celular: sem moldura (a barra de situações fica embaixo); cada cartão ganha a faixa da cor da situação */
   .folder{margin-top:0}
   .folder-body{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+  .list>.row:not(.head):active{transform:scale(.992)}
+  .list>.row .c-berth{border-radius:12px}
   .folder-body .tools{margin-top:10px}
   .list>.row:not(.head){border-left:5px solid var(--c,var(--blue))}
   .list .c-berth{background:var(--c-soft,var(--blue-soft));color:var(--c,var(--blue))}
@@ -81,7 +83,7 @@
   /* ---------- Lista: um cartão por embarcação ---------- */
   .list,.list.wide{display:grid;gap:10px;margin-top:6px;background:transparent;border:0;border-radius:0;overflow:visible;font-size:14px}
   .list>.row.head{display:none}
-  .list>.row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px 12px;align-items:start;min-width:0;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(11,34,54,.05)}
+  .list>.row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px 12px;align-items:start;min-width:0;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(17,45,75,.05),0 12px 26px -16px rgba(17,45,75,.28);transition:transform .18s ease,box-shadow .18s ease}
   .list>.row:first-of-type{border-top:1px solid var(--line)}
   .list .c-berth{display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:50px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-size:22px;line-height:1;text-align:center}
   .list .c-berth small{margin:0 0 3px;font-size:8px;letter-spacing:.08em;color:var(--blue);opacity:.85}
