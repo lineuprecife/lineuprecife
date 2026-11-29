@@ -201,9 +201,12 @@ function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ desca
   return linhasDe(s).map(function(l){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
     var ic = l.s ? '<span class="sent ' + (l.s === "E" ? "e" : "d") + '" title="' + (l.s === "E" ? "Embarque (exportação)" : "Descarga (importação)") + '">' + (l.s === "E" ? "↑" : "↓") + '</span> ' : "";
-    var q = linhaQtd(l, unico ? "" : lista), meta = [];   /* um produto só: o movimentado já está no total do navio, então fica só a tonelagem do produto */
-    if(q) meta.push(esc(q)); if(multi && l.op) meta.push(esc(l.op)); if(l.od) meta.push((l.s === "E" ? "para " : "de ") + esc(l.od));
-    return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
+    var q = linhaQtd(l, unico ? "" : lista);   /* um produto só: o movimentado já está no total do navio, então fica só a tonelagem do produto */
+    var sub = "";   /* abaixo do produto: "Origem: Buenos Aires (1.000 t)"; sem origem/destino cadastrado, só "(1.000 t)" */
+    if(l.od) sub += (l.s === "E" ? "Destino: " : l.s ? "Origem: " : "Origem/destino: ") + esc(l.od);
+    if(q) sub += (sub ? " " : "") + "(" + esc(q) + ")";
+    if(multi && l.op) sub += (sub ? " · " : "") + esc(l.op);
+    return '<div class="cargo-l">' + ic + rot + (sub ? '<div class="meta cargo-o">' + sub + '</div>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
   }).join("");
 }
 function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) (importação / mercosul) */
