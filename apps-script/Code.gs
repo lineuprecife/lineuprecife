@@ -576,7 +576,7 @@ function salvar_(u, reg) {
       s.getRange(nr, I.saldo + 1).setFormula('=IF(AND(ISNUMBER(' + cL('ton_prev') + nr + '),ISNUMBER(' + cL('ton_mov') + nr + ')),' + cL('ton_prev') + nr + '-' + cL('ton_mov') + nr + ',"")');
       mexidos.forEach(function (k) { var ck = colDe_(k, sitNova); if (DATAS.indexOf(ck) >= 0) s.getRange(nr, I[ck] + 1).setNumberFormat('dd/MM/yyyy HH:mm'); });
     }
-    PropertiesService.getScriptProperties().setProperty('ultimo', JSON.stringify({em: agora, login: u.login, nome: u.nome, cargo: u.cargo}));
+    marcarAtualizacao_(u, agora);
     cacheLimpa_();
     log_(u, o ? 'alterou' : 'cadastrou', id, f('navio'), SIT[sitNova], trocas.join(' | '));
     return {ok: true, id: id};
@@ -590,7 +590,7 @@ function excluir_(u, b) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     d.sheet.deleteRow(o.r);
-    PropertiesService.getScriptProperties().setProperty('ultimo', JSON.stringify({em: agora_(), login: u.login, nome: u.nome, cargo: u.cargo}));
+    marcarAtualizacao_(u);
     cacheLimpa_();
     log_(u, 'excluiu', o.id, String(o.navio), SIT[o.sit], '');
   } finally { lock.releaseLock(); }
@@ -602,6 +602,7 @@ function salvarAviso_(u, b) {
   try {
     if (d.aviso.r) s.getRange(d.aviso.r, d.idx.situacao + 2).setValue(txt);
     else { var arr = []; for (var i = 0; i < d.n; i++) arr.push(''); arr[d.idx.situacao] = 'AVISO'; arr[d.idx.situacao + 1] = txt; s.appendRow(arr); }
+    marcarAtualizacao_(u);   /* o Comunicado Geral também atualiza a data */
     cacheLimpa_();
     log_(u, 'alterou o Comunicado Geral', '', '', '', txt.slice(0, 300));
   } finally { lock.releaseLock(); }
@@ -706,6 +707,26 @@ function ativoUsuario_(u, b) {
   return listarUsuarios_(u);
 }
 
+/* Data e hora do "Atualizado em" (topo da página) e responsável: gravadas a cada alteração feita pelo site. */
+function marcarAtualizacao_(u, agora) {
+  PropertiesService.getScriptProperties().setProperty('ultimo', JSON.stringify({em: agora || agora_(), login: u.login, nome: u.nome, cargo: u.cargo}));
+}
+/* Gatilho instalável (criado em "Preparar a planilha"): quem edita a aba BANCO direto na planilha também atualiza a data.
+   O responsável não muda (só o site sabe quem é o usuário); muda apenas a data e hora. */
+function aoEditar_(e) {
+  try {
+    if (!e || !e.range || e.range.getSheet().getName() !== ABA) return;
+    var P = PropertiesService.getScriptProperties(), ult = {};
+    try { ult = JSON.parse(P.getProperty('ultimo') || '{}'); } catch (x) { }
+    ult.em = agora_(); P.setProperty('ultimo', JSON.stringify(ult));
+    cacheLimpa_();
+  } catch (err) { }
+}
+function instalarGatilho_() {
+  var ss = ss_(), tem = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'aoEditar_'; });
+  if (!tem) ScriptApp.newTrigger('aoEditar_').forSpreadsheet(ss).onEdit().create();
+}
+
 /* ---------- endereços da página (web app) ---------- */
 function doGet(e) {
   try {
@@ -752,6 +773,7 @@ function preparar() {
   var ss = ss_(), ui = SpreadsheetApp.getUi();
   if (!ss.getSheetByName(ABA_USU)) { var u = ss.insertSheet(ABA_USU); u.appendRow(['Usuário', 'Nome', 'Cargo', 'E-mail', 'Etapas', 'Administrador', 'Ativo', 'Senha (criptografada)', 'Telefone']); u.setFrozenRows(1); }
   if (!ss.getSheetByName(ABA_LOG)) { var l = ss.insertSheet(ABA_LOG); l.appendRow(['Data/hora', 'Usuário', 'Ação', 'ID', 'Embarcação', 'Situação', 'O que mudou']); l.setFrozenRows(1); }
+  instalarGatilho_();   /* data de atualização também para edições feitas direto na planilha */
   var d = ler_();
   var n = Object.keys(usuarios_()).length;
   ui.alert('Planilha preparada.\n\nColunas conferidas na aba ' + ABA + ' e ' + d.itens.length + ' embarcações com ID.' + (n ? '' : '\n\nAgora cadastre o primeiro usuário (será o administrador).'));
