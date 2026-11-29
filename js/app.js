@@ -463,7 +463,7 @@ function rowBase(s,lista){
   if(imoLimpo(s.imo)) meta.push('<div><span>IMO</span> <b class="mono">'+imoLink(s.imo)+'</b></div>');
   if(s.comp) meta.push(sp("Compr.", s.comp));
   if(s.calado) meta.push(sp("Calado", s.calado));
-  if(prevList && s.anterior) meta.push(sp("Vem de", s.anterior));   /* de onde vem fica junto da embarcação, não do peso */
+  if(prevList && s.anterior) meta.push(sp("Último porto", s.anterior));   /* o último porto fica junto da embarcação, não do peso */
   if(ehCB(s.cais)){ var hcb = typeof cbHost === "function" ? cbHost(s) : ""; meta.push(sp("A contra bordo de", hcb || "outra embarcação")); }
   var nv = navegacaoItem(s);
   if(nv) meta.push('<div><span>Navegação</span> <b title="'+nv.nome+'">'+nv.nome+'</b></div>');
