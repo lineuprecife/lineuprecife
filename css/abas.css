@@ -49,14 +49,14 @@
 .folder .tab{
   position:relative;z-index:1;
   appearance:none;-webkit-appearance:none;
-  display:flex;align-items:center;justify-content:center;gap:14px;
-  min-width:0;margin:0;padding:13px 18px;
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;
+  min-width:0;margin:0;padding:13px 18px 13px 22px;   /* ícone colado à esquerda, com recuo da borda */
   border:0;border-radius:15px;background:transparent;box-shadow:none;
   color:var(--tab-ink);font:inherit;text-align:left;cursor:pointer;
   -webkit-tap-highlight-color:transparent;
 }
 .folder .tab .ic{flex:none;display:block;width:24px;height:24px}
-.folder .tab .tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.folder .tab .tx{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1 1 auto;text-align:center;padding-right:24px}   /* texto centralizado no espaço restante (o recuo à direita equilibra o ícone) */
 .folder .tab .n{font:700 22px/1 var(--f-display);letter-spacing:-.01em;color:inherit;display:block}
 .folder .tab .l{font:600 11.5px/1.1 var(--f-body);letter-spacing:.13em;text-transform:uppercase;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .folder .tab:hover{color:var(--tab-ink-h)}
@@ -89,6 +89,7 @@
 .folder .ship{color:#1B2C42}
 .folder .bar i{background:linear-gradient(90deg,rgba(var(--c-rgb),.72),var(--c))}
 .folder .seg button[aria-pressed="true"]{color:var(--ink)}
+.folder .seg button{display:inline-grid;place-items:center}
 .folder .btn-f.on{border-color:#C9D3DE;background:#F1F4F8;color:var(--ink)}
 .folder .tbl th{background:#F6F8FB;color:#566577;box-shadow:inset 0 -1px 0 var(--line)}
 .folder .tbl td.nv{color:var(--ink)}

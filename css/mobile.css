@@ -60,9 +60,9 @@
   /* ---------- Busca e filtros ---------- */
   .tools{margin-top:10px}
   .tools-row{gap:8px}
-  .searchbox{flex:1 1 100%}
+  .searchbox{flex:1 1 0;min-width:0}
   .search{min-height:44px;border-radius:12px;font-size:16px}
-  .btn-f{flex:1 1 100%;justify-content:center;min-height:40px;padding:0 12px;border-radius:12px;font-size:13px}
+  .btn-f{flex:none;justify-content:center;width:44px;min-height:44px;padding:0;border-radius:12px;font-size:13px}
   #viewsw{display:none}                      /* no celular é sempre em cartões */
   .fpanel{margin-top:8px;padding:12px;border-radius:12px}
   .fsum{margin-top:8px;min-height:22px;font-size:12.5px}
