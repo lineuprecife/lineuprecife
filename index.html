@@ -7,9 +7,9 @@
 <title>Line-up Porto do Recife</title>
 <link rel="icon" href="assets/logo/logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261103d">
+<link rel="stylesheet" href="css/style.css?v=20261128a">
 <link rel="stylesheet" href="css/edit.css?v=20261103a">
-<link rel="stylesheet" href="css/mobile.css?v=20261022c" media="(max-width:700px)">
+<link rel="stylesheet" href="css/mobile.css?v=20261128a" media="(max-width:700px)">
 </head>
 <body>
 
@@ -31,7 +31,9 @@
 <main class="wrap">
   <div class="editbar" id="editbar" hidden><span id="who"></span><button class="btn pri" id="btn-new" type="button">+ Nova embarcação</button><button class="btn" id="btn-aviso" type="button">Comunicado Geral</button><button class="btn" id="btn-usu" type="button" hidden>Usuários</button><button class="btn" id="btn-pw" type="button">Minha senha</button><button class="btn" id="btn-out" type="button">Sair</button></div>
   <div class="avisos" id="notice" hidden></div>
+  <div class="folder" id="folder" data-t="atracados">
   <div class="tabs" role="tablist" aria-label="Situação das embarcações" id="tabs"></div>
+  <div class="folder-body">
 
   <div class="avisos tabaviso" id="tabnotice" hidden></div>
 
@@ -55,6 +57,8 @@
   </div>
 
   <div class="list" id="panel" role="tabpanel" aria-live="polite"></div>
+  </div>
+  </div>
 
   <section class="mapa-sec" id="mapa-sec" aria-label="Ocupação dos berços agora" hidden>
     <h2 class="sec-t">Ocupação dos berços agora</h2>
@@ -87,11 +91,11 @@
 <div id="print-area" aria-hidden="true"></div>
 
 <script src="js/paises.js?v=20261105a"></script>
-<script src="js/edit.js?v=20261105a"></script>
-<script src="js/tabela.js?v=20261103c"></script>
+<script src="js/edit.js?v=20261128a"></script>
+<script src="js/tabela.js?v=20261128a"></script>
 <script src="js/filtros.js?v=20261103b"></script>
 <script src="js/ficha.js?v=20261103a"></script>
 <script src="js/mapa.js?v=20261022f"></script>
-<script src="js/app.js?v=20261103c"></script>
+<script src="js/app.js?v=20261128a"></script>
 </body>
 </html>
