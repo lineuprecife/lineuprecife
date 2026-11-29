@@ -33,6 +33,8 @@
       #0E3A60;
     box-shadow:none
   }
+  /* linha fina que divide o cabeçalho do menu de situações */
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;background:rgba(255,255,255,.22)}
   .top .wrap{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:10px;min-height:58px;text-align:left;padding-block:calc(env(safe-area-inset-top,0px) + 8px) 9px}
   .brand{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;text-align:left}
   .logo{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.7)}
