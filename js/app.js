@@ -491,8 +491,6 @@ function rowBase(s,lista){
   if(s.calado) meta.push(sp("Calado", s.calado));
   if(prevList && s.anterior) meta.push(sp("Último porto", s.anterior));   /* o último porto fica junto da embarcação, não do peso */
   if(ehCB(s.cais)){ var hcb = typeof cbHost === "function" ? cbHost(s) : ""; meta.push(sp("A contra bordo de", hcb || "outra embarcação")); }
-  var nv = navegacaoItem(s);
-  if(nv) meta.push('<div><span>Navegação</span> <b title="'+nv.nome+'">'+nv.nome+'</b></div>');
   var cargo = special
     ? '<div class="cargo">'+esc(String(s.tipo).toUpperCase())+'</div><span class="pill neutral">Sem carga</span>'
     : '<div class="cargo" title="'+esc(cap(s.carga)||"")+'">'+(cargaHtmlL(s,lista)||"Não informada")+'</div>'+naturezaHtml(s)+(!s.linhas&&s.origem?'<div class="meta">'+(s.mod==="IMPORTAÇÃO"?"Origem":s.mod==="EXPORTAÇÃO"?"Destino":"Origem/destino")+': '+esc(s.origem)+'</div>':'');
