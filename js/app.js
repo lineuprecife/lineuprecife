@@ -164,7 +164,7 @@ function linhaQtd(l, lista){
   if(l.u) q.push(l.u + " un");
   return q.join(" · ");
 }
-/* ---- Natureza da carga: (importação / mercosul), (exportação / longo curso), (descarga / cabotagem), (embarque / cabotagem) ----
+/* ---- Natureza da carga: (Navegação: Importação de Mercosul), (exportação / longo curso), (descarga / cabotagem), (embarque / cabotagem) ----
    Cada produto do navio tem a sua própria origem/destino, então cada um é classificado separadamente:
    porto ou país do Brasil -> cabotagem (descarga/embarque) · Mercosul -> importação/exportação / mercosul · demais -> importação/exportação / longo curso. */
 function navCarga(l, s){
@@ -179,9 +179,8 @@ function naturezaCarga(l, s){   /* {t:"importação / mercosul", exp:false} ou n
   if(!s.linhas && /\+/.test(s.mod || "")) return null;   /* só o texto da planilha e modalidade mista: não dá para saber qual produto é qual */
   var sent = (l && l.s) || (s.mod === "EXPORTAÇÃO" ? "E" : s.mod === "IMPORTAÇÃO" ? "D" : ""); if(!sent) return null;
   var exp = sent === "E";
-  return {exp:exp, t:(nv.sigla === "CAB" ? (exp ? "embarque" : "descarga") : (exp ? "exportação" : "importação")) + " / " + (nv.sigla === "CAB" ? "cabotagem" : nv.sigla === "MS" ? "mercosul" : "longo curso")};
+  return {exp:exp, t:(nv.sigla === "CAB" ? (exp ? "Embarque" : "Descarga") : (exp ? "Exportação" : "Importação")) + " de " + (nv.sigla === "CAB" ? "Cabotagem" : nv.sigla === "MS" ? "Mercosul" : "Longo Curso")};   /* ex.: Embarque de Cabotagem, Importação de Mercosul */
 }
-function pillNat(n){ return '<span class="pill'+(n.exp?" exp":"")+'">'+esc(n.t)+'</span>'; }
 function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqueta do navio (empate: a do primeiro produto) */
   var ls = linhasDe(s), soma = {}, ordem = [], ref = {};
   ls.forEach(function(l){
@@ -193,7 +192,7 @@ function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqu
   return best === null ? null : ref[best];
 }
 function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Exportação" */
-  var n = naturezaDominante(s); return n ? pillNat(n) : modPill(s.mod);
+  var n = naturezaDominante(s); return n ? '<div class="meta cargo-nav">Navegação: ' + esc(n.t) + '</div>' : modPill(s.mod);   /* texto simples, sem balão */
 }
 function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
   var ed = typeof EDIT !== "undefined" && EDIT.on;
@@ -208,12 +207,12 @@ function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ desca
     return '<div class="cargo-l">' + ic + rot + (sub ? '<div class="meta cargo-o">' + sub + '</div>' : '') + (l.op ? '<div class="meta cargo-o cargo-op">Operador: ' + esc(l.op) + '</div>' : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
   }).join("");
 }
-function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) (importação / mercosul) */
+function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o cliente): ↓ BARRILHA-GS (10.000 t) / ↑ AÇÚCAR-BB (4.500 t) (Navegação: Importação de Mercosul) */
   var n = naturezaDominante(s);
   return linhasDe(s).map(function(l){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, "");
     return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (q ? " (" + q + ")" : "");
-  }).join(" / ") + (n ? " (" + n.t + ")" : "");
+  }).join(" / ") + (n ? " (Navegação: " + n.t + ")" : "");
 }
 function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as siglas que aparecem na lista mostrada */
   var usa = {};
@@ -524,7 +523,7 @@ function rowBase(s,lista){
     '<div class="c-ship"><div class="ship">'+bandeiraHtml(s.nacionalidade)+esc(s.navio)+'</div><div class="specs">'+meta.join("")+'</div></div>'+
     '<div class="c-rest">'+
       '<div class="c-cargo"><span class="lab">Carga</span>'+cargo+'</div>'+
-      '<div class="c-who who"><span class="lab">Agência</span><b>'+esc(s.agencia||"Não informada")+'</b>'+((special||!ops.length) ? '<span class="meta">Operador: '+esc(ops.length ? ops.join(" / ") : (s.operador||"não informado"))+'</span>' : '')+'</div>'+
+      '<div class="c-who who"><span class="lab">Agência</span><b>'+esc(s.agencia||"Não informada")+'</b>'+((special||!ops.length) && (ops.length||s.operador) ? '<span class="meta">Operador: '+esc(ops.length ? ops.join(" / ") : s.operador)+'</span>' : '')   /* sem operador (ex.: operação sem carga): não mostra nada */+'</div>'+
       '<div class="c-when when"><span class="lab">Datas</span>'+when+'</div>'+
       '<div class="c-prog prog"><span class="lab">'+esc(HEADS[lista][5])+'</span>'+prog+'</div>'+
     '</div></div>';
