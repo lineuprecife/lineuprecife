@@ -179,7 +179,7 @@ function naturezaCarga(l, s){   /* {t:"importação / mercosul", exp:false} ou n
   if(!s.linhas && /\+/.test(s.mod || "")) return null;   /* só o texto da planilha e modalidade mista: não dá para saber qual produto é qual */
   var sent = (l && l.s) || (s.mod === "EXPORTAÇÃO" ? "E" : s.mod === "IMPORTAÇÃO" ? "D" : ""); if(!sent) return null;
   var exp = sent === "E";
-  return {exp:exp, t:(nv.sigla === "CAB" ? (exp ? "Embarque" : "Descarga") : (exp ? "Exportação" : "Importação")) + " de " + (nv.sigla === "CAB" ? "Cabotagem" : nv.sigla === "MS" ? "Mercosul" : "Longo Curso")};   /* ex.: Embarque de Cabotagem, Importação de Mercosul */
+  return {exp:exp, ab:(nv.sigla === "CAB" ? (exp ? "EMB" : "DESC") : (exp ? "EXP" : "IMP")) + "-" + nv.sigla, t:(nv.sigla === "CAB" ? (exp ? "Embarque" : "Descarga") : (exp ? "Exportação" : "Importação")) + " de " + (nv.sigla === "CAB" ? "Cabotagem" : nv.sigla === "MS" ? "Mercosul" : "Longo Curso")};   /* ex.: Embarque de Cabotagem, Importação de Mercosul */
 }
 function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqueta do navio (empate: a do primeiro produto) */
   var ls = linhasDe(s), soma = {}, ordem = [], ref = {};
@@ -192,7 +192,7 @@ function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqu
   return best === null ? null : ref[best];
 }
 function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Exportação" */
-  var n = naturezaDominante(s); return n ? '<div class="meta cargo-nav">Navegação: ' + esc(n.t) + '</div>' : modPill(s.mod);   /* texto simples, sem balão */
+  var n = naturezaDominante(s); return n ? '<div class="meta cargo-nav">Navegação: <abbr title="' + esc(n.t) + '">' + esc(n.ab) + '</abbr></div>' : modPill(s.mod);   /* texto simples, sem balão */
 }
 function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
   var ed = typeof EDIT !== "undefined" && EDIT.on;
@@ -212,12 +212,14 @@ function cargaAbrevL(s){   /* texto simples (tabela e impressão; nunca leva o c
   return linhasDe(s).map(function(l){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return P + "-" + EMBS[i][1]; }).join(" + ") : P, q = linhaQtd(l, "");
     return (l.s ? (l.s === "E" ? "↑ " : "↓ ") : "") + rot + (q ? " (" + q + ")" : "");
-  }).join(" / ") + (n ? " (Navegação: " + n.t + ")" : "");
+  }).join(" / ") + (n ? " (Navegação: " + n.ab + ")" : "");
 }
 function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as siglas que aparecem na lista mostrada */
   var usa = {};
   (itens || []).forEach(function(s){ if(s.tipo) return; linhasDe(s).forEach(function(r){ r.e.forEach(function(i){ usa[i] = 1; }); }); });
   var out = EMBS.filter(function(m, i){ return usa[i]; }).map(function(m){ return '<b>' + m[1] + '</b> = ' + m[0]; });
+  var nv = {}; (itens || []).forEach(function(s){ if(s.tipo) return; var n = naturezaDominante(s); if(n) nv[n.ab] = n.t; });   /* siglas da navegação que aparecem na lista */
+  Object.keys(nv).sort().forEach(function(k){ out.push('<b>' + k + '</b> = ' + nv[k]); });
   if((itens || []).some(function(s){ return ehCB(s.cais); })) out.push('<b>C/B</b> = a contra bordo (embarcação atracada ao lado de outra, e não direto no cais)');
   return out;
 }
