@@ -190,11 +190,12 @@ function naturezaHtml(s){   /* abaixo da carga, no lugar de "Importação"/"Expo
 }
 function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ descarga / ↑ embarque. O cliente só aparece para quem entrou. */
   var ed = typeof EDIT !== "undefined" && EDIT.on, multi = opsDe(s).length > 1;
+  var unico = linhasDe(s).length === 1;
   var nats = naturezasDe(s), dif = nats.filter(function(n, i){ return n && nats.findIndex(function(m){ return m && m.t === n.t; }) === i; }).length > 1;   /* só marca linha a linha quando o navio mistura naturezas */
   return linhasDe(s).map(function(l, li){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
     var ic = l.s ? '<span class="sent ' + (l.s === "E" ? "e" : "d") + '" title="' + (l.s === "E" ? "Embarque (exportação)" : "Descarga (importação)") + '">' + (l.s === "E" ? "↑" : "↓") + '</span> ' : "";
-    var q = linhaQtd(l, lista), meta = [];
+    var q = linhaQtd(l, unico ? "" : lista), meta = [];   /* um produto só: o movimentado já está no total do navio, então fica só a tonelagem do produto */
     if(q) meta.push(esc(q)); if(multi && l.op) meta.push(esc(l.op)); if(l.od) meta.push((l.s === "E" ? "para " : "de ") + esc(l.od));
     return '<div class="cargo-l">' + ic + rot + (meta.length ? ' <span class="meta">(' + meta.join(" · ") + ')</span>' : '') + (dif && nats[li] ? ' ' + pillNat(nats[li]) : '') + (ed && l.cli ? '<div class="meta cli">Cliente: ' + esc(l.cli) + '</div>' : '') + '</div>';
   }).join("");
