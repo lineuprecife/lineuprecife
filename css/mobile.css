@@ -17,23 +17,82 @@
   body{font-size:14px;padding-bottom:0;-webkit-tap-highlight-color:transparent}
   .wrap{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
 
-  /* ---------- Cabeçalho: tudo centralizado (logo em cima, depois título, subtítulo e "atualizado em") ---------- */
-  .top .wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding-block:max(12px,env(safe-area-inset-top,0px)) 12px}
-  .brand{flex-direction:column;align-items:center;gap:6px;width:100%;text-align:center}
-  .logo{display:flex}
-  .logo img{height:50px}
-  .logo-nome{font-size:10px}
-  .titles{padding:0;border:0;text-align:center}
-  .brand h1,.titles h1{flex:none;margin:0;padding:0;border:0;font-size:17px;line-height:1.2;letter-spacing:.02em;text-align:center}
-  .titles p{flex:none;margin:2px 0 0;white-space:normal;text-align:center;font-size:11.5px;line-height:1.3;color:var(--muted)}
-  .right{display:contents}
-  .right .btn-lock,.btn-lock{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:38px;height:38px}
-  .right .stamp,.stamp{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:1px 6px;align-items:baseline;text-align:center;font-size:11px;line-height:1.4;padding:8px 0 0;border-top:1px solid var(--line)}
-  .stamp b{display:inline;font-size:11.5px}
-  .stamp .resp{flex:1 1 100%;margin:0;font-size:11px;text-align:center}
-  .stamp .resp .ct{font-size:11px}
-  .stamp .resp-ct{justify-content:center;gap:0 12px;margin-top:1px;font-size:11px}
-  .nav{height:6px;border-bottom-width:3px}
+  /* ---------- Cabeçalho: barra de app, FIXA e compacta (~56px) ----------
+     · esquerda: logo + "LINE-UP DE EMBARCAÇÕES" + "● Atualizado em ..." (a data fica sempre à vista)
+     · direita: botão ⓘ (abre a gaveta com responsável, cargo, contatos e endereço do porto) e o cadeado de login
+     · a gaveta de informações está no fim deste bloco (.msheet) */
+  html{scroll-padding-top:72px}
+  .top{
+    position:sticky;top:0;z-index:60;color:#fff;border-bottom:0;
+    background:
+      radial-gradient(120% 200% at 0% -60%,rgba(86,160,216,.55) 0%,rgba(86,160,216,0) 60%),
+      linear-gradient(120deg,#0A2A47 0%,#0F3C63 55%,#14507F 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px -12px rgba(5,20,36,.55);
+    transition:box-shadow .25s ease
+  }
+  .top.stuck{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 26px -12px rgba(5,20,36,.62)}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;opacity:.8;background:linear-gradient(90deg,rgba(141,180,211,0),var(--sun) 50%,rgba(141,180,211,0))}
+  .top .wrap{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:10px;min-height:58px;text-align:left;padding-block:calc(env(safe-area-inset-top,0px) + 8px) 9px}
+  .brand{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;text-align:left}
+  .logo{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.7)}
+  .logo img{height:28px;width:auto}
+  .logo-nome{display:none}
+  .titles{display:block;flex:1 1 auto;min-width:0;padding:0;border:0;text-align:left}
+  .brand h1,.titles h1{display:block;flex:none;margin:0;padding:0;border:0;font:700 13px/1.15 var(--f-display);letter-spacing:.07em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .titles p{display:none}
+  .live{display:flex;align-items:center;gap:6px;margin-top:4px;font:500 11px/1.2 var(--f-body);color:var(--head-muted);white-space:nowrap}
+  .live b{font:500 11px var(--f-mono);color:#fff;letter-spacing:0}
+  .live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.2)}
+  .live.off .live-dot{background:#F5B942;box-shadow:0 0 0 3px rgba(245,185,66,.22)}
+  @media (prefers-reduced-motion:no-preference){
+    .live:not(.off) .live-dot{animation:luPulse 2.6s ease-in-out infinite}
+    @keyframes luPulse{0%,100%{box-shadow:0 0 0 3px rgba(74,222,128,.2)}50%{box-shadow:0 0 0 6px rgba(74,222,128,0)}}
+  }
+  .top .right{display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;width:auto}
+  .top .stamp{display:none}   /* a data vive na barra (.live) e na gaveta; o responsável vive só na gaveta */
+  .top .btn-info,.top .right .btn-lock{display:grid;place-items:center;position:static;flex:none;width:40px;height:40px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;box-shadow:none;transform:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s}
+  .top .right .btn-lock[hidden]{display:none}
+  .top .btn-info:active,.top .right .btn-lock:active{background:rgba(255,255,255,.22)}
+  .top .btn-info:focus-visible,.top .right .btn-lock:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .nav{display:none}
+
+  /* ---------- Gaveta de informações (abre pelo ⓘ do cabeçalho) ---------- */
+  html.ms-lock,html.ms-lock body{overflow:hidden}
+  .msheet{position:fixed;inset:0;z-index:120;display:block}
+  .msheet[hidden]{display:none}
+  .msheet [hidden]{display:none!important}
+  .msheet-bg{position:absolute;inset:0;background:rgba(6,20,34,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .25s ease}
+  .msheet.on .msheet-bg{opacity:1}
+  .msheet-p{position:absolute;left:0;right:0;bottom:0;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 -18px 50px rgba(5,15,25,.38);transform:translateY(102%);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+  .msheet.on .msheet-p{transform:none}
+  .ms-grab{width:40px;height:4px;margin:0 auto 14px;border-radius:2px;background:#C9D3DE}
+  .ms-x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--track);color:var(--ink);font-size:14px;line-height:1;cursor:pointer}
+  .ms-head{display:flex;align-items:center;gap:12px;padding-right:44px}
+  .ms-logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 18px -10px rgba(17,45,75,.4)}
+  .ms-logo img{height:34px;width:auto}
+  .ms-eyebrow{margin:0 0 2px;font:700 10px/1.2 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .ms-head h2{margin:0;font:700 18px/1.15 var(--f-display);letter-spacing:-.01em;color:#12385B}
+  .ms-sub{margin:12px 2px 2px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .ms-card{margin-top:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(17,45,75,.04),0 14px 26px -20px rgba(17,45,75,.3)}
+  .ms-lab{display:block;font:700 9.5px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .ms-upd{display:flex;align-items:center;gap:12px}
+  .ms-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--blue)}
+  .ms-val{display:block;margin-top:3px;font:500 17px/1.2 var(--f-mono);color:var(--ink)}
+  .ms-person{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .ms-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#14507F,#0A2A47);color:#fff;font:700 14px var(--f-display);letter-spacing:.04em;box-shadow:0 6px 14px -6px rgba(10,42,71,.6)}
+  .ms-person b{display:block;font-size:15px;line-height:1.25;color:var(--ink)}
+  .ms-person span:not(.ms-av){display:block;margin-top:1px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+  .ms-links{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .ms-btn{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-size:13px;font-weight:600;text-decoration:none;min-width:0}
+  .ms-btn svg{flex:none;width:17px;height:17px}
+  .ms-btn span{min-width:0;padding:8px 0;line-height:1.25;overflow-wrap:anywhere}
+  .ms-btn:active{background:#DCE7F3}
+  .ms-setor{margin:8px 0 0;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
+  .ms-addr{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:var(--muted);text-decoration:none}
+  .ms-addr::after{content:" ↗ ver no mapa";color:var(--blue);font-weight:600;white-space:nowrap}
+  .ms-site{display:block;margin-top:12px;min-height:48px;line-height:48px;border-radius:14px;background:var(--head);color:#fff;text-align:center;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 12px 22px -14px rgba(10,42,71,.7)}
+  .ms-dev{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){.msheet-bg,.msheet-p{transition:none}}
 
   /* ---------- Barra de situações (flutuante, embaixo): ver css/abas.css ---------- */
 
@@ -176,7 +235,11 @@
 
 /* telas muito estreitas */
 @media (max-width:360px){
-  .brand h1{font-size:14px}
+  .brand h1,.titles h1{font-size:11.5px;letter-spacing:.03em}
+  .top .wrap{gap:8px}
+  .brand{gap:8px}
+  .top .right{gap:6px}
+  .top .btn-info,.top .right .btn-lock{width:38px;height:38px}
   .list>.row .acts .btn{font-size:13px}
   dialog.wide .btns .btn{font-size:13px}
 }

@@ -716,3 +716,7 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 .cargo-l .cargo-o{font-weight:500;line-height:1.35;margin-top:1px}
 .cargo-l .cargo-op{font-weight:500}
 .cargo .cargo-nav,.c-cargo .cargo-nav{margin-top:4px;font-weight:500}
+
+
+/* Só do celular (ver mobile.css): botão de informações, "atualizado" na barra e a gaveta. No computador ficam escondidos. */
+.btn-info,.live,.msheet{display:none}
