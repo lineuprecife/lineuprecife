@@ -471,9 +471,9 @@ function rel(s,verb){
   return verb+" em "+n+" "+un+(n===1 ? "" : "s");   /* 1 dia / 2 dias, 1 hora / 2 horas */
 }
 function num(n){return Number(n||0).toLocaleString("pt-BR")}
-function modPill(m){
+function modPill(m){   /* sem balão: só o texto da modalidade (usado quando não dá para saber a navegação da carga) */
   if(!m) return "";
-  return String(m).split(" + ").map(function(x){ return '<span class="pill'+(x==="EXPORTAÇÃO"?" exp":"")+'">'+esc(cap(x))+'</span>'; }).join(" ");
+  return '<div class="meta cargo-nav">'+String(m).split(" + ").map(function(x){ return esc(cap(x)); }).join(" + ")+'</div>';
 }
 function listOf(id){ return (data[id] && data[id].items) || []; }
 
@@ -502,7 +502,7 @@ function rowBase(s,lista){
   if(prevList && s.anterior) meta.push(sp("Último porto", s.anterior));   /* o último porto fica junto da embarcação, não do peso */
   if(ehCB(s.cais)){ var hcb = typeof cbHost === "function" ? cbHost(s) : ""; meta.push(sp("A contra bordo de", hcb || "outra embarcação")); }
   var cargo = special
-    ? '<div class="cargo">'+esc(String(s.tipo).toUpperCase())+'</div><span class="pill neutral">Sem carga</span>'
+    ? '<div class="cargo">'+esc(String(s.tipo).toUpperCase())+'</div>'
     : '<div class="cargo" title="'+esc(cap(s.carga)||"")+'">'+(cargaHtmlL(s,lista)||"Não informada")+'</div>'+naturezaHtml(s)+(!s.linhas&&s.origem?'<div class="meta">'+(s.mod==="IMPORTAÇÃO"?"Origem":s.mod==="EXPORTAÇÃO"?"Destino":"Origem/destino")+': '+esc(s.origem)+'</div>':'');
   var when, prog;
   if(prevList){
