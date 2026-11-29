@@ -143,28 +143,33 @@
   .folder-body{animation:luFadeUp .65s var(--ease) .08s backwards}
 }
 
-/* ---------- Celular: as abas viram uma barra flutuante embaixo, quatro lado a lado ---------- */
+/* ---------- Celular: o menu de situações fica FIXO logo abaixo do cabeçalho, quatro abas lado a lado ----------
+   --hdr-h = altura do cabeçalho (+ aviso de erro, se houver); o app.js mede e preenche. */
 @media (max-width:700px){
   .folder{animation:none;margin-top:0}
   .folder-body{margin-top:0;overflow-x:clip}
+
+  /* faixa de fundo: o conteúdo some suavemente por baixo do menu */
+  .folder::before{content:"";position:fixed;z-index:39;left:0;right:0;top:var(--hdr-h,64px);height:86px;pointer-events:none;background:linear-gradient(180deg,var(--bg) 0,var(--bg) 66%,rgba(243,245,248,0))}
 
   .folder .tabs,.folder .tabs.t5{
     --dock-pad:5px;
     position:fixed;z-index:40;margin:0;padding:var(--dock-pad);
     left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
-    bottom:calc(10px + env(safe-area-inset-bottom,0px));
-    border-radius:22px;
-    background:rgba(255,255,255,.86);
+    top:calc(var(--hdr-h,64px) + 8px);bottom:auto;
+    border-radius:20px;
+    background:rgba(255,255,255,.92);
     -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
-    border:1px solid rgba(17,45,75,.08);
-    box-shadow:0 14px 34px -14px rgba(17,45,75,.40),0 2px 6px rgba(17,45,75,.08);
+    border:1px solid rgba(17,45,75,.07);
+    box-shadow:0 12px 28px -16px rgba(17,45,75,.38),0 1px 3px rgba(17,45,75,.07);
   }
-  .folder .tab-ind{border-radius:17px}
-  .folder .tab{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:9px 2px 8px;border-radius:17px;text-align:center}
-  .folder .tab .ic{width:20px;height:20px}
-  .folder .tab .tx{align-items:center;gap:2px;max-width:100%}
-  .folder .tab .n{font-size:16px}
-  .folder .tab .l{max-width:100%;font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:none}
+  .folder .tab-ind{border-radius:15px}
+  .folder .tab{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:8px 2px 7px;border-radius:15px;text-align:center}
+  .folder .tab .ic{width:20px;height:20px;margin:0 auto}
+  .folder .tab[aria-selected="true"] .ic{transform:none}
+  .folder .tab .tx{align-items:center;gap:2px;width:100%;max-width:100%;flex:none;padding:0;text-align:center}   /* sem o recuo do computador: ícone e texto ficam no mesmo eixo */
+  .folder .tab .n{font-size:16px;text-align:center}
+  .folder .tab .l{max-width:100%;font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:none;text-align:center}
   .folder .tabs.t5 .tab .l{font-size:8.5px;letter-spacing:0}
 
   .ftitle{padding:14px 2px 0 8px}

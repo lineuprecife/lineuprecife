@@ -272,8 +272,6 @@ footer b{color:var(--ink);font-weight:600}
 .bercos rect{fill:var(--surface);stroke:var(--blue);stroke-width:1;vector-effect:non-scaling-stroke}
 .bercos text{fill:var(--blue);font:600 12.5px var(--f-body);text-anchor:middle;dominant-baseline:central}
 
-.mapa-dica{display:none;margin:6px 2px 0;font-size:12px;font-weight:600;color:var(--blue)}
-@media (max-width:700px){.mapa-dica{display:block}}
 
 /* ===== Refino de layout: nada passa por cima de nada, no PC e no celular ===== */
 .dt{white-space:nowrap}
@@ -720,3 +718,13 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 
 /* Só do celular (ver mobile.css): botão de informações, "atualizado" na barra e a gaveta. No computador ficam escondidos. */
 .btn-info,.live,.msheet{display:none}
+
+
+/* ===== Mapa dos berços: cartão limpo (mapa + legenda em chips). Sem textos explicativos. ===== */
+.mapa-card{position:relative;overflow:hidden;background:var(--surface);border:1px solid #E9EEF3;border-radius:20px;box-shadow:0 1px 2px rgba(17,45,75,.04),0 20px 44px -26px rgba(17,45,75,.28)}
+.mapa-card .mapa-wrap{border:0;border-radius:0;box-shadow:none;background:linear-gradient(180deg,#F7FAFD,#fff)}
+.mapa-card .mapa-leg{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0;padding:13px 16px 15px;list-style:none;border-top:1px solid var(--line);font:600 12.5px/1.2 var(--f-body);color:var(--ink)}
+.mapa-card .mapa-leg li{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.mapa-card .mapa-leg .lg{display:block;flex:none;width:10px;height:10px;margin:0;border:0;vertical-align:baseline;box-shadow:0 0 0 3px rgba(17,45,75,.08)}
+.mapa-swipe{display:none}
+.legenda{margin:16px 8px 0;text-align:center;font-size:11.5px;color:#7A8999}

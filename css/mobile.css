@@ -13,7 +13,7 @@
    ===================================================================================== */
 @media (max-width:700px){
 
-  html{scroll-padding-bottom:104px}
+  html{scroll-padding-bottom:20px}
   body{font-size:14px;padding-bottom:0;-webkit-tap-highlight-color:transparent}
   .wrap{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
 
@@ -21,7 +21,9 @@
      · esquerda: logo + "LINE-UP DE EMBARCAÇÕES" + "● Atualizado em ..." (a data fica sempre à vista)
      · direita: botão ⓘ (abre a gaveta com responsável, cargo, contatos e endereço do porto) e o cadeado de login
      · a gaveta de informações está no fim deste bloco (.msheet) */
-  html{scroll-padding-top:72px}
+  html{scroll-padding-top:calc(var(--hdr-h,64px) + 90px)}
+  main.wrap{padding-top:88px}   /* espaço para o menu de situações, que é fixo embaixo do cabeçalho */
+  .warn{position:sticky;top:var(--top-h,58px);z-index:55}
   .top{
     position:sticky;top:0;z-index:60;color:#fff;border-bottom:0;
     background:
@@ -160,16 +162,21 @@
 
   /* ---------- Ocupação dos berços e mapa ---------- */
   .berths,.mapa-sec{margin-top:22px}
+  .mapa-card{border-radius:18px}
+  .mapa-card .mapa-leg{gap:9px 14px;padding:12px 14px 14px;font-size:12px}
+  .mapa-swipe{display:block;position:absolute;top:10px;right:10px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(10,42,71,.82);color:#fff;font:600 11px/1 var(--f-body);letter-spacing:.02em;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .35s ease}
+  .mapa-card.moved .mapa-swipe{opacity:0}
+  .legenda{margin:14px 10px 0;font-size:11px}
   .sec-t{font-size:15px}
   .berth-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .berth{min-height:60px;height:auto;padding:7px 9px;border-radius:10px}
   .berth .c{font-size:10px}
   .berth .s{font-size:12px}
   /* Rodapé: o mesmo do computador (faixa azul-escuro, centralizado). Fica com folga embaixo para a barra fixa de situações não cobrir o texto. */
-  footer{margin-top:26px;padding:20px 0 calc(100px + env(safe-area-inset-bottom,0px));font-size:12.5px}
+  footer{margin-top:26px;padding:20px 0 calc(24px + env(safe-area-inset-bottom,0px));font-size:12.5px}
   footer .wrap{align-items:center;gap:4px}
 
-  #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));font-size:14px}
+  #toast{bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:14px}
 
   /* ---------- Janelas pequenas (entrar, senha, aviso, histórico...): gaveta que sobe de baixo ---------- */
   dialog:not(.wide){inset:auto 0 0 0;margin:0;width:100%;max-width:100%;max-height:88dvh;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(5,15,25,.25)}
