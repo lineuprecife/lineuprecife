@@ -720,25 +720,36 @@ function renderHead(){
 }
 function renderAll(){ renderHead(); syncTop(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }
 
-/* Falha de leitura: só vira aviso vermelho se já não houver nada para mostrar OU se falhar 3 vezes seguidas.
-   Voltar de outro app/aba costuma dar uma falha passageira (a rede ainda está acordando): nesse caso tenta de novo em silêncio (3 s, depois 6 s). */
-var falhas = 0, _retry = null;
-function leituraOk(){ falhas = 0; clearTimeout(_retry); }
+/* Falha de leitura NÃO vira aviso vermelho na hora. Ao voltar de outro app/aba a rede ainda está acordando e várias leituras
+   (volta à aba, relógio automático, nova tentativa) falham juntas por alguns segundos. Por isso:
+   · só existe UMA leitura por vez (as demais esperam);
+   · a falha é contada por TEMPO: o aviso só aparece se nada for lido por mais de 45 s (ou se ainda não há nenhum dado para mostrar);
+   · enquanto falha, tenta de novo sozinho (3 s, 6 s, 9 s, 10 s...). */
+var PACIENCIA_MS = 45000;
+var falhas = 0, _retry = null, _t0 = 0, _lendo = false, _de = 0, _pend = false;
+function leituraOk(){ falhas = 0; _t0 = 0; clearTimeout(_retry); }
 function falhou(){
-  falhas++;
-  TABS.forEach(function(t){ errors[t.id] = !data[t.id] || falhas >= 3; });
-  if(falhas < 3){ clearTimeout(_retry); _retry = setTimeout(refresh, 3000 * falhas); }
+  falhas++; if(!_t0) _t0 = Date.now();
+  var persiste = Date.now() - _t0 > PACIENCIA_MS;
+  TABS.forEach(function(t){ errors[t.id] = !data[t.id] || persiste; });
+  clearTimeout(_retry); _retry = setTimeout(refresh, Math.min(10, 3 * falhas) * 1000);
 }
 function refresh(){
+  if(_lendo && Date.now() - _de < 20000){ _pend = true; return Promise.resolve(); }   /* já há uma leitura em andamento */
+  _lendo = true; _de = Date.now();
+  function fim(){ _lendo = false; if(_pend){ _pend = false; refresh(); } }
+  return Promise.resolve(lerAgora()).then(fim, fim);
+}
+function lerAgora(){
   if(CONFIG.api) return refreshApi();
   if(CONFIG.banco) return refreshBanco();
   var jobs = TABS.map(function(t){
     return loadTab(t.id).then(function(r){ data[t.id] = r; errors[t.id] = false; return true; },
-                              function(){ errors[t.id] = !data[t.id] || falhas >= 2; return false; });
+                              function(){ errors[t.id] = !data[t.id]; return false; });
   });
-  Promise.all(jobs).then(function(oks){
+  return Promise.all(jobs).then(function(oks){
     if(oks.some(Boolean)){ var d = new Date(); lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); leituraOk(); }
-    else { falhas++; if(falhas < 3){ clearTimeout(_retry); _retry = setTimeout(refresh, 3000 * falhas); } }
+    else falhou();
     renderAll();
   });
 }
