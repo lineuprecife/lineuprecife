@@ -5,6 +5,9 @@
 .btn.dng{color:var(--danger);border-color:var(--danger)}
 .btn.ghost{background:transparent;border-color:var(--blue);color:var(--blue)}
 .btn:disabled{opacity:.6;cursor:wait}
+.btn.ico{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn .bico{flex:none;width:18px;height:18px}
+.acts .btn .bico{width:17px;height:17px}
 .editbar{margin-top:16px;padding:10px 14px;background:var(--sun-soft);color:var(--sun-ink);border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .editbar[hidden]{display:none}
 .editbar span{font-weight:600;margin-right:auto}
