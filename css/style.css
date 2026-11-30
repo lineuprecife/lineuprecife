@@ -728,3 +728,7 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 .mapa-card .mapa-leg .lg{display:block;flex:none;width:10px;height:10px;margin:0;border:0;vertical-align:baseline;box-shadow:0 0 0 3px rgba(17,45,75,.08)}
 .mapa-swipe{display:none}
 .legenda{margin:16px 8px 0;text-align:center;font-size:11.5px;color:#7A8999}
+
+/* Só do celular (ver mobile.css): texto "Filtrar/Imprimir" no botão e ✕ da busca. No computador ficam escondidos. */
+.btn-f-t,.search-x{display:none}
+.search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
