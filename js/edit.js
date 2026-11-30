@@ -259,8 +259,8 @@ function refreshApi(){
       by[t.id].sort(function(a, b){ return ord(t.id, a, b); });
       data[t.id] = {items:by[t.id], aviso:AVISO, atualizado:j.atualizado || ""}; errors[t.id] = false;
     });
-    var d = new Date(); lastOk = p2(d.getHours())+":"+p2(d.getMinutes());
-  }).catch(function(){ TABS.forEach(function(t){ errors[t.id] = true; }); }).then(renderAll);
+    var d = new Date(); lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); leituraOk();
+  }).catch(function(){ falhou(); }).then(renderAll);
 }
 function findItem(id){
   for(var i = 0; i < TABS.length; i++){ var s = listOf(TABS[i].id).filter(function(x){ return x.id === id; })[0]; if(s) return s; }

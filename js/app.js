@@ -422,8 +422,8 @@ function refreshBanco(){
       var items = r.by[t.id]; if(t.id==="desatracados") items = items.filter(recente);   /* só os últimos dias; o histórico fica na planilha */
       data[t.id] = {items:items, aviso:r.aviso, atualizado:r.atualizado}; errors[t.id] = false;
     });
-    lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); lastErr = "";
-  }).catch(function(e){ lastErr = String((e && e.message) || ""); TABS.forEach(function(t){ errors[t.id] = true; }); }).then(renderAll);
+    lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); lastErr = ""; leituraOk();
+  }).catch(function(e){ lastErr = String((e && e.message) || ""); falhou(); }).then(renderAll);
 }
 function nomeAba(id){ return (CONFIG.banco && !CONFIG.api) ? CONFIG.banco.sheet : ((CONFIG.tabs[id] || {}).sheet || "BANCO"); }
 
@@ -720,15 +720,25 @@ function renderHead(){
 }
 function renderAll(){ renderHead(); syncTop(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }
 
+/* Falha de leitura: só vira aviso vermelho se já não houver nada para mostrar OU se falhar 3 vezes seguidas.
+   Voltar de outro app/aba costuma dar uma falha passageira (a rede ainda está acordando): nesse caso tenta de novo em silêncio (3 s, depois 6 s). */
+var falhas = 0, _retry = null;
+function leituraOk(){ falhas = 0; clearTimeout(_retry); }
+function falhou(){
+  falhas++;
+  TABS.forEach(function(t){ errors[t.id] = !data[t.id] || falhas >= 3; });
+  if(falhas < 3){ clearTimeout(_retry); _retry = setTimeout(refresh, 3000 * falhas); }
+}
 function refresh(){
   if(CONFIG.api) return refreshApi();
   if(CONFIG.banco) return refreshBanco();
   var jobs = TABS.map(function(t){
     return loadTab(t.id).then(function(r){ data[t.id] = r; errors[t.id] = false; return true; },
-                              function(){ errors[t.id] = true; return false; });
+                              function(){ errors[t.id] = !data[t.id] || falhas >= 2; return false; });
   });
   Promise.all(jobs).then(function(oks){
-    if(oks.some(Boolean)){ var d = new Date(); lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); }
+    if(oks.some(Boolean)){ var d = new Date(); lastOk = p2(d.getHours())+":"+p2(d.getMinutes()); leituraOk(); }
+    else { falhas++; if(falhas < 3){ clearTimeout(_retry); _retry = setTimeout(refresh, 3000 * falhas); } }
     renderAll();
   });
 }
@@ -745,6 +755,14 @@ $("tabs").addEventListener("keydown",function(e){   /* setas, Home e End percorr
   trocarAba(bs[i].getAttribute("data-t")); bs[i].focus();
 });
 $("q").addEventListener("input",function(e){ state.q = e.target.value.trim().toLowerCase(); renderPanel(); });
+(function(){
+  var row = document.querySelector(".tools-row"), q = $("q"), x = $("q-x");
+  function celular(){ return window.matchMedia && window.matchMedia("(max-width:700px)").matches; }
+  function fechar(limpar){ row.classList.remove("busca-on"); if(limpar && q.value){ q.value = ""; state.q = ""; renderPanel(); } }
+  q.addEventListener("focus", function(){ if(celular()) row.classList.add("busca-on"); });
+  q.addEventListener("blur", function(){ if(!q.value) setTimeout(function(){ if(document.activeElement !== q) fechar(false); }, 150); });
+  x.addEventListener("click", function(){ fechar(true); q.blur(); });
+})();
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) refresh(); });
 
 $("f-end").textContent = CONFIG.endereco || "";
