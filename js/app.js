@@ -538,7 +538,7 @@ var TAB_ICO = {   /* família de ícones: o mesmo barquinho em todas as etapas, 
   rascunhos: icoAba('<path d="M4.2 19.8l.9-3.9L16.6 4.4a2 2 0 0 1 2.8 2.8L7.9 18.9z"/><path d="M14.6 6.4l3 3"/>'),   /* lápis */
   previstos: icoAba('<rect x="3.5" y="5" width="17" height="15.5" rx="3.4"/><path d="M8 3.2v3.2M16 3.2v3.2"/><path d="M10.2 12.6v-1.8a.8.8 0 0 1 .8-.8h2a.8.8 0 0 1 .8.8v1.8"/><path d="M7.9 12.6h8.2l-.9 3.4a1.1 1.1 0 0 1-1.05.8h-4.3a1.1 1.1 0 0 1-1.05-.8z"/>'),   /* barco dentro do calendário */
   fundeados: icoAba('<path d="M9 9V5.4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0 1 15 5.4V9"/><path d="M5.6 9h12.8l-1.7 4.5a1.4 1.4 0 0 1-1.3.9H8.6a1.4 1.4 0 0 1-1.3-.9z"/><path d="M3 17.4c1.5 1.4 3 1.4 4.5 0s3-1.4 4.5 0 3 1.4 4.5 0 3-1.4 4.5 0M3 20.7c1.5 1.4 3 1.4 4.5 0s3-1.4 4.5 0 3 1.4 4.5 0 3-1.4 4.5 0"/>'),   /* barco sobre as ondas */
-  atracados: icoAba('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M17 10.6h4M17 10.6v9.6"/>'),   /* barco junto ao cais */
+  atracados: icoAba('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M15.8 12.2h5.2M15.8 12.2v8"/><circle cx="16.9" cy="10.5" r="1.15" fill="currentColor" stroke="none"/>'),   /* barco junto ao cais (linha do casco) com o cabeço de amarração na ponta */
   desatracados: icoAba('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M16.6 13.4h5M19.2 10.8l2.6 2.6-2.6 2.6"/>')   /* barco seguindo em frente */
 };
 var TAB_SUB = {
