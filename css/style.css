@@ -578,42 +578,57 @@ a.imo-link:hover{text-decoration-thickness:2px}
 /* Assinatura do desenvolvedor, discreta no fim do rodapé */
 footer .f-dev{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);font-size:12px;opacity:.85}
 
-/* ===== Ficha "Manobras de Acostagem": meia folha A4 (210 x 148 mm), 1 ou 2 por folha ===== */
+/* ===== Ficha "Manobras de Acostagem": uma por folha A4 (210 x 148 mm, na metade de cima) ===== */
 @media print{
   body.printing-ficha{margin:0!important;padding:0!important;background:#fff!important}
-  body.printing-ficha #print-area{font:9pt/1.2 Arial,"Segoe UI",sans-serif}
-  .fch-sheet{position:relative;width:210mm;height:296mm;overflow:hidden}
-  .fch{box-sizing:border-box;width:210mm;height:148mm;padding:6mm 10mm 4mm;display:flex;flex-direction:column;gap:1.5mm;color:#000}
-  .fch-h{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;border-bottom:1.4pt solid #0060B0}
-  .fch-logo{display:flex;flex-direction:column;align-items:center;gap:.6mm;width:24mm}
+  body.printing-ficha #print-area{font:9pt/1.2 "Montserrat","Segoe UI",Arial,sans-serif}
+  body.printing-ficha *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fch-sheet{position:relative;width:210mm;height:148mm;overflow:hidden}
+  .fch{box-sizing:border-box;width:210mm;height:148mm;padding:5.5mm 10mm 3.5mm;display:flex;flex-direction:column;gap:1.3mm;color:#0b2a5b}
+  /* cabeçalho: logo, título e selo da manobra, com friso azul + dourado */
+  .fch-h{display:flex;align-items:center;gap:4mm;padding-bottom:2mm;position:relative;border-bottom:1.6pt solid #0060B0}
+  .fch-h::after{content:"";position:absolute;left:0;right:0;bottom:-2.3pt;height:0;border-bottom:.6pt solid #C9A24A}
+  .fch-logo{display:flex;flex-direction:column;align-items:center;gap:.6mm;width:30mm;flex:none}
   .fch-logo img{height:11mm;width:auto}
   .fch-logo span{font:700 4.8pt/1 Verdana,Tahoma,sans-serif;color:#1B3A6B;white-space:nowrap}
-  .fch-h h1{flex:1;margin:0;padding-right:24mm;text-align:center;font:700 15pt/1.1 "Montserrat","Segoe UI",Arial,sans-serif;letter-spacing:.4pt;color:#0060B0}
-  .fch-r{display:flex;gap:4mm;align-items:flex-end}
-  .fch-f{display:flex;align-items:flex-end;gap:1.4mm;min-width:0}
-  .fch-g{flex:1}
-  .fch-w2{flex:0 0 38mm}
-  .fch-l{font:700 6.6pt/1 Arial,sans-serif;text-transform:uppercase;white-space:nowrap;color:#1B3A6B;padding-bottom:.9mm}
-  .fch-v{flex:1;min-width:0;box-sizing:border-box;border-bottom:.5pt solid #444;height:5.6mm;font:700 10pt/5.4mm Arial,sans-serif;color:#0b2a5b;padding:0 1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fch-u{font:600 6.8pt/1 Arial,sans-serif;color:#555;padding-bottom:.9mm}
-  .fch-obs .fch-v{border-bottom:0;height:9.2mm;white-space:normal;font-size:8.5pt;line-height:4.6mm;background:linear-gradient(#444,#444) 0 4.5mm/100% .5pt no-repeat,linear-gradient(#444,#444) 0 100%/100% .5pt no-repeat}
-  .fch-m{display:flex;gap:4mm;flex:1;min-height:0}
-  .fch-box{box-sizing:border-box;border:.9pt solid #1B3A6B;border-radius:1.6mm;padding:1.2mm 2mm}
-  .fch-cq{flex:1.75;display:flex;align-items:center;justify-content:center;min-width:0}
-  .fch-cq svg{width:100%;height:100%;max-height:100%}
-  .fch-cal{flex:1;display:flex;flex-direction:column;justify-content:space-around}
-  .fch-t{font:700 8pt/1 Arial,sans-serif;color:#1B3A6B;letter-spacing:.6pt;text-decoration:underline}
-  .fch-c{display:flex;align-items:flex-end;gap:1mm}
-  .fch-c .fch-l{width:9mm}
-  .fch-vs{flex:.8}
-  .fch-s{display:flex;align-items:flex-end;gap:6mm;margin-top:1mm}
+  .fch-ht{flex:1;text-align:center}
+  .fch-ht h1{margin:0;font:700 15.5pt/1.1 "Montserrat","Segoe UI",Arial,sans-serif;letter-spacing:.9pt;color:#0060B0}
+  .fch-ht p{margin:.9mm 0 0;font:600 6.4pt/1 Arial,sans-serif;letter-spacing:1.4pt;text-transform:uppercase;color:#6B7C93}
+  .fch-bd{flex:none;width:30mm;box-sizing:border-box;text-align:center;padding:1.3mm 1mm 1.4mm;border-radius:1.6mm;background:#0060B0;color:#fff}
+  .fch-bd small{display:block;font:600 4.8pt/1 Arial,sans-serif;letter-spacing:1.4pt;opacity:.85}
+  .fch-bd b{display:block;margin-top:.7mm;font:700 7.6pt/1 Arial,sans-serif;letter-spacing:.5pt}
+  .fch-bd-d{background:#1B3A6B}
+  /* campos: rótulo pequeno em cima, valor embaixo; o espaço em branco serve para preencher à mão */
+  .fch-r{display:grid;gap:1.8mm}
+  .fch-f{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;justify-content:space-between;border:.5pt solid #B4C2D3;border-radius:1.2mm;background:linear-gradient(#F4F7FB,#fff 55%);padding:.8mm 1.8mm 0;height:9mm}
+  .fch-l{font:700 5.2pt/1 Arial,sans-serif;letter-spacing:.7pt;text-transform:uppercase;color:#5D7391;white-space:nowrap}
+  .fch-v{display:block;min-width:0;height:5.4mm;font:700 10pt/5.2mm Arial,sans-serif;color:#0b2a5b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fch-v em{font:600 6.6pt/1 Arial,sans-serif;font-style:normal;color:#6B7C93;margin-left:.9mm}
+  .fch-ro .fch-f{height:11.4mm}
+  .fch-ro .fch-v{height:auto;font-size:8.6pt;line-height:4.4mm;white-space:normal;max-height:8.4mm;overflow:hidden;background:linear-gradient(#B4C2D3,#B4C2D3) 0 4.4mm/100% .4pt no-repeat}
+  /* croqui e calados */
+  .fch-m{display:flex;gap:2.4mm;flex:1;min-height:0}
+  .fch-box{box-sizing:border-box;border:.6pt solid #1B3A6B;border-radius:1.8mm;background:#fff;position:relative}
+  .fch-t{font:700 5.4pt/1 Arial,sans-serif;letter-spacing:1.1pt;color:#1B3A6B}
+  .fch-cq{flex:2.25;min-width:0;padding:1.6mm 1.2mm 1.2mm;display:flex;flex-direction:column;gap:.8mm;overflow:hidden}
+  .fch-cq .fch-t{padding:0 1mm}
+  .fch-cq svg{display:block;flex:1;min-height:0;width:100%;border-radius:1mm}
+  .fch-cal{flex:1;padding:1.6mm 2.4mm 1.4mm;display:flex;flex-direction:column;gap:1.2mm}
+  .fch-cal .fch-t{padding-bottom:1.1mm;border-bottom:.5pt solid #C9A24A}
+  .fch-c{flex:1;display:grid;grid-template-columns:9mm 1fr 1fr;align-items:end;gap:1.4mm}
+  .fch-cl{font:700 6.2pt/1 Arial,sans-serif;letter-spacing:.8pt;text-transform:uppercase;color:#5D7391;padding-bottom:.9mm}
+  .fch-cv{display:block;box-sizing:border-box;height:5.6mm;border-bottom:.5pt solid #7C8DA3;font:700 10pt/5.4mm Arial,sans-serif;color:#0b2a5b;white-space:nowrap}
+  .fch-cv em{font:600 6.4pt/1 Arial,sans-serif;font-style:normal;color:#6B7C93;margin-left:.8mm}
+  .fch-cs{font-size:9pt}
+  /* assinaturas */
+  .fch-s{display:flex;align-items:flex-end;gap:7mm;margin-top:.8mm}
   .fch-sg{flex:1;text-align:center}
-  .fch-sg i{display:block;height:9mm;border-bottom:.5pt solid #444}
-  .fch-sg span{font:700 6.2pt/1.4 Arial,sans-serif;color:#1B3A6B}
-  .fch-cb{flex:0 0 46mm;display:flex;align-items:flex-end;gap:1.4mm}
-  .fch-ft{font:5.5pt/1 Arial,sans-serif;color:#888;text-align:right}
-  .fch-cut{position:absolute;left:8mm;right:8mm;top:148mm;height:0;border-top:.4pt dashed #888}
-  .fch-cut span{position:absolute;left:0;top:-1.6mm;padding-right:2mm;background:#fff;font:5.5pt/1 Arial,sans-serif;color:#888}
+  .fch-sg i{display:block;height:7mm;border-bottom:.5pt solid #44546A}
+  .fch-sg span{display:block;margin-top:.8mm;font:700 5.8pt/1 Arial,sans-serif;letter-spacing:.9pt;color:#1B3A6B}
+  .fch-cb{flex:0 0 44mm;box-sizing:border-box;height:11.4mm;padding:.9mm 1.8mm 0;border:.5pt dashed #8FA3BA;border-radius:1.2mm}
+  .fch-cbl{display:block;font:700 5pt/1 Arial,sans-serif;letter-spacing:.9pt;color:#5D7391}
+  .fch-cbv{display:block;margin-top:.8mm;font:700 10pt/1.2 Arial,sans-serif;color:#0b2a5b}
+  .fch-ft{display:flex;justify-content:space-between;font:5.4pt/1 Arial,sans-serif;color:#8896A8}
 }
 
 /* =====================================================================
