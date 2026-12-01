@@ -463,24 +463,25 @@ function manobraCampos(p){
 function bloco(id, sit){
   var pre = sit === "rascunhos" || sit === "previstos";
   if(id === "dados"){
-    var c = [["navio","Nome da embarcação",{req:1}], ["imo","IMO",{t:"imo"}], ["agencia","Agência de navegação",{pub:1,h:1}], ["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
-    if(pre) c.push(["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]);
+    var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["agencia","Agência de navegação",{pub:1,h:1}]], c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
+    var secsD = [{t:"Identificação", c:c}, {t:"Operação e produtos", c:c2}];
+    if(pre) secsD.push({t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]});
     var mais = [["nacionalidade","Bandeira (país)",{t:"pais"}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]];
     if(pre) mais.push(["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]);
-    return {id:"dados", t:"Embarcação", secs:[{c:c}], mais:mais};
+    return {id:"dados", t:"Embarcação", secs:secsD, mais:mais};
   }
-  if(id === "fundeio") return {id:"fundeio", t:"Chegada", secs:[{c:[["chegada","Chegada confirmada (fundeio)",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço previsto",{t:"cais"}], ["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
+  if(id === "fundeio") return {id:"fundeio", t:"Chegada", secs:[{t:"Chegada ao fundeio", c:[["chegada","Chegada confirmada (fundeio)",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço previsto",{t:"cais"}]]}, {t:"Previsões", fe:1, opc:1, c:[["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}]]}, {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "atracacao"){
     var m = manobraCampos("");
     return {id:"atracacao", t:"Atracação", secs:[
-      {c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]]},
-      {t:"Manobra de atracação", c:m, man:1}]};
+      {t:"Atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]]},
+      {t:"Manobra de atracação", c:m, man:1, fe:1}]};
   }
-  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
+  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "desatracacao") return {id:"desatracacao", t:"Desatracação", secs:[
-    {c:[["saida","Data e hora da saída (desatracação)",{t:"dt",req:1,agora:1,def:"now"}], ["ton_movimentada","Toneladas finais, por produto",{t:"mov",w:1,comp:1}]]},
-    {t:"Manobra de desatracação", c:manobraCampos("d_"), man:1},
-    {c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
+    {t:"Saída", c:[["saida","Data e hora da saída (desatracação)",{t:"dt",req:1,agora:1,def:"now"}], ["ton_movimentada","Toneladas finais, por produto",{t:"mov",w:1,comp:1}]]},
+    {t:"Manobra de desatracação", c:manobraCampos("d_"), man:1, fe:1},
+    {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
 }
 function todosCampos(b){ var o = []; b.secs.forEach(function(s){ s.c.forEach(function(f){ o.push(f); }); }); (b.mais || []).forEach(function(f){ o.push(f); }); return o; }
 
@@ -544,12 +545,24 @@ function campoHtml(f, rec, ctx){
   var cl = (o.w ? "w" : "") + ((o.h || t === "hm") ? " h" : "");
   return '<label'+(cl ? ' class="'+cl+'"' : "")+' data-k="'+k+'"><span id="l_'+k+'">'+esc(lab)+'<i class="rq" hidden> *</i></span>'+c+'<small class="fh" id="h_'+k+'"></small><small class="fe" id="e_'+k+'"></small></label>';
 }
+/* Cada assunto vira um cartão recolhível. Começa aberto o que é essencial; fica recolhido o que é opcional
+   (campo "fe:1" na seção) — a menos que já tenha algo preenchido, que a manobra seja o passo da vez ou que haja erro. */
+var MAIS_GRUPOS = {nacionalidade:"Características da embarcação", comprimento:"Características da embarcação", calado:"Características da embarcação", porto_anterior:"Características da embarcação", proximo_porto:"Características da embarcação"};
+function cardHtml(titulo, campos, rec, ctx, o){
+  o = o || {};
+  var cheio = campos.some(function(f){ var v = rec[f[0]]; return v != null && String(v).trim() !== ""; });
+  var aberto = !o.fe || cheio || (o.man && ctx.avanco);
+  return '<details class="fcard"'+(o.man ? ' data-man="1"' : "")+(aberto ? " open" : "")+'><summary><span class="ct">'+esc(titulo)+'</span>'+(o.opc ? '<span class="co">opcional</span>' : "")+
+    '<span class="ch">'+esc(campos.map(function(f){ return f[1]; }).join(" · "))+'</span><span class="cn" aria-hidden="true"></span></summary>'+
+    '<div class="fg">'+campos.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div></details>';
+}
 function paneHtml(b, rec, ctx){
   var h = b.info ? '<p class="info">'+b.info+'</p>' : "";
-  b.secs.forEach(function(s){ var dm = s.man ? ' data-man="1"' : ""; h += (s.t ? '<h3 class="st"'+dm+'>'+esc(s.t)+'</h3>' : "") + '<div class="fg"'+dm+'>'+s.c.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div>'; });
+  b.secs.forEach(function(s){ h += s.t ? cardHtml(s.t, s.c, rec, ctx, s) : '<div class="fg">'+s.c.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div>'; });
   if(b.mais && b.mais.length){
-    var tem2 = b.mais.some(function(f){ return String(rec[f[0]] == null ? "" : rec[f[0]]).trim() !== ""; });
-    h += '<details class="mais"'+(tem2 ? " open" : "")+'><summary>Mais detalhes (opcional)</summary><div class="fg">'+b.mais.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div></details>';
+    var gr = [], idx = {};
+    b.mais.forEach(function(f){ var t = MAIS_GRUPOS[f[0]] || "Previsões e observações"; if(!(t in idx)){ idx[t] = gr.length; gr.push({t:t, c:[]}); } gr[idx[t]].c.push(f); });
+    gr.forEach(function(g){ h += cardHtml(g.t, g.c, rec, ctx, {fe:1, opc:1}); });
   }
   return h;
 }
@@ -561,7 +574,7 @@ function abrirForm(cfg){
   var ctx = {id:s ? s.id : "", avanco:!!cfg.avanco, ocupados:cfg.acoes[0].sit === "atracados"};
   var blocos = cfg.blocos.map(function(b){
     var ok = function(f){ return destPerm.todos || destPerm.set[f[0]]; };
-    b.secs = b.secs.map(function(sc){ return {t:sc.t, man:sc.man, c:sc.c.filter(ok)}; }).filter(function(sc){ return sc.c.length; });
+    b.secs = b.secs.map(function(sc){ return {t:sc.t, man:sc.man, fe:sc.fe, opc:sc.opc, c:sc.c.filter(ok)}; }).filter(function(sc){ return sc.c.length; });
     if(b.mais) b.mais = b.mais.filter(ok);
     return b;
   }).filter(function(b){ return b.secs.length || (b.mais && b.mais.length); });
@@ -592,6 +605,20 @@ function abrirForm(cfg){
     Array.prototype.forEach.call(d.querySelectorAll(".t2"), function(t){ t.setAttribute("aria-selected", String(t.getAttribute("data-tab") === id)); });
   }
   Array.prototype.forEach.call(d.querySelectorAll(".t2"), function(t){ t.onclick = function(){ aba(t.getAttribute("data-tab")); }; });
+
+  /* --- contador "preenchidos/total" no cabeçalho de cada cartão --- */
+  function contar(){
+    Array.prototype.forEach.call(d.querySelectorAll(".fcard"), function(cd){
+      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ return !lb.hidden; }), n = 0;
+      labs.forEach(function(lb){
+        if(Array.prototype.some.call(lb.querySelectorAll("input:not([type=checkbox]):not([readonly]),select,textarea"), function(x){ return String(x.value || "").trim() !== ""; })) n++;
+      });
+      var cn = cd.querySelector(".cn"); if(cn) cn.textContent = labs.length ? n + "/" + labs.length : "";
+      cd.classList.toggle("cheio", labs.length > 0 && n === labs.length);
+    });
+  }
+  d.addEventListener("input", contar); d.addEventListener("change", contar);
+  d.addEventListener("click", function(){ setTimeout(contar, 0); });
 
   /* --- botão "Agora" --- */
   d.addEventListener("click", function(e){
@@ -966,6 +993,7 @@ function abrirForm(cfg){
   d.addEventListener("input", function(){ Array.prototype.forEach.call(d.querySelectorAll("[data-go]"), function(b){ if(b.getAttribute("data-rot")){ b.textContent = b.getAttribute("data-rot"); b.removeAttribute("data-rot"); } }); });
   Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(lb){ var k = lb.getAttribute("data-k"); var c = campos.filter(function(x){ return x.k === k; })[0]; if(!c) return; var o = c.o; var rq = lb.querySelector(".rq"); if(rq && (o.req || o.pub || o.pubc)) rq.hidden = !(o.req || cfg.acoes.some(function(a){ return a.sit === "previstos"; })); });
   if(cfg.preValidar){ var a0 = cfg.acoes.filter(function(a){ return a.sit === cfg.preValidar; })[0]; if(a0) mostrar(checar(a0, ler())); }
+  contar();
   if(cfg.aposAbrir) cfg.aposAbrir(d, F);
   var primeiroCampo = d.querySelector(".tp:not([hidden]) input:not([type=hidden]):not([hidden]),.tp:not([hidden]) select"); if(primeiroCampo && !cfg.preValidar && window.matchMedia("(min-width:701px)").matches) primeiroCampo.focus();
   return d;
