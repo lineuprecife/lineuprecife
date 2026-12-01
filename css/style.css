@@ -364,7 +364,7 @@ footer b{color:var(--ink);font-weight:600}
 .pill.neutral{border-color:var(--line);background:var(--track);color:var(--muted)}
 
 /* ===== Largura da página em telas grandes: ajuste só este valor (era 1180px) ===== */
-:root{--largura:1600px}
+:root{--largura:1840px}
 .wrap{max-width:var(--largura)}
 
 /* Legenda do mapa maior e coordenador responsável junto da data de atualização */
