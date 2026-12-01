@@ -301,3 +301,15 @@ dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
 }
 /* no celular o botão azul só de ícone não deve esticar */
 .list>.row .acts .btn.pri.so,.list>.row .acts .btn.dng.so{flex:0 0 auto;width:38px;min-width:38px;min-height:38px;padding:0}
+
+
+/* Prévia da ficha dentro da janela de atracação/desatracação */
+.fch-prev{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.fch-prev-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--blue-soft)}
+.fch-prev-h b{font:700 13.5px var(--f-body);color:var(--blue)}
+.fch-prev-h span{font-size:12px;color:var(--muted)}
+.fch-prev-c{padding:10px 12px 4px}
+.fch-prev-c svg{display:block;width:100%;height:auto;max-height:240px;border-radius:8px;border:1px solid var(--line)}
+.fch-prev-f{padding:6px 14px 12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.fch-prev-f b{color:var(--ink)}
+.fch-prev-f i{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:999px;background:var(--track);font-style:normal;font-size:11.5px;color:var(--ink)}
