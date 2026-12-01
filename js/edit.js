@@ -286,7 +286,7 @@ function botoes(s){
   if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Registrar fundeio", "pri"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação"); }
   if(k === "fundeados" && mover("atracados")) h += b("atracar", "Registrar atracação", "pri");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri"); }
-  if(k !== "rascunhos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação");
+  if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação");
   if(k !== "rascunhos" && podeEditar(s)) h += bi("editar", BICO_EDIT, "Editar");
   if(podeExcluir(s)) h += bi("excluir", BICO_LIXO, k === "rascunhos" ? "Descartar" : "Excluir", "dng");
   return h;
