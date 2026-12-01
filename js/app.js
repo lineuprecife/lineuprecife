@@ -631,7 +631,8 @@ function renderPanel(){
     return;
   }
   if(viewOf(id)==="tabela"){ el.innerHTML = tabelaHtml(id, items) + legendaHtml(items); el.classList.add("wide"); return; }
-  el.innerHTML = '<div class="row head">'+HEADS[id].map(function(h){return '<div>'+h+'</div>'}).join("")+'</div>' +
+  var ed = typeof EDIT !== "undefined" && EDIT.on;   /* editor logado: coluna extra "Botões de ação" */
+  el.innerHTML = '<div class="row head'+(ed ? ' ed' : '')+'">'+HEADS[id].map(function(h){return '<div>'+h+'</div>'}).join("")+(ed ? '<div class="h-acts">Botões de ação</div>' : '')+'</div>' +
     items.map(function(s){return row(s,id)}).join("") + legendaHtml(items);
 }
 function avisoHtml(rot, txt){

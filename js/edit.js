@@ -283,7 +283,7 @@ function botoes(s){
   function bi(act, icone, nome, cls){ return '<button class="btn ico so'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'" title="'+esc(nome)+'" aria-label="'+esc(nome)+'">'+icone+'</button>'; }
   var mover = function(dest){ return !!permCampos(k, dest); };
   if(k === "rascunhos" && mover("previstos")) h += b("editar", "Revisar e publicar", "pri");
-  if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Confirmar chegada", "pri"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Já atracou"); }
+  if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Registrar fundeio", "pri"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação"); }
   if(k === "fundeados" && mover("atracados")) h += b("atracar", "Registrar atracação", "pri");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri"); }
   if(k !== "rascunhos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação");
@@ -306,8 +306,9 @@ function chipsDe(s){   /* avisos curtos para quem edita: o que ainda falta */
 function row(s, lista){
   var h = rowBase(s, lista);
   if(!EDIT.on) return h;
+  h = h.replace('<div class="row">', '<div class="row ed">');   /* no modo edição a lista ganha a coluna "Botões de ação" (PC) */
   var b = botoes(s), c = chipsDe(s); if(!b && !c) return h;
-  return h.replace(/<\/div>$/, '<div class="acts">'+c+b+'</div></div>');
+  return h.replace(/<\/div>$/, '<div class="acts">'+c+(b ? '<div class="abtns">'+b+'</div>' : "")+'</div></div>');
 }
 function setMode(){
   E("editbar").hidden = !EDIT.on; E("btn-login").hidden = EDIT.on;
@@ -934,7 +935,7 @@ function abrirForm(cfg){
     else if(v.cais && ehCB(v.cais)){ var kcb = caisKeys(v.cais)[0], okcb = listOf("atracados").some(function(x){ return x.id !== ctx.id && !ehCB(x.cais) && caisKeys(x.cais).indexOf(kcb) >= 0 && normH(x.navio) === normH(v.contra_bordo_de); }); if(!okcb) marcar("cais", "Escolha uma embarcação que já esteja atracada no berço " + kcb + ".", erros); }
     if(dest === "previstos" || dest === "rascunhos"){
       if(t("chegada") && t("saida") && t("saida") < t("chegada")) marcar("saida", "A saída não pode ser antes da chegada.", erros);
-      if(dest === "previstos" && v.chegada && t("chegada") < agora - 864e5 && (!s || sitKey(s) === "rascunhos" || cfg.avanco)) avs.push("A previsão de chegada já passou. Confirme a data, ou use \"Confirmar chegada\" se o navio já chegou.");
+      if(dest === "previstos" && v.chegada && t("chegada") < agora - 864e5 && (!s || sitKey(s) === "rascunhos" || cfg.avanco)) avs.push("A previsão de chegada já passou. Confirme a data, ou use \"Registrar fundeio\" se o navio já chegou.");
     }
     if(dest === "atracados"){
       var at = t("chegada");
@@ -1012,7 +1013,7 @@ function novo(sit){
   var ids = sit === "rascunhos" ? ["dados"] : sit === "fundeados" ? ["dados","fundeio"] : sit === "atracados" ? ["dados","atracacao"] : ["dados","atracacao","desatracacao"];
   var acoes = {
     rascunhos:[{rot:"Salvar rascunho", sit:"rascunhos", toast:"Rascunho salvo."}, {rot:"Publicar no MEP", sit:"previstos", pri:1, toast:"Publicado no MEP."}],
-    fundeados:[{rot:"Confirmar chegada", sit:"fundeados", pri:1, toast:"Chegada confirmada."}],
+    fundeados:[{rot:"Registrar fundeio", sit:"fundeados", pri:1, toast:"Fundeio registrado."}],
     atracados:[{rot:"Registrar atracação", sit:"atracados", pri:1, toast:"Atracação registrada."}],
     desatracados:[{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}]
   }[sit];
@@ -1065,7 +1066,7 @@ function blocoFaltantes(s, dest){
 }
 function avancar(s, tipo){
   var k = sitKey(s), cfg = {s:s, avanco:true, sub:nomeNegrito(s) + (s.cais ? " · berço " + esc(s.cais) : "")};
-  if(tipo === "fundear"){ cfg.titulo = "Confirmar chegada"; cfg.para = "fundeados"; cfg.blocos = [bloco("fundeio", "fundeados")]; cfg.acoes = [{rot:"Confirmar chegada", sit:"fundeados", pri:1, toast:"Chegada confirmada."}]; }
+  if(tipo === "fundear"){ cfg.titulo = "Registrar fundeio"; cfg.para = "fundeados"; cfg.blocos = [bloco("fundeio", "fundeados")]; cfg.acoes = [{rot:"Registrar fundeio", sit:"fundeados", pri:1, toast:"Fundeio registrado."}]; }
   else if(tipo === "atracar"){ cfg.titulo = "Registrar atracação"; cfg.para = "atracados"; cfg.blocos = [bloco("atracacao", "atracados")]; cfg.acoes = [{rot:"Registrar atracação", sit:"atracados", pri:1, toast:"Atracação registrada."}]; }
   else if(tipo === "desatracar"){
     cfg.titulo = "Registrar desatracação"; cfg.para = "desatracados"; var b = bloco("desatracacao", "desatracados");
