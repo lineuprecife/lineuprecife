@@ -16,9 +16,9 @@
   margin-top:20px;
 }
 .folder[data-t="previstos"]{--c:#52769B;--c-rgb:82,118,155}      /* azul-aço */
-.folder[data-t="fundeados"]{--c:#2C7176;--c-rgb:44,113,118}      /* verde-petróleo */
+.folder[data-t="fundeados"]{--c:#385B82;--c-rgb:56,91,130}        /* azul intermediário (entre previstos e atracados) */
 .folder[data-t="atracados"]{--c:#1E3F66;--c-rgb:30,64,104}       /* marinho */
-.folder[data-t="desatracados"]{--c:#3E4753;--c-rgb:62,71,83}     /* grafite */
+.folder[data-t="desatracados"]{--c:#122A48;--c-rgb:18,42,72}      /* azul-noite (mais escuro que atracados) */
 .folder[data-t="rascunhos"]{--c:#6F7A88;--c-rgb:111,122,136}     /* cinza-ardósia (só para quem edita) */
 
 /* ---------- Barra de abas ---------- */
