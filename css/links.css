@@ -3,7 +3,7 @@
 .lk-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:0 0 14px}
 .lk-head .sec-t{margin:0}
 .lk-sub{margin:0;font:500 13px var(--f-body);color:var(--muted)}
-.lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.lk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0;padding:0;list-style:none}
 
 .lk-card{
   --a1:#2F78B8;--a2:#12446D;--glow:47,120,184;
@@ -15,11 +15,18 @@
   color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent;
   transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s var(--ease);
 }
-.lk-grid li:nth-child(2) .lk-card{--a1:#3C86D0;--a2:#17508A;--glow:60,134,208}
+
+
 .lk-grid li:nth-child(1) .lk-card{--a1:#1BA3C2;--a2:#0C5C86;--glow:27,163,194}
-.lk-grid li:nth-child(3) .lk-card{--a1:#F0B429;--a2:#B86E00;--glow:240,180,41}
-.lk-grid li:nth-child(4) .lk-card{--a1:#2D5B93;--a2:#10294A;--glow:45,91,147}
-.lk-grid li:nth-child(5) .lk-card{--a1:#6C93B8;--a2:#2D5378;--glow:108,147,184}
+.lk-grid li:nth-child(2) .lk-card{--a1:#3C86D0;--a2:#17508A;--glow:60,134,208}
+.lk-grid li:nth-child(3) .lk-card{--a1:#14B8A6;--a2:#0B5E6B;--glow:20,184,166}
+.lk-grid li:nth-child(4) .lk-card{--a1:#5B84C4;--a2:#243F73;--glow:91,132,196}
+.lk-grid li:nth-child(5) .lk-card{--a1:#F0B429;--a2:#B86E00;--glow:240,180,41}
+.lk-grid li:nth-child(6) .lk-card{--a1:#2D5B93;--a2:#10294A;--glow:45,91,147}
+.lk-grid li:nth-child(7) .lk-card{--a1:#2E9AAE;--a2:#124F5E;--glow:46,154,174}
+.lk-grid li:nth-child(8) .lk-card{--a1:#3AA17E;--a2:#176148;--glow:58,161,126}
+.lk-grid li:nth-child(9) .lk-card{--a1:#3B6FB6;--a2:#1A3E7A;--glow:59,111,182}
+.lk-grid li:nth-child(10) .lk-card{--a1:#6C93B8;--a2:#2D5378;--glow:108,147,184}
 
 /* brilho que acompanha o ponteiro */
 .lk-card::before{
@@ -85,12 +92,13 @@
   @keyframes lkIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
   .lk-sec{animation:luFadeUp .7s var(--ease) .3s backwards}
   .lk-card{animation:lkIn .6s var(--ease) backwards}
-  .lk-grid li:nth-child(1) .lk-card{animation-delay:.38s}.lk-grid li:nth-child(2) .lk-card{animation-delay:.46s}.lk-grid li:nth-child(3) .lk-card{animation-delay:.54s}.lk-grid li:nth-child(4) .lk-card{animation-delay:.62s}.lk-grid li:nth-child(5) .lk-card{animation-delay:.70s}
+  .lk-grid li:nth-child(1) .lk-card{animation-delay:0.38s}.lk-grid li:nth-child(2) .lk-card{animation-delay:0.45s}.lk-grid li:nth-child(3) .lk-card{animation-delay:0.52s}.lk-grid li:nth-child(4) .lk-card{animation-delay:0.59s}.lk-grid li:nth-child(5) .lk-card{animation-delay:0.66s}.lk-grid li:nth-child(6) .lk-card{animation-delay:0.73s}.lk-grid li:nth-child(7) .lk-card{animation-delay:0.80s}.lk-grid li:nth-child(8) .lk-card{animation-delay:0.87s}.lk-grid li:nth-child(9) .lk-card{animation-delay:0.94s}.lk-grid li:nth-child(10) .lk-card{animation-delay:1.01s}
 }
 @media (prefers-reduced-motion:reduce){
   .lk-card,.lk-card *{transition:none!important;animation:none!important}
 }
 
+@media (min-width:1180px){.lk-grid{grid-template-columns:repeat(5,1fr)}}
 @media (max-width:700px){
   .lk-sec{margin-top:22px}
   .lk-grid{grid-template-columns:1fr;gap:10px}
