@@ -271,17 +271,22 @@ function findItem(id){
 function bico(d){ return '<svg class="bico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+d+'</svg>'; }
 var BICO_PRINT = bico('<path d="M7 8.5V4h10v4.5"/><path d="M7 17H5.5a1.8 1.8 0 0 1-1.8-1.8v-4.9a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8v4.9a1.8 1.8 0 0 1-1.8 1.8H17"/><path d="M7 13.5h10V20H7z"/>');
 var BICO_EDIT = bico('<path d="M4.2 19.8l.9-3.9L16.6 4.4a2 2 0 0 1 2.8 2.8L7.9 18.9z"/><path d="M14.6 6.4l3 3"/>');
+var BICO_OPER = bico('<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.6l1.7-2.1"/><path d="M20 20v-4.5h-4.5"/>');
+var BICO_SAIDA = bico('<path d="M9 4.5H6.5a1.8 1.8 0 0 0-1.8 1.8v11.4a1.8 1.8 0 0 0 1.8 1.8H9"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9.5"/>');
+var BICO_LIXO = bico('<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/><path d="M10 11v5.5M14 11v5.5"/>');
 function botoes(s){
   var k = sitKey(s), h = "";
   function b(act, rot, cls){ return '<button class="btn'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'">'+rot+'</button>'; }
+  /* botão só com ícone: o nome aparece ao parar o mouse (title) e fica para leitores de tela (aria-label) */
+  function bi(act, icone, nome, cls){ return '<button class="btn ico so'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'" title="'+esc(nome)+'" aria-label="'+esc(nome)+'">'+icone+'</button>'; }
   var mover = function(dest){ return !!permCampos(k, dest); };
   if(k === "rascunhos" && mover("previstos")) h += b("editar", "Revisar e publicar", "pri");
   if(k === "previstos"){ if(mover("fundeados")) h += b("fundear", "Confirmar chegada", "pri"); if(mover("atracados")) h += b("atracar", "Já atracou"); }
   if(k === "fundeados" && mover("atracados")) h += b("atracar", "Registrar atracação", "pri");
-  if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += b("operacao", "Atualizar operação"); if(mover("desatracados")) h += b("desatracar", "Registrar desatracação", "pri"); }
-  if(k !== "rascunhos") h += b("ficha", BICO_PRINT+"<span>Ficha de manobra</span>", "ico");
-  if(k !== "rascunhos" && podeEditar(s)) h += b("editar", BICO_EDIT+"<span>Editar</span>", "ico");
-  if(podeExcluir(s)) h += b("excluir", k === "rascunhos" ? "Descartar" : "Excluir", "dng");
+  if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri"); }
+  if(k !== "rascunhos") h += bi("ficha", BICO_PRINT, "Ficha de manobra");
+  if(k !== "rascunhos" && podeEditar(s)) h += bi("editar", BICO_EDIT, "Editar");
+  if(podeExcluir(s)) h += bi("excluir", BICO_LIXO, k === "rascunhos" ? "Descartar" : "Excluir", "dng");
   return h;
 }
 function chipsDe(s){   /* avisos curtos para quem edita: o que ainda falta */
