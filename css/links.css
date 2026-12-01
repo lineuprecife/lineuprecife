@@ -17,15 +17,15 @@
 }
 
 
-.lk-grid li:nth-child(1) .lk-card{--a1:#1BA3C2;--a2:#0C5C86;--glow:27,163,194}
-.lk-grid li:nth-child(2) .lk-card{--a1:#3C86D0;--a2:#17508A;--glow:60,134,208}
-.lk-grid li:nth-child(3) .lk-card{--a1:#14B8A6;--a2:#0B5E6B;--glow:20,184,166}
-.lk-grid li:nth-child(4) .lk-card{--a1:#5B84C4;--a2:#243F73;--glow:91,132,196}
-.lk-grid li:nth-child(5) .lk-card{--a1:#F0B429;--a2:#B86E00;--glow:240,180,41}
-.lk-grid li:nth-child(6) .lk-card{--a1:#2D5B93;--a2:#10294A;--glow:45,91,147}
-.lk-grid li:nth-child(7) .lk-card{--a1:#2E9AAE;--a2:#124F5E;--glow:46,154,174}
-.lk-grid li:nth-child(8) .lk-card{--a1:#3AA17E;--a2:#176148;--glow:58,161,126}
-.lk-grid li:nth-child(9) .lk-card{--a1:#3B6FB6;--a2:#1A3E7A;--glow:59,111,182}
+.lk-grid li:nth-child(1) .lk-card{--a1:#2D5B93;--a2:#10294A;--glow:45,91,147}
+.lk-grid li:nth-child(2) .lk-card{--a1:#3B6FB6;--a2:#1A3E7A;--glow:59,111,182}
+.lk-grid li:nth-child(3) .lk-card{--a1:#2F78B8;--a2:#12446D;--glow:47,120,184}
+.lk-grid li:nth-child(4) .lk-card{--a1:#4A7FC1;--a2:#1D4580;--glow:74,127,193}
+.lk-grid li:nth-child(5) .lk-card{--a1:#3C86D0;--a2:#17508A;--glow:60,134,208}
+.lk-grid li:nth-child(6) .lk-card{--a1:#1E9BC9;--a2:#0C5C8A;--glow:30,155,201}
+.lk-grid li:nth-child(7) .lk-card{--a1:#5B84C4;--a2:#243F73;--glow:91,132,196}
+.lk-grid li:nth-child(8) .lk-card{--a1:#2A87B8;--a2:#0F4D75;--glow:42,135,184}
+.lk-grid li:nth-child(9) .lk-card{--a1:#4F9AD6;--a2:#1F5E9C;--glow:79,154,214}
 .lk-grid li:nth-child(10) .lk-card{--a1:#6C93B8;--a2:#2D5378;--glow:108,147,184}
 
 /* brilho que acompanha o ponteiro */
