@@ -221,6 +221,7 @@ function legendaEmb(itens){   /* "BB = Big Bags · CG = Carga Geral": só as sig
   var nv = {}; (itens || []).forEach(function(s){ if(s.tipo) return; var n = naturezaDominante(s); if(n) nv[n.ab] = n.t; });   /* siglas da navegação que aparecem na lista */
   Object.keys(nv).sort().forEach(function(k){ out.push('<b>' + k + '</b> = ' + nv[k]); });
   if((itens || []).some(function(s){ return ehCB(s.cais); })) out.push('<b>C/B</b> = a contra bordo (embarcação atracada ao lado de outra, e não direto no cais)');
+  if((itens || []).some(function(s){ return s.cbo; })) out.push('<b>CBO</b> = Carimbo: número de registro que a embarcação recebe no porto a cada atracação');
   return out;
 }
 function legendaHtml(itens){
