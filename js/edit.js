@@ -1083,7 +1083,7 @@ function fichaVinculo(d, F, s, tipo){
   function val(k){ var el = F(k), lb = el && el.closest("label"); if(el && !(lb && lb.hidden)) return String(el.value || "").trim(); return rec[k] == null ? "" : String(rec[k]).trim(); }
   var itens = [
     ["Embarcação", function(){ return val("navio"); }], ["Comprimento", function(){ return val("comprimento"); }],
-    ["Berço", function(){ return val("cais"); }], [des ? "Data da saída" : "Data da atracação", function(){ return val(des ? "saida" : "chegada"); }],
+    ["Berço", function(){ return val("cais"); }], [des ? "Data e hora da desatracação" : "Data e hora da atracação", function(){ return val(des ? "saida" : "chegada"); }],
     ["Produto", function(){ return val("carga") || (rec.cargas && rec.cargas.length ? "ok" : ""); }], ["Agência", function(){ return val("agencia"); }],
     ["Prático a bordo", function(){ return val(p + "hora_pratico"); }], [des ? "Largada do último cabo" : "Amarração", function(){ return val(p + "hora_amarracao"); }],
     ["Início", function(){ return val(p + "inicio_manobra"); }], ["Término", function(){ return val(p + "termino_manobra"); }],
