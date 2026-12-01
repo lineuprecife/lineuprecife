@@ -135,12 +135,7 @@ function fichaImprimir(s, tipo){
   if(img && !img.complete){ var t = setTimeout(go, 1200); img.onload = img.onerror = function(){ clearTimeout(t); go(); }; } else go();
 }
 
-/* Janela de confirmação: cada ficha é um documento próprio (atracação ou desatracação), aberto pelo botão da sua área */
+/* Abre direto a impressão da ficha (atracação ou desatracação), sem janela de confirmação */
 function abrirFicha(s, tipo){
-  var des = tipo === "desatracacao", nome = des ? "desatracação" : "atracação";
-  var d = dlg('<h2>Ficha de manobra de ' + nome + '</h2>' +
-    '<p class="fch-sub"><b>' + esc(s.navio) + '</b>' + (s.cais ? ' · berço ' + esc(s.cais) : '') + '</p>' +
-    '<p class="fch-dica">A ficha sai <b>uma por folha A4</b> (na metade de cima), com os dados da <b>' + nome + '</b> desta embarcação, o que já foi lançado no sistema. O que ainda não foi registrado fica em branco, para preencher à mão.</p>' +
-    '<div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="fch-go" type="button">Imprimir ficha de ' + nome + '</button></div>');
-  d.querySelector("#fch-go").onclick = function(){ d.close(); fichaImprimir(s, des ? "desatracacao" : "atracacao"); };
+  fichaImprimir(s, tipo === "desatracacao" ? "desatracacao" : "atracacao");
 }
