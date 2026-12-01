@@ -453,22 +453,22 @@ function senhaUsuario(u){
    opções: req (sempre obrigatório) · pub (obrigatório para publicar no MEP) · pubc (idem, só se tiver carga)
            t (tipo) · w (linha inteira) · agora (botão "Agora") · def:"now" (já vem com a hora de agora ao avançar de etapa)
    ===================================================================================== */
-function manobraCampos(p){
+function manobraCampos(p){   /* mesma ordem da ficha de manobra: horários, bordo, prático, rebocadores, calados e cabeços */
   var d = p === "d_";
   return [
     [p+"hora_pratico", "Prático a bordo", {t:"hm", agora:1}],
-    [p+"inicio_manobra", "Início da manobra (BOSP)", {t:"hm", agora:1}],
     [p+"hora_amarracao", d ? "Largada do último cabo" : "Amarração do último cabo", {t:"hm", agora:1}],
-    [p+"termino_manobra", d ? "Término da manobra" : "Término da manobra", {t:"hm", agora:1}],
+    [p+"inicio_manobra", "Início da manobra (BOSP)", {t:"hm", agora:1}],
+    [p+"termino_manobra", "Término da manobra", {t:"hm", agora:1}],
     [p+"bordo", d ? "Bordo de desatracação" : "Bordo de atracação", {t:"bordo"}],
     [p+"pratico", "Prático (nome)", {}],
+    [p+"rebocadores", "Rebocadores", {w:1}],
     [p+"calado_proa", d ? "Calado proa na saída (m)" : "Calado proa (m)", {t:"dec",h:1}],
     [p+"calado_popa", d ? "Calado popa na saída (m)" : "Calado popa (m)", {t:"dec",h:1}],
-    [p+"cabecos", "Cabeços de amarração (ex.: 47, 50, 53, 57)", {w:1}],
-    [p+"rebocadores", "Rebocadores", {w:1}]
+    [p+"cabecos", "Cabeços de amarração (ex.: 47, 50, 53, 57)", {w:1}]
   ];
 }
-function bloco(id, sit){
+function bloco(id, sit, opt){
   var pre = sit === "rascunhos" || sit === "previstos";
   if(id === "dados"){
     var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["agencia","Agência de navegação",{pub:1,h:1}]], c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
@@ -483,7 +483,9 @@ function bloco(id, sit){
     var m = manobraCampos("");
     return {id:"atracacao", t:"Atracação", secs:[
       {t:"Atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]]},
-      {t:"Manobra de atracação", c:m, man:1, fe:1}]};
+      {t:"Manobra de atracação", c:m, man:1, fe:1}].concat(opt && opt.ficha ? [
+        {t:"Dados do navio (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
+        {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
   if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "desatracacao") return {id:"desatracacao", t:"Desatracação", secs:[
@@ -994,7 +996,7 @@ function abrirForm(cfg){
     Object.keys(v).forEach(function(k){ reg[k] = v[k]; });
     Array.prototype.forEach.call(d.querySelectorAll("[data-go],[data-cx]"), function(b){ b.disabled = true; });
     var a = q("#avs"); a.innerHTML = '<div class="msg">Salvando…</div>'; a.setAttribute("data-fixo", "1");
-    post({acao:"salvar", registro:reg}).then(function(){ sujo = false; d.close(); state.tab = acao.sit; toast(acao.toast || "Salvo."); SUG_CACHE = null; refresh(); },
+    post({acao:"salvar", registro:reg}).then(function(){ sujo = false; d.close(); state.tab = acao.sit; toast(acao.toast || "Salvo."); SUG_CACHE = null; var idF = s ? s.id : ""; Promise.resolve(refresh()).then(function(){ if(acao.ficha && idF) fichaAposSalvar(idF, acao.sit, acao.ficha); }); },
       function(e){ Array.prototype.forEach.call(d.querySelectorAll("[data-go],[data-cx]"), function(b){ b.disabled = false; }); a.removeAttribute("data-fixo"); a.innerHTML = '<div class="bad">'+esc(e.message)+'</div>'; });
   }
   Array.prototype.forEach.call(d.querySelectorAll("[data-go]"), function(b){ b.onclick = function(){ enviar(cfg.acoes[+b.getAttribute("data-go")], b); }; });
@@ -1064,14 +1066,51 @@ function blocoFaltantes(s, dest){
   var c = ks.map(defCampo).filter(Boolean);
   return c.length ? {id:"faltantes", t:"Dados da embarcação", secs:[{t:"Complete para continuar", c:c}]} : null;
 }
+/* ---- Vínculo com a ficha de manobra: a ficha é o resultado do que foi lançado aqui ---- */
+function fichaAposSalvar(id, sit, tipo, n){   /* espera a lista atualizada (a leitura pode estar em andamento) e imprime */
+  n = n || 0;
+  var it = listOf(sit).filter(function(x){ return x.id === id; })[0];
+  if(it && typeof fichaImprimir === "function"){ fichaImprimir(it, tipo); return; }
+  if(n < 8) setTimeout(function(){ fichaAposSalvar(id, sit, tipo, n + 1); }, 700);
+  else toast("Registrado. Para imprimir, use o botão da ficha no cartão do navio.", true);
+}
+function fichaVinculo(d, F, s, tipo){
+  var rec = s ? s.rec : {}, des = tipo === "desatracacao", p = des ? "d_" : "", card = d.querySelector("details[data-man]");
+  if(!card || typeof fchCroqui !== "function") return;
+  var box = document.createElement("div"); box.className = "fch-prev";
+  box.innerHTML = '<div class="fch-prev-h"><b>Prévia na ficha de ' + (des ? "desatracação" : "atracação") + '</b><span>atualiza enquanto você preenche</span></div><div class="fch-prev-c"></div><div class="fch-prev-f" aria-live="polite"></div>';
+  card.parentNode.insertBefore(box, card.nextSibling);
+  function val(k){ var el = F(k), lb = el && el.closest("label"); if(el && !(lb && lb.hidden)) return String(el.value || "").trim(); return rec[k] == null ? "" : String(rec[k]).trim(); }
+  var itens = [
+    ["Embarcação", function(){ return val("navio"); }], ["Comprimento", function(){ return val("comprimento"); }],
+    ["Berço", function(){ return val("cais"); }], [des ? "Data da saída" : "Data da atracação", function(){ return val(des ? "saida" : "chegada"); }],
+    ["Produto", function(){ return val("carga") || (rec.cargas && rec.cargas.length ? "ok" : ""); }], ["Agência", function(){ return val("agencia"); }],
+    ["Prático a bordo", function(){ return val(p + "hora_pratico"); }], [des ? "Largada do último cabo" : "Amarração", function(){ return val(p + "hora_amarracao"); }],
+    ["Início", function(){ return val(p + "inicio_manobra"); }], ["Término", function(){ return val(p + "termino_manobra"); }],
+    ["Bordo", function(){ return val(p + "bordo"); }], ["Prático (nome)", function(){ return val(p + "pratico"); }], ["Rebocadores", function(){ return val(p + "rebocadores"); }],
+    ["Cabeços (croqui)", function(){ return val(p + "cabecos"); }], ["Calado proa", function(){ return val(p + "calado_proa"); }], ["Calado popa", function(){ return val(p + "calado_popa"); }],
+    ["Calado máximo", function(){ return val("calado"); }], ["CBO", function(){ return val("cbo"); }]
+  ];
+  function atualizar(){
+    var simples = card.style.display === "none"; box.style.display = simples ? "none" : "";
+    if(simples) return;
+    box.querySelector(".fch-prev-c").innerHTML = fchCroqui(val(p + "cabecos"), val(p + "bordo"), val("cais"));
+    var falta = itens.filter(function(i){ return !i[1](); }).map(function(i){ return i[0]; }), tot = itens.length;
+    box.querySelector(".fch-prev-f").innerHTML = falta.length
+      ? '<b>' + (tot - falta.length) + ' de ' + tot + '</b> campos da ficha preenchidos. Em branco: ' + falta.map(function(x){ return '<i>' + esc(x) + '</i>'; }).join("") + '. O que ficar em branco sai para preencher à mão.'
+      : '<b>Ficha completa.</b> Todos os campos estão preenchidos.';
+  }
+  d.addEventListener("input", atualizar); d.addEventListener("change", atualizar); d.addEventListener("click", function(){ setTimeout(atualizar, 0); });
+  atualizar();
+}
 function avancar(s, tipo){
   var k = sitKey(s), cfg = {s:s, avanco:true, sub:nomeNegrito(s) + (s.cais ? " · berço " + esc(s.cais) : "")};
   if(tipo === "fundear"){ cfg.titulo = "Registrar fundeio"; cfg.para = "fundeados"; cfg.blocos = [bloco("fundeio", "fundeados")]; cfg.acoes = [{rot:"Registrar fundeio", sit:"fundeados", pri:1, toast:"Fundeio registrado."}]; }
-  else if(tipo === "atracar"){ cfg.titulo = "Registrar atracação"; cfg.para = "atracados"; cfg.blocos = [bloco("atracacao", "atracados")]; cfg.acoes = [{rot:"Registrar atracação", sit:"atracados", pri:1, toast:"Atracação registrada."}]; }
+  else if(tipo === "atracar"){ cfg.titulo = "Registrar atracação"; cfg.para = "atracados"; cfg.blocos = [bloco("atracacao", "atracados", {ficha:1})]; cfg.acoes = [{rot:"Registrar atracação", sit:"atracados", pri:1, toast:"Atracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"atracados", toast:"Atracação registrada. Abrindo a ficha para imprimir.", ficha:"atracacao"}]; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "atracacao"); }; }
   else if(tipo === "desatracar"){
     cfg.titulo = "Registrar desatracação"; cfg.para = "desatracados"; var b = bloco("desatracacao", "desatracados");
     if(ehServico(s.rec.operacao)) b.secs[0].c = b.secs[0].c.filter(function(f){ return f[0] !== "ton_movimentada"; });
-    cfg.blocos = [b]; cfg.acoes = [{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}];
+    cfg.blocos = [b]; cfg.acoes = [{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"desatracados", toast:"Desatracação registrada. Abrindo a ficha para imprimir.", ficha:"desatracacao"}]; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "desatracacao"); };
   }
   else if(tipo === "operacao"){
     cfg.titulo = "Atualizar operação"; cfg.para = "atracados"; cfg.avanco = false; var b2 = bloco("operacao", "atracados");
