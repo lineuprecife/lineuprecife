@@ -67,13 +67,13 @@ function fichaImprimir(s, tipo, duas){
 }
 
 /* Janela de escolha: qual manobra e se são 1 ou 2 fichas por folha */
-function abrirFicha(s){
+function abrirFicha(s, tipo){   /* tipo: "atracacao" ou "desatracacao" (vem do botão da aba); sem tipo, a janela deixa escolher */
   var sit = sitKey(s), r = s.rec, jaAtracou = sit === "atracados" || sit === "desatracados";
-  var padrao = (jaAtracou && (r.hora_pratico || r.hora_amarracao)) ? "desatracacao" : "atracacao";
+  var padrao = tipo || ((jaAtracou && (r.hora_pratico || r.hora_amarracao)) ? "desatracacao" : "atracacao");
   var duas = false; try{ duas = localStorage.getItem("lu_fch2") === "1"; }catch(e){}
-  var opts = '<label class="fch-op"><input type="radio" name="fch-t" value="atracacao"' + (padrao === "atracacao" ? " checked" : "") + '><span>Atracação</span></label>' +
-    (jaAtracou ? '<label class="fch-op"><input type="radio" name="fch-t" value="desatracacao"' + (padrao === "desatracacao" ? " checked" : "") + '><span>Desatracação</span></label>' : '');
-  var d = dlg('<h2>Ficha de manobra de acostagem</h2>' +
+  var opts = (tipo === "desatracacao" ? '<label class="fch-op"><input type="radio" name="fch-t" value="desatracacao" checked><span>Desatracação</span></label>' : '<label class="fch-op"><input type="radio" name="fch-t" value="atracacao"' + (padrao === "atracacao" ? " checked" : "") + '><span>Atracação</span></label>') +
+    (jaAtracou && !tipo ? '<label class="fch-op"><input type="radio" name="fch-t" value="desatracacao"' + (padrao === "desatracacao" ? " checked" : "") + '><span>Desatracação</span></label>' : '');
+  var d = dlg('<h2>Ficha de manobra de ' + (tipo === "desatracacao" ? "desatracação" : tipo === "atracacao" ? "atracação" : "acostagem") + '</h2>' +
     '<p class="fch-sub"><b>' + esc(s.navio) + '</b>' + (s.cais ? ' · berço ' + esc(s.cais) : '') + '</p>' +
     '<div class="fch-ops">' + opts + '</div>' +
     '<label class="fch-chk"><input type="checkbox" id="fch-2"' + (duas ? " checked" : "") + '> <span>Imprimir <b>duas fichas</b> na mesma folha A4 (depois é só cortar ao meio)</span></label>' +
