@@ -8,6 +8,11 @@
 .btn.ico{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn .bico{flex:none;width:18px;height:18px}
 .acts .btn .bico{width:17px;height:17px}
+/* botão só com ícone (Atualizar operação, Registrar desatracação, Ficha de manobra, Editar, Excluir) */
+.acts .btn.so,.list>.row .acts .btn.so{flex:0 0 auto;width:38px;min-width:38px;padding:0}
+.acts .btn.so .bico{width:18px;height:18px}
+.btn.dng.so:hover{background:var(--danger-soft)}
+.btn.pri.so:hover{filter:brightness(1.1)}
 .editbar{margin-top:16px;padding:10px 14px;background:var(--sun-soft);color:var(--sun-ink);border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .editbar[hidden]{display:none}
 .editbar span{font-weight:600;margin-right:auto}
