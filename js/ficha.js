@@ -14,7 +14,8 @@ function fchData(v){ var d = parseDate(v); return d ? p2(d.getDate()) + "/" + p2
    O bordo (Boreste/Bombordo) define para que lado fica a proa: com o lado do cais em Boreste a proa aponta para a direita,
    com Bombordo para a esquerda. Sem bordo registrado, a embarcação é desenhada sem marcar proa/popa. */
 function fchCroqui(cabecos, bordo, berco){
-  var nums = String(cabecos || "").split(/[^\d]+/).filter(function(x){ return x; }).slice(0, 8);
+  var vistos = {}, nums = (String(cabecos || "").match(/\d+/g) || []).map(function(x){ return parseInt(x, 10); }).filter(function(x){ if(x < 1 || vistos[x]) return false; vistos[x] = 1; return true; })
+    .sort(function(a, b){ return a - b; }).slice(0, 12).map(String);
   var n = Math.max(4, nums.length), i, W = 400, H = 144;
   var bb = String(bordo || "").toLowerCase();
   var flip = bb.indexOf("bomb") === 0, sabe = flip || bb.indexOf("bore") === 0;
@@ -102,6 +103,8 @@ function fchHtml(r, tipo, sit){
   var fonte = des ? r.saida : ((sit === "atracados" || sit === "desatracados") ? (r.chegada || r.previsao_atracacao) : (r.previsao_atracacao || r.chegada));
   var data = fchData(fonte), hora = fchHora(fonte);
   var carga = r.carga ? cargaParse(r.carga).map(function(x){ return cargaRotulos(x).join(" + "); }).join(" / ") : (r.operacao || "");   /* só os nomes dos produtos, sem quantidades */
+  /* a ficha de desatracação traz os mesmos dados da atracação (bordo, cabeços, prático, rebocadores) quando a saída ainda não tem os seus */
+  function dv(k){ var x = r[p + k]; return (x == null || String(x).trim() === "") && des && /^(bordo|cabecos|pratico|rebocadores)$/.test(k) ? r[k] : x; }
   var cal = {proa: r[p + "calado_proa"], popa: r[p + "calado_popa"], max: r.calado};
   function f(rot, val, un, st){ return '<div class="fch-f"' + (st ? ' style="' + st + '"' : '') + '><span class="fch-l">' + rot + '</span><span class="fch-v">' + esc(val || "") + (val && un ? '<em>' + un + '</em>' : '') + '</span></div>'; }
   function row(cols, html){ return '<div class="fch-r" style="grid-template-columns:' + cols + '">' + html + '</div>'; }
@@ -113,8 +116,8 @@ function fchHtml(r, tipo, sit){
     row("1fr 23mm 20mm 27mm", f("Embarcação", r.navio) + f("Comp.", fchM(r.comprimento), "m") + f("Berço", r.cais) + f("Data", data)) +
     row("1fr 1fr", f("Produto", carga) + f("Agência responsável", r.agencia)) +
     row("1fr 1fr 1fr 1fr", f("Prático a bordo", r[p + "hora_pratico"], "h") + f(des ? "Largada do último cabo" : "Amarração", r[p + "hora_amarracao"], "h") + f("Início da manobra", r[p + "inicio_manobra"], "h") + f("Término da manobra", r[p + "termino_manobra"], "h")) +
-    row("1fr 1fr 1fr 1fr", f(des ? "Bordo de desatracação" : "Bordo de atracação", r[p + "bordo"]) + f(des ? "Hora da desatracação" : "Hora da atracação", hora, "h") + f("Prático", r[p + "pratico"]) + f("Rebocadores", r[p + "rebocadores"])) +
-    '<div class="fch-m"><div class="fch-box fch-cq"><div class="fch-t">CROQUI DE AMARRAÇÃO</div>' + fchCroqui(r[p + "cabecos"], r[p + "bordo"], r.cais) + '</div>' +
+    row("0.8fr 0.8fr 1fr 1.7fr", f(des ? "Bordo de desatracação" : "Bordo de atracação", dv("bordo")) + f(des ? "Hora da desatracação" : "Hora da atracação", hora, "h") + f("Prático", dv("pratico")) + f("Rebocadores", dv("rebocadores"))) +
+    '<div class="fch-m"><div class="fch-box fch-cq"><div class="fch-t">CROQUI DE AMARRAÇÃO</div>' + fchCroqui(dv("cabecos"), dv("bordo"), r.cais) + '</div>' +
       '<div class="fch-box fch-cal"><div class="fch-t">CALADOS</div>' + cl("Proa", cal.proa) + cl("Popa", cal.popa) + cl("Máx.", cal.max) + '</div></div>' +
     '<div class="fch-r fch-ro" style="grid-template-columns:1fr">' + f("Observações", r.observacoes) + '</div>' +
     '<div class="fch-s"><div class="fch-sg"><i></i><span>ACOSTAGEM</span></div><div class="fch-sg"><i></i><span>COORDENADOR DE OPERAÇÕES</span></div>' +
