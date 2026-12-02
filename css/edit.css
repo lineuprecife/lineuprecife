@@ -315,3 +315,19 @@ dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
 .fch-prev-f{padding:6px 14px 12px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .fch-prev-f b{color:var(--ink)}
 .fch-prev-f i{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:999px;background:var(--track);font-style:normal;font-size:11.5px;color:var(--ink)}
+
+
+/* Campos de lista: cabeços e rebocadores */
+.cp{display:grid;gap:8px}
+.cp .cp-chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center;min-height:34px}
+.cp .cp-chip{display:inline-flex;flex-direction:row;align-items:center;gap:6px;width:auto;margin:0;padding:4px 5px 4px 13px;border-radius:999px;background:var(--blue-soft);border:1px solid #C9D9EA;color:var(--blue);font:700 14px/1.2 var(--f-body);white-space:nowrap}
+.cp .cp-chip.cp-sem-t{padding:4px 13px;background:var(--track);border-color:var(--line);color:var(--ink)}
+.cp .cp-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0;border-radius:50%;cursor:pointer;font:700 16px/1 var(--f-body);color:var(--blue)}
+.cp .cp-x:hover,.cp .cp-x:focus-visible{background:#fff;outline:0;box-shadow:0 0 0 2px rgba(31,90,148,.25)}
+.cp .cp-vazio{display:inline;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.cp .cp-sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.cp .cp-sug:empty{display:none}
+.cp .cp-sug span{display:inline;margin:0}
+.cp .cp-s{border:1px dashed var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:3px 11px;font:700 13px var(--f-body);cursor:pointer}
+.cp .cp-s:hover{background:var(--blue-soft)}
+.cp input:disabled,.cp .agora:disabled{opacity:.5;cursor:not-allowed}
