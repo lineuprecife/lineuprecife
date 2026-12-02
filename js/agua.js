@@ -1,6 +1,7 @@
 /* =====================================================================================
-   FUNDO DE ÁGUA — marca d'água animada, discreta, como a superfície do mar vista de cima.
-   · Desenhada na placa de vídeo (WebGL): ondas que se cruzam e se deformam, sombreadas pela inclinação da superfície.
+   FUNDO DE ÁGUA — marca d'água animada e discreta, como a água de uma piscina vista de cima.
+   · Desenhada na placa de vídeo (WebGL): ondulação que vai para todos os lados, com a rede irregular de linhas de luz
+     (cáusticas) que ela forma no fundo, deformada e cintilando. Nada de imagem nem biblioteca.
    · É só uma camada escura e translúcida sobre a cor de fundo da página (css/agua.css), por trás de todo o conteúdo.
    · Cuida do aparelho: resolução adaptativa, 30 quadros/s em telas de toque, para quando a aba fica escondida,
      fica parada se a pessoa pediu menos movimento e se desliga sozinha se o aparelho não der conta (ou sem WebGL).
@@ -13,7 +14,7 @@
   /* ---------- AJUSTES ---------- */
   var AJ = {
     tinta:   [0.071, 0.239, 0.396],   /* cor das ondulações (azul-marinho), em RGB de 0 a 1 */
-    forca:   0.34,                     /* intensidade máxima (opacidade). Subir deixa a marca d'água mais visível */
+    forca:   0.21,                     /* intensidade máxima (opacidade). Subir deixa a marca d'água mais visível */
     ritmo:   0.55,                     /* velocidade das ondas (1 = padrão do código; menor = mais calmo) */
     escala:  1.0                       /* tamanho das ondas (maior = ondas mais largas) */
   };
@@ -31,53 +32,72 @@
   var FS = [
     "precision PREC float;",
     "uniform vec2 uRes;uniform float uPx;uniform float uT;uniform vec3 uInk;uniform float uAmt;uniform float uSz;",
-    "const float PI=3.14159265;",
+    "const float TAU=6.28318530718;",
 
-    /* ruído suave (só para deformar a malha e variar a rugosidade) */
+    /* ruído suave (só para deformar a malha e variar a intensidade) */
     "float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
     "float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);",
     "  return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}",
 
-    /* altura da água, em duas camadas: x = ondulação larga (marolas), y = ondinhas curtas (acabamento fino).
-       São vários trens de onda arredondados em torno de uma direção principal; eles se cruzam e arrastam a própria
-       malha (cristas levemente curvas). Ondas longas andam mais rápido que as curtas, como no mar de verdade. */
-    "vec2 agua(vec2 p,float t){",
-    "  p+=(vec2(vn(p*.30+vec2(0.,t*.030)),vn(p*.30+vec2(8.7,-t*.026)))-.5)*1.25;",   /* respiração lenta da superfície */
-    "  float sb=0.,pb=0.,sf=0.,pf=0.,peso=1.,fase=.9,freq=1.55,fi=0.;",
-    "  for(int i=0;i<9;i++){",
-    "    float ang=-.40+mix(.72,1.9,step(4.5,fi))*sin(fi*2.399+.6);",                                         /* direções agrupadas em torno da principal */
-    "    if(abs(fi-5.)<.5)p+=(vec2(vn(p*1.4+vec2(0.,t*.10)),vn(p*1.4+vec2(5.2,-t*.09)))-.5)*.20;",   /* turbulência curta só para o acabamento fino */
+    /* ONDULAÇÃO: ondas indo para todos os lados (ângulo áureo cobre todas as direções) e cada uma muda de rumo devagar,
+       como água de piscina mexida de vários cantos. Uma arrasta a malha da outra, então as cristas nunca são retas. */
+    "float ondas(vec2 p,float t){",
+    "  float s=0.,pt=0.,peso=1.,fase=.8,freq=1.7,fi=0.;",
+    "  for(int i=0;i<6;i++){",
+    "    float ang=fi*2.399+.9*sin(t*.045*(1.+.37*fi)+fi*1.9);",
     "    vec2 d=vec2(cos(ang),sin(ang));",
     "    float x=dot(d,p)*freq+t*fase;",
-    "    float w=sin(x);",
-    "    if(fi<4.5){sb+=w*peso;pb+=peso;peso*=mix(.64,.50,step(2.5,fi));if(fi>3.5)peso=1.;}",
-    "    else{sf+=w*peso;pf+=peso;peso*=.78;}",
-    "    p+=d*cos(x)*.07*peso;",                                                       /* arrasto leve: as ondas curvam as vizinhas */
-    "    fase*=1.2;freq*=1.42;fi+=1.;",
+    "    s+=sin(x)*peso;pt+=peso;",
+    "    p+=d*cos(x)*.09*peso;",
+    "    peso*=.72;fase*=1.18;freq*=1.38;fi+=1.;",
     "  }",
-    "  return vec2(.5+.5*sb/pb,sf/pf);",
+    "  return .5+.5*s/pt;",
+    "}",
+
+    /* REDE DE LUZ (cáusticas): pontos que orbitam devagar formam células irregulares; a borda entre as células,
+       deformada pela ondulação, vira a rede fina de linhas de luz que se vê no fundo de uma piscina. */
+    "vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}",
+    "float rede(vec2 p,float t,float wd){",
+    "  vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;",
+    "  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){",
+    "    vec2 g=vec2(float(x),float(y));",
+    "    vec2 o=h22(i+g);o=.5+.42*sin(t+6.2831*o);",                                 /* cada ponto gira num pequeno círculo */
+    "    vec2 r=g+o-f;float d=dot(r,r);",
+    "    if(d<d1){d2=d1;d1=d;}else if(d<d2){d2=d;}",
+    "  }",
+    "  float e=sqrt(d2)-sqrt(d1);",                                                 /* distância até a borda da célula */
+    "  float l=1.-smoothstep(0.,wd,e);",
+    "  return l*l;",
     "}",
 
     "void main(){",
     "  vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);",
     "  vec2 q=px*uPx/(100.*uSz);",                                                 /* 1 unidade = 100 px de tela */
     "  float t=uT;",
+    "  vec2 w=vec2(vn(q*.22+vec2(0.,t*.030)),vn(q*.22+vec2(8.7,-t*.027)))-.5;",     /* respiração lenta e irregular da superfície */
+    "  vec2 qw=q+w*1.5;",
     "  float e=.010/uSz;",
-    "  vec2 H=agua(q,t),Hx=agua(q+vec2(e,0.),t),Hy=agua(q+vec2(0.,e),t);",
-    "  vec2 g=vec2(Hx.x-H.x,Hy.x-H.x)/e;",                                         /* inclinação da ondulação larga */
-    "  vec2 gf=vec2(Hx.y-H.y,Hy.y-H.y)/e;",                                        /* inclinação das ondinhas */
-    "  vec3 n=normalize(vec3(-g*.42,1.));",
-    "  vec3 L=normalize(vec3(-.55,-.65,.62));",                                    /* luz vindo do alto à esquerda */
-    "  float s=dot(n,L)-L.z/length(L);",                                           /* >0 de frente para a luz, <0 de costas */
-    "  float escuro=clamp(.42-s*1.9,0.,1.);escuro*=escuro;",                       /* sombreado contínuo, sem limiar */
-    "  float vale=smoothstep(.50,.18,H.x);",                                       /* vales mais fundos: ondulação larga e suave */
-    "  float fino=clamp(.5-dot(gf,normalize(L.xy))*.085,0.,1.);fino*=fino*fino;",  /* linhas curtas, nítidas, só do lado de costas */
-    "  fino*=.30+.70*vn(q*.55+vec2(t*.05,1.7));",                                 /* ondinhas em manchas, não uniformes */
-    "  float v=.55*escuro+.15*vale+.34*fino;",
-    "  float patch=.72+.28*vn(q*.22+vec2(t*.01,3.1));",
+    "  float H=ondas(qw,t),Hx=ondas(qw+vec2(e,0.),t),Hy=ondas(qw+vec2(0.,e),t);",
+    "  vec2 g=vec2(Hx-H,Hy-H)/e;",                                                 /* inclinação da superfície */
+    "  vec3 n=normalize(vec3(-g*.30,1.));",
+    "  vec3 L=normalize(vec3(-.55,-.65,.62));",
+    "  float s=dot(n,L)-L.z/length(L);",
+    "  float sombra=clamp(.5-s*1.5,0.,1.);",
+    "  float fundo=.55*sombra+.45*smoothstep(.62,.30,H);",                         /* manchas macias de água mais escura */
+    /* duas redes de luz, em escalas e ângulos diferentes. A ondulação as empurra com força (refração) e uma onda curta
+       as faz serpentear, então as linhas são curvas, de espessura variável, e cintilam: nada de rachadura reta. */
+    "  vec2 w2=vec2(vn(q*.33+vec2(3.3,t*.020)),vn(q*.33+vec2(-4.1,-t*.018)))-.5;",
+    "  vec2 wob=vec2(sin(qw.y*3.3+t*.55)+.6*sin(qw.y*7.1-t*.4),sin(qw.x*2.9-t*.5)+.6*sin(qw.x*6.3+t*.45))*.055;",
+    "  vec2 pa=(qw+g*.50+w2*1.0+wob)/.95;",
+    "  vec2 pb=mat2(.62,.78,-.78,.62)*(qw*1.05-g*.40-w2*.8-wob)/1.55+7.3;",
+    "  float wa=.10+.16*vn(q*.9+vec2(t*.04,2.2)),wb=.12+.18*vn(q*.7+vec2(-t*.035,6.1));",   /* espessura varia pelo caminho */
+    "  float C1=rede(pa,t*.30,wa),C2=rede(pb,t*.22+2.,wb);",
+    "  float s1=.30+.70*vn(q*.55+vec2(t*.06,9.)),s2=.30+.70*vn(q*.50+vec2(-t*.05,4.));",   /* a luz cintila: trechos mais e menos fortes */
+    "  float C=clamp(C1*s1+.60*C2*s2,0.,1.);",
+    "  float v=(.46+.54*fundo)*(1.-.80*C);",
     "  vec2 uv=px/uRes;",
-    "  float prof=mix(.82,1.,smoothstep(0.,1.,uv.y));",                            /* um pouco mais profunda embaixo */
-    "  float a=clamp(v*patch*prof,0.,1.)*uAmt;",
+    "  float prof=mix(.84,1.,smoothstep(0.,1.,uv.y));",                            /* um pouco mais profunda embaixo */
+    "  float a=clamp(v*prof,0.,1.)*uAmt;",
     "  a+=(h21(gl_FragCoord.xy+fract(t))-.5)/255.;",                              /* dithering: sem faixas de cor */
     "  a=max(a,0.);",
     "  gl_FragColor=vec4(uInk*a,a);",                                              /* alfa pré-multiplicado */
