@@ -1,19 +1,20 @@
 /* =====================================================================
    LINE-UP RECIFE — SERVIDOR (Google Apps Script, preso à planilha)
    - Cada pessoa entra com seu próprio login e senha.
-   - O ciclo de cada embarcação é: Rascunho (só a acostagem vê) > Previsto (publicado no MEP) > Fundeado > Atracado > Desatracado.
+   - O ciclo de cada embarcação é: Rascunho (só a acostagem vê) > Prevista (publicada no MEP) > Fundeada > Atracada > Desatracada.
    - Cada pessoa tem uma ou mais ETAPAS: previsão, ao largo, atracação, movimentação, desatracação.
      Mais de uma pessoa pode ter a mesma etapa.
    - Quem não tem a etapa não consegue criar nem alterar aquela parte (o servidor confere, não só a tela).
    - Toda alteração fica registrada na aba LOG (quem, quando, o que mudou).
    - O administrador cadastra e gerencia os usuários direto no site (botão Usuários); o menu Line-up da planilha continua funcionando.
    - A página pública só recebe os dados públicos; observações, prático, rebocadores, CLIENTES etc. só aparecem para quem entrou.
-   - Um navio pode ter vários produtos (descarga e embarque juntos), cada um com cliente, operador, característica (GS/CG...) e tonelagem própria.
+   - Uma embarcação pode ter vários produtos (descarga e embarque juntos), cada um com cliente, operador, característica (GS/CG...) e tonelagem própria.
    Instalação: veja o passo a passo enviado junto (Extensões > Apps Script > colar este arquivo).
    ===================================================================== */
 
 var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG';
 var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
+var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
 var ORDEM = {rascunhos: 0, previstos: 1, fundeados: 2, atracados: 3, desatracados: 4};   /* só anda para frente (voltar: administrador, ou despublicar previsto) */
 var ETAPA_NOME = {previsao: 'Previsão', fundeio: 'Ao largo', atracacao: 'Atracação', movimentacao: 'Movimentação', desatracacao: 'Desatracação'};
@@ -99,11 +100,11 @@ var INTERNOS = G_DMANOBRA.concat(['calado_proa', 'calado_popa', 'cabecos', 'prat
 var ROTULO = {contra_bordo_de: 'Contra bordo de', navio: 'Nome da embarcação', nacionalidade: 'Bandeira / porto de matrícula', imo: 'IMO', cbo: 'CBO', comprimento: 'Comprimento', calado: 'Calado máximo', agencia: 'Agência', operador: 'Operador', carga: 'Carga', operacao: 'Operação', origem_destino: 'Origem / destino', porto_anterior: 'Porto anterior', proximo_porto: 'Próximo porto', ton_prevista: 'Toneladas previstas', nr_livro: 'Nº no livro', observacoes: 'Observações', chegada: 'Data de chegada / atracação', previsao_atracacao: 'Previsão de atracação', saida: 'Saída', cais: 'Berço', hora_pratico: 'Hora do prático', hora_amarracao: 'Hora da amarração', inicio_manobra: 'Início da manobra', termino_manobra: 'Término da manobra', bordo: 'Bordo de atracação', calado_proa: 'Calado proa', calado_popa: 'Calado popa', cabecos: 'Cabeços', pratico: 'Prático', rebocadores: 'Rebocadores', ton_movimentada: 'Toneladas movimentadas', cargas: 'Produtos',
   d_hora_pratico: 'Desatracação · hora do prático', d_hora_amarracao: 'Desatracação · largada do último cabo', d_inicio_manobra: 'Desatracação · início da manobra', d_termino_manobra: 'Desatracação · término da manobra', d_bordo: 'Desatracação · bordo', d_calado_proa: 'Desatracação · calado proa', d_calado_popa: 'Desatracação · calado popa', d_cabecos: 'Desatracação · cabeços', d_pratico: 'Desatracação · prático', d_rebocadores: 'Desatracação · rebocadores'};
 
-/* ---------- produtos do navio (uma "linha" por produto) ----------
+/* ---------- produtos da embarcação (uma "linha" por produto) ----------
    Cada linha: id, s (D = descarga/importação, E = embarque/exportação), p (produto), e (embalagens: GS, GL, SC, BB, CG),
    u (unidades) e pu (peso unitário), t (toneladas previstas), m (toneladas movimentadas), cli (cliente), op (operador), od (origem/destino).
    Ficam em JSON na coluna "Cargas (detalhe)". As colunas antigas (Carga, Modalidade, Operador, Tonelagens, Procedência) são
-   preenchidas sozinhas a partir das linhas, então a planilha continua legível. Navio antigo, sem JSON, é lido a partir delas.
+   preenchidas sozinhas a partir das linhas, então a planilha continua legível. Embarcação antiga, sem JSON, é lido a partir delas.
    O CLIENTE nunca vai para a página pública (veja lista_). */
 var EMBS_ = [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'], ['Big Bags', 'BB'], ['Carga Geral', 'CG']];
 function embSigla_(t) {
@@ -447,7 +448,7 @@ function gravarCelula_(s, r, col, ck, valor) {
 }
 function colLetra_(n) { var t = ''; while (n > 0) { var m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; }
 /* Regras que evitam erro de cadastro. A página confere o mesmo, mas quem manda é o servidor. */
-function comCarga_(op) { return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(norm(op)); }   /* "importação + exportação" = o mesmo navio descarrega e embarca */
+function comCarga_(op) { return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(norm(op)); }   /* "importação + exportação" = a mesma embarcação descarrega e embarca */
 /* Porte: brasileira com menos de LIM_SIMPLES m = registro simplificado (sem praticagem/manobras); o IMO é sempre opcional. Mesma regra da página (edit.js). */
 var LIM_SIMPLES = 50;
 function brasileira_(nac) { return /^(brasil|brasileir|bra$|br$)/.test(norm(nac)); }
@@ -508,7 +509,7 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
     var nn = norm(f('navio')), im = f('imo');
     d.itens.forEach(function (x) {
       if ((o && x.id === o.id) || x.sit === 'desatracados') return;
-      if (norm(x.navio) === nn || (im && String(x.imo).trim() === im)) throw erro('Já existe "' + String(x.navio).trim() + '" em andamento (' + SIT[x.sit] + '). Abra esse registro em vez de criar outro.');
+      if (norm(x.navio) === nn || (im && String(x.imo).trim() === im)) throw erro('Já existe "' + String(x.navio).trim() + '" em andamento (' + SIT_ROT[x.sit] + '). Abra esse registro em vez de criar outro.');
     });
   }
 }
