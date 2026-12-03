@@ -462,10 +462,10 @@ function manobraCampos(p){   /* mesma ordem da ficha de manobra: horários, bord
     [p+"termino_manobra", "Término da manobra", {t:"hm", agora:1}],
     [p+"bordo", d ? "Bordo de desatracação" : "Bordo de atracação", {t:"bordo"}],
     [p+"pratico", "Prático (nome)", {}],
-    [p+"rebocadores", "Rebocadores", {w:1}],
+    [p+"rebocadores", "Rebocadores utilizados", {t:"rebs", w:1}],
     [p+"calado_proa", d ? "Calado proa na saída (m)" : "Calado proa (m)", {t:"dec",h:1}],
     [p+"calado_popa", d ? "Calado popa na saída (m)" : "Calado popa (m)", {t:"dec",h:1}],
-    [p+"cabecos", "Cabeços de amarração (ex.: 47, 50, 53, 57)", {w:1}]
+    [p+"cabecos", "Cabeços de amarração (números do cais)", {t:"cabs", w:1}]
   ];
 }
 function bloco(id, sit, opt){
@@ -512,8 +512,10 @@ function passosHtml(para){
     return '<li class="'+c+'"'+(c === "cur" ? ' aria-current="step"' : "")+'>'+p[1]+'</li>';
   }).join("") + '</ol>';
 }
+var D_HERDA = ["d_bordo", "d_cabecos", "d_pratico", "d_rebocadores"];
 function valorIni(f, rec, ctx){
   var k = f[0], o = f[2] || {}, v = rec[k] == null ? "" : String(rec[k]);
+  if(ctx.herda && !v.trim() && D_HERDA.indexOf(k) >= 0){ var hv = rec[k.replace(/^d_/, "")]; v = hv == null ? "" : String(hv); }   /* bordo, cabeços, prático e rebocadores: copia da atracação, editável */
   if(o.def === "now" && ctx.avanco) return agoraDt();
   if(o.t === "dt") return dtIn(v);
   if(o.t === "dec") return v.replace(".", ",");
@@ -525,6 +527,12 @@ function campoHtml(f, rec, ctx){
   var agora = o.agora ? '<button type="button" class="agora" data-agora="'+k+'">Agora</button>' : "";
   if(t === "dt") c = '<div class="inl"><input type="datetime-local" id="'+id+'" min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+esc(v)+'">'+agora+'</div>';
   else if(t === "hm") c = '<div class="inl"><input type="time" id="'+id+'" value="'+esc(v)+'">'+agora+'</div>';
+  else if(t === "cabs" || t === "rebs"){
+    var ehC = t === "cabs";
+    c = '<div class="cp" data-cp="'+t+'" data-cpk="'+k+'"><input type="hidden" id="'+id+'" value="'+esc(v)+'"><div class="cp-chips" aria-live="polite"></div>' +
+        '<div class="inl"><input class="cp-in"'+(ehC ? ' inputmode="numeric" maxlength="12" placeholder="Nº do cabeço (pode digitar vários: 47 50 53)"' : ' list="dl_reb_nomes" maxlength="40" placeholder="Nome do rebocador. Ex.: RB TUPI"')+' autocomplete="off"><button type="button" class="agora cp-add">Adicionar</button></div>' +
+        '<div class="cp-sug"></div>' + (ehC ? "" : '<span class="cbk"><input type="checkbox" class="cp-sem"> <em>Sem rebocadores (manobra feita sem rebocador)</em></span>') + '</div>';
+  }
   else if(t === "ta") c = '<textarea id="'+id+'" rows="3">'+esc(v)+'</textarea>';
   else if(t === "bordo"){
     var ob = [["", "—"], ["Boreste", "Boreste (lado direito)"], ["Bombordo", "Bombordo (lado esquerdo)"]];
@@ -581,7 +589,7 @@ function paneHtml(b, rec, ctx){
 function abrirForm(cfg){
   var s = cfg.s, rec = s ? s.rec : {}, atual = s ? sitKey(s) : "", destPerm = permCampos(atual, cfg.acoes[0].sit);
   if(!destPerm){ toast("Você não é responsável por esta etapa.", true); return; }
-  var ctx = {id:s ? s.id : "", avanco:!!cfg.avanco, ocupados:cfg.acoes[0].sit === "atracados"};
+  var ctx = {id:s ? s.id : "", avanco:!!cfg.avanco, herda:!!cfg.herda, ocupados:cfg.acoes[0].sit === "atracados"};
   var blocos = cfg.blocos.map(function(b){
     var ok = function(f){ return destPerm.todos || destPerm.set[f[0]]; };
     b.secs = b.secs.map(function(sc){ return {t:sc.t, man:sc.man, fe:sc.fe, opc:sc.opc, c:sc.c.filter(ok)}; }).filter(function(sc){ return sc.c.length; });
@@ -873,6 +881,7 @@ function abrirForm(cfg){
       v[c.k] = t === "dt" ? dtOut(x) : t === "num" ? x.replace(/\D/g, "") : t === "imo" ? x.replace(/\D/g, "") : t === "cbo" ? x.toUpperCase() : x;
       if(t === "cais"){ var cbx2 = F("cais_cb"), hx = F("cais_cbde"); v.contra_bordo_de = (x && cbx2 && cbx2.checked && hx) ? hx.value.trim().toUpperCase() : ""; }   /* de qual embarcação */
     });
+    ["cabecos", "d_cabecos"].forEach(function(k){ if(Object.prototype.hasOwnProperty.call(v, k)) v[k] = cpLer("cabs", v[k]).join(", "); });
     if(F("operacao")){ if(modo === "SERV") v.operacao = F("servico").value.trim().toUpperCase(); else if(lnValidas().length) delete v.operacao; else v.operacao = ""; }   /* com produtos, o servidor calcula a operação (importação, exportação ou as duas) */
     if(lnBox || (mvBox && LIN.length)) v.cargas = modo === "SERV" ? [] : lnValidas().map(lnWire);
     return v;
@@ -946,7 +955,7 @@ function abrirForm(cfg){
       if(v.cais && !ehCB(v.cais)){ var oc = ocupacao(ctx.id), ks = caisKeys(v.cais), b = ks.filter(function(k){ return oc[k]; })[0]; if(b && Object.prototype.hasOwnProperty.call(v, "chegada")) avs.push("O berço " + b + " está ocupado por " + oc[b][0] + ". Se ele já saiu, registre primeiro a desatracação dele."); }
       if(!embSimples(val("nacionalidade"), val("comprimento")) && (cfg.avanco || Object.prototype.hasOwnProperty.call(v, "hora_pratico"))){
         if(!ordemHoras([v.hora_pratico, v.inicio_manobra, v.hora_amarracao, v.termino_manobra])) avs.push("Confira os horários da manobra: estão fora de ordem ou passam de 6 horas.");
-        if(cfg.avanco){ var fm = []; if(!v.bordo) fm.push("bordo"); if(!v.hora_pratico) fm.push("hora do prático"); if(!v.hora_amarracao) fm.push("amarração"); if(fm.length) avs.push("Faltam dados da manobra: " + fm.join(", ") + ". Você pode completar depois em Editar."); }
+        if(cfg.avanco){ var fm = []; if(!v.bordo) fm.push("bordo"); if(!v.hora_pratico) fm.push("hora do prático"); if(!v.hora_amarracao) fm.push("amarração"); if(!v.cabecos) fm.push("cabeços"); if(!v.rebocadores) fm.push("rebocadores (ou marque \"Sem rebocadores\")"); if(fm.length) avs.push("Faltam dados da manobra: " + fm.join(", ") + ". Você pode completar depois em Editar."); }
       }
     }
     if(dest === "desatracados"){
@@ -958,7 +967,7 @@ function abrirForm(cfg){
       });
       if(!embSimples(val("nacionalidade"), val("comprimento")) && (cfg.avanco || Object.prototype.hasOwnProperty.call(v, "d_hora_pratico"))){
         if(!ordemHoras([v.d_hora_pratico, v.d_inicio_manobra, v.d_hora_amarracao, v.d_termino_manobra])) avs.push("Confira os horários da manobra: estão fora de ordem ou passam de 6 horas.");
-        if(cfg.avanco){ var fd = []; if(!v.d_bordo) fd.push("bordo"); if(!v.d_hora_pratico) fd.push("hora do prático"); if(!v.d_hora_amarracao) fd.push("largada do último cabo"); if(fd.length) avs.push("Faltam dados da manobra: " + fd.join(", ") + ". Você pode completar depois em Editar."); }
+        if(cfg.avanco){ var fd = []; if(!v.d_bordo) fd.push("bordo"); if(!v.d_hora_pratico) fd.push("hora do prático"); if(!v.d_hora_amarracao) fd.push("largada do último cabo"); if(!v.d_cabecos) fd.push("cabeços"); if(!v.d_rebocadores) fd.push("rebocadores (ou marque \"Sem rebocadores\")"); if(fd.length) avs.push("Faltam dados da manobra: " + fd.join(", ") + ". Você pode completar depois em Editar."); }
       }
     }
     if((lnBox || mvBox) && modo !== "SERV"){   /* toneladas movimentadas de cada produto: confere com o previsto e com o último registro */
@@ -1003,6 +1012,7 @@ function abrirForm(cfg){
   d.addEventListener("input", function(){ Array.prototype.forEach.call(d.querySelectorAll("[data-go]"), function(b){ if(b.getAttribute("data-rot")){ b.textContent = b.getAttribute("data-rot"); b.removeAttribute("data-rot"); } }); });
   Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function(lb){ var k = lb.getAttribute("data-k"); var c = campos.filter(function(x){ return x.k === k; })[0]; if(!c) return; var o = c.o; var rq = lb.querySelector(".rq"); if(rq && (o.req || o.pub || o.pubc)) rq.hidden = !(o.req || cfg.acoes.some(function(a){ return a.sit === "previstos"; })); });
   if(cfg.preValidar){ var a0 = cfg.acoes.filter(function(a){ return a.sit === cfg.preValidar; })[0]; if(a0) mostrar(checar(a0, ler())); }
+  ligarChips(d, F, rec);
   contar();
   if(cfg.aposAbrir) cfg.aposAbrir(d, F);
   var primeiroCampo = d.querySelector(".tp:not([hidden]) input:not([type=hidden]):not([hidden]),.tp:not([hidden]) select"); if(primeiroCampo && !cfg.preValidar && window.matchMedia("(min-width:701px)").matches) primeiroCampo.focus();
@@ -1066,6 +1076,95 @@ function blocoFaltantes(s, dest){
   var c = ks.map(defCampo).filter(Boolean);
   return c.length ? {id:"faltantes", t:"Dados da embarcação", secs:[{t:"Complete para continuar", c:c}]} : null;
 }
+/* ---- Campos de lista: cabeços (números fixos do cais, vários) e rebocadores (embarcações, vários, ou nenhum) ---- */
+function cpLer(tipo, str){
+  str = String(str == null ? "" : str);
+  if(tipo === "cabs"){
+    var seen = {}, out = [];
+    (str.match(/\d+/g) || []).forEach(function(x){ var n = parseInt(x, 10); if(n >= 1 && n <= 999 && !seen[n]){ seen[n] = 1; out.push(String(n)); } });
+    return out.sort(function(a, b){ return a - b; });
+  }
+  if(/^SEM REBOCADOR/i.test(str.trim())) return [];
+  var o = [], vis = {};
+  str.split(/\s*[,;\/]\s*/).forEach(function(x){ x = x.trim().toUpperCase(); if(x && !vis[x]){ vis[x] = 1; o.push(x); } });
+  return o;
+}
+function cpMaisUsados(tipo, bercoKeys){   /* do histórico: rebocadores mais usados; cabeços já usados neste berço */
+  var cont = {};
+  todosRegistros().forEach(function(r){
+    if(tipo === "cabs"){
+      var ks = caisKeys(r.cais || "");
+      if(!bercoKeys.length || !ks.some(function(k){ return bercoKeys.indexOf(k) >= 0; })) return;
+      cpLer("cabs", (r.cabecos || "") + " " + (r.d_cabecos || "")).forEach(function(n){ cont[n] = (cont[n] || 0) + 1; });
+    } else {
+      cpLer("rebs", r.rebocadores).concat(cpLer("rebs", r.d_rebocadores)).forEach(function(n){ cont[n] = (cont[n] || 0) + 1; });
+    }
+  });
+  return Object.keys(cont).sort(function(a, b){ return tipo === "cabs" ? a - b : (cont[b] - cont[a] || a.localeCompare(b, "pt-BR")); }).map(function(n){ return [n, cont[n]]; });
+}
+function ligarChips(d, F, rec){
+  var caixas = d.querySelectorAll(".cp");
+  if(!caixas.length) return;
+  if(!d.querySelector("#dl_reb_nomes")){ var dl = document.createElement("datalist"); dl.id = "dl_reb_nomes"; d.appendChild(dl); }
+  function nomesRebs(){ var dl2 = d.querySelector("#dl_reb_nomes"); if(dl2) dl2.innerHTML = cpMaisUsados("rebs", []).slice(0, 60).map(function(x){ return '<option value="' + esc(x[0]) + '">'; }).join(""); }
+  nomesRebs();
+  Array.prototype.forEach.call(caixas, function(box){
+    var tipo = box.getAttribute("data-cp"), k = box.getAttribute("data-cpk"), hid = F(k); if(!hid) return;
+    var inp = box.querySelector(".cp-in"), add = box.querySelector(".cp-add"), chips = box.querySelector(".cp-chips"), sug = box.querySelector(".cp-sug"), sem = box.querySelector(".cp-sem"), h = d.querySelector("#h_" + k);
+    var vals = cpLer(tipo, hid.value), semOn = tipo === "rebs" && /^SEM REBOCADOR/i.test(String(hid.value).trim()), nome = tipo === "cabs" ? "cabeço" : "rebocador";
+    function dica(t, ruim){ if(h){ h.textContent = t || ""; h.style.color = ruim ? "#B3261E" : ""; } }
+    function bercoAtual(){ var el = F("cais"), b = el ? el.value : (rec.cais || ""); return caisKeys(b || ""); }
+    function sugerir(){
+      if(semOn){ sug.innerHTML = ""; return; }
+      var lista = cpMaisUsados(tipo, tipo === "cabs" ? bercoAtual() : []).filter(function(x){ return vals.indexOf(x[0]) < 0; }).slice(0, tipo === "cabs" ? 16 : 8);
+      sug.innerHTML = lista.length ? '<span>' + (tipo === "cabs" ? 'Já usados neste berço:' : 'Mais usados:') + '</span>' + lista.map(function(x){ return '<button type="button" class="cp-s" data-v="' + esc(x[0]) + '">' + esc(x[0]) + '</button>'; }).join("") : "";
+    }
+    function desenhar(){
+      chips.innerHTML = semOn ? '<span class="cp-chip cp-sem-t">Sem rebocadores</span>'
+        : vals.length ? vals.map(function(x){ return '<span class="cp-chip">' + esc(x) + '<span class="cp-x" role="button" tabindex="0" data-v="' + esc(x) + '" aria-label="Remover ' + esc(x) + '">×</span></span>'; }).join("")
+        : '<span class="cp-vazio">Nenhum ' + nome + ' informado</span>';
+      if(sem) sem.checked = semOn;
+      inp.disabled = add.disabled = semOn;
+      sugerir();
+    }
+    function gravar(){ hid.value = semOn ? "SEM REBOCADORES" : vals.join(", "); desenhar(); hid.dispatchEvent(new Event("input", {bubbles:true})); }
+    function incluir(txt){
+      txt = String(txt == null ? "" : txt).trim(); if(!txt) return;
+      if(tipo === "cabs"){
+        if(/[^\d\s,;]/.test(txt)){ dica("Cabeço é só número. Digite, por exemplo: 47", true); return; }
+        var fora = (txt.match(/\d+/g) || []).filter(function(x){ var n = parseInt(x, 10); return n < 1 || n > 999; });
+        if(fora.length){ dica("Número de cabeço inválido: " + fora.join(", ") + ".", true); return; }
+        cpLer("cabs", txt).forEach(function(n){ if(vals.indexOf(n) < 0) vals.push(n); });
+        vals.sort(function(a, b){ return a - b; });
+      } else {
+        cpLer("rebs", txt).forEach(function(n){ if(vals.indexOf(n) < 0) vals.push(n); });
+      }
+      inp.value = ""; dica(""); gravar();
+    }
+    add.onclick = function(){ incluir(inp.value); inp.focus(); };
+    inp.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); incluir(inp.value); return; }
+      if(tipo === "cabs" && e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !/[\d\s,;]/.test(e.key)){ e.preventDefault(); dica("Cabeço é só número.", true); }   /* letras nem aparecem */
+    });
+    if(tipo === "cabs") inp.addEventListener("input", function(){   /* colar texto: tira o que não for número */
+      var lim = inp.value.replace(/[^\d\s,;]/g, "");
+      if(lim !== inp.value){ inp.value = lim; dica("Cabeço é só número.", true); }
+    });
+    inp.addEventListener("blur", function(){ if(inp.value.trim()) incluir(inp.value); });
+    if(tipo === "rebs") inp.addEventListener("change", function(){ if(inp.value.trim()) incluir(inp.value); });   /* escolher um nome da lista já adiciona */
+    function tirar(el){ var x = el.getAttribute("data-v"); vals = vals.filter(function(y){ return y !== x; }); gravar(); }
+    box.addEventListener("click", function(e){
+      var rm = e.target.closest(".cp-x"); if(rm){ tirar(rm); return; }
+      var sb = e.target.closest(".cp-s"); if(sb){ var v = sb.getAttribute("data-v"); if(vals.indexOf(v) < 0) vals.push(v); if(tipo === "cabs") vals.sort(function(a, b){ return a - b; }); gravar(); }
+    });
+    box.addEventListener("keydown", function(e){ var rm = e.target.closest && e.target.closest(".cp-x"); if(rm && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); tirar(rm); } });
+    if(sem) sem.addEventListener("change", function(){ semOn = sem.checked; if(semOn){ vals = []; inp.value = ""; dica(""); } gravar(); });
+    var cais = F("cais"); if(cais && tipo === "cabs") cais.addEventListener("change", sugerir);
+    desenhar();
+    if(tipo === "cabs" && /[^\d\s,;]/.test(String(hid.value))) dica("Este registro tinha texto no campo. Mantive só os números; confira os cabeços.", true);
+  });
+}
+
 /* ---- Vínculo com a ficha de manobra: a ficha é o resultado do que foi lançado aqui ---- */
 function fichaAposSalvar(id, sit, tipo, n){   /* espera a lista atualizada (a leitura pode estar em andamento) e imprime */
   n = n || 0;
@@ -1080,6 +1179,7 @@ function fichaVinculo(d, F, s, tipo){
   var box = document.createElement("div"); box.className = "fch-prev";
   box.innerHTML = '<div class="fch-prev-h"><b>Prévia na ficha de ' + (des ? "desatracação" : "atracação") + '</b><span>atualiza enquanto você preenche</span></div><div class="fch-prev-c"></div><div class="fch-prev-f" aria-live="polite"></div>';
   card.parentNode.insertBefore(box, card.nextSibling);
+  if(des) D_HERDA.forEach(function(k){ var h = d.querySelector("#h_" + k), orig = rec[k.replace(/^d_/, "")]; if(h && !String(rec[k] || "").trim() && orig) h.textContent = "Copiado da atracação. Altere se for diferente na saída."; });
   function val(k){ var el = F(k), lb = el && el.closest("label"); if(el && !(lb && lb.hidden)) return String(el.value || "").trim(); return rec[k] == null ? "" : String(rec[k]).trim(); }
   var itens = [
     ["Embarcação", function(){ return val("navio"); }], ["Comprimento", function(){ return val("comprimento"); }],
@@ -1110,7 +1210,7 @@ function avancar(s, tipo){
   else if(tipo === "desatracar"){
     cfg.titulo = "Registrar desatracação"; cfg.para = "desatracados"; var b = bloco("desatracacao", "desatracados");
     if(ehServico(s.rec.operacao)) b.secs[0].c = b.secs[0].c.filter(function(f){ return f[0] !== "ton_movimentada"; });
-    cfg.blocos = [b]; cfg.acoes = [{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"desatracados", toast:"Desatracação registrada. Abrindo a ficha para imprimir.", ficha:"desatracacao"}]; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "desatracacao"); };
+    cfg.blocos = [b]; cfg.acoes = [{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}, {rot:"Registrar e imprimir ficha", sit:"desatracados", toast:"Desatracação registrada. Abrindo a ficha para imprimir.", ficha:"desatracacao"}]; cfg.herda = true; cfg.aposAbrir = function(d, F){ fichaVinculo(d, F, s, "desatracacao"); };
   }
   else if(tipo === "operacao"){
     cfg.titulo = "Atualizar operação"; cfg.para = "atracados"; cfg.avanco = false; var b2 = bloco("operacao", "atracados");
