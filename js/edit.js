@@ -249,6 +249,7 @@ function refreshApi(){
   var ler = EDIT.on ? post({acao:"lista", dias:CONFIG.diasDesatracados || 7}).catch(function(e){ if(!EDIT.on) return lerPublico(); throw e; }) : lerPublico();
   return ler.then(function(j){
     AVISO = j.aviso || ""; RESP = j.responsavel && j.responsavel.nome ? j.responsavel : null;
+    if(typeof linksAplicar === "function") linksAplicar(j.links);   /* atalhos do rodapé (Acesso rápido) */
     var by = {rascunhos:[], previstos:[], fundeados:[], atracados:[], desatracados:[]}, lim = Date.now() - (CONFIG.diasDesatracados || 7) * 864e5;
     (j.navios || []).forEach(function(r){
       var sit = SITS.filter(function(x){ return x[1] === r.situacao; })[0]; if(!sit) return;
@@ -317,6 +318,7 @@ function setMode(){
   E("who").textContent = EDIT.on ? EDIT.nome + (EDIT.cargo ? " · " + EDIT.cargo : "") + " — " + (et || "sem etapa") : "";
   E("btn-new").hidden = !opcoesNovo().length; E("btn-aviso").hidden = !podeAviso(); E("btn-usu").hidden = !(EDIT.on && EDIT.admin);
   if(!verRascunhos() && state.tab === "rascunhos") state.tab = TELA_INICIAL;
+  if(typeof linksModo === "function") linksModo();   /* só o administrador vê os botões de editar atalhos */
   renderAll();
 }
 function entrou(j){
