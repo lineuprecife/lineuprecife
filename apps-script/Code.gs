@@ -12,7 +12,7 @@
    Instalação: veja o passo a passo enviado junto (Extensões > Apps Script > colar este arquivo).
    ===================================================================== */
 
-var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG';
+var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS';
 var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
@@ -322,7 +322,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios};
+  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_()};
 }
 /* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
 function responsavel_(ult) {
@@ -612,6 +612,52 @@ function salvarAviso_(u, b) {
   } finally { lock.releaseLock(); }
   return {ok: true};
 }
+/* ---------- Acesso rápido (atalhos do rodapé) ----------
+   Ficam na aba LINKS (criada na primeira vez que o administrador salva): Nome | Descrição | Endereço | Etiqueta | Ícone.
+   A ordem das linhas é a ordem na página. Aba vazia ou inexistente = a página usa os atalhos que já vêm no index.html.
+   Tudo é conferido de novo na leitura, porque a aba também pode ser editada à mão: só endereço http(s) e ícone da pasta assets/links. */
+function linkOk_(l) {
+  var url = String(l.url || '').trim(), ic = String(l.icone || '').trim(), nome = txt_(l.nome, 60);
+  if (!nome || !/^https?:\/\/[^\s<>"']+$/i.test(url) || url.length > 500) return null;
+  if (ic && !/^assets\/links\/[a-z0-9_-]+\.(png|svg|webp|jpg)$/i.test(ic)) ic = '';
+  return {nome: nome, desc: txt_(l.desc, 140), url: url, etiqueta: txt_(l.etiqueta, 40), icone: ic};
+}
+function linksLer_() {
+  try {
+    var s = ss_().getSheetByName(ABA_LINKS); if (!s || s.getLastRow() < 2) return [];
+    var out = [];
+    s.getRange(2, 1, s.getLastRow() - 1, 5).getValues().forEach(function (r) {
+      var l = linkOk_({nome: r[0], desc: r[1], url: r[2], etiqueta: r[3], icone: r[4]}); if (l) out.push(l);
+    });
+    return out;
+  } catch (x) { return []; }
+}
+function salvarLinks_(u, b) {
+  if (!u.admin) throw erro('Só o administrador pode alterar o Acesso rápido.');
+  var ss = ss_(), s = ss.getSheetByName(ABA_LINKS), lista = [];
+  if (!b.restaurar) {
+    var arr = b.links; if (!Array.isArray(arr) || !arr.length) throw erro('Mantenha pelo menos um atalho (ou use Restaurar padrão).');
+    if (arr.length > 30) throw erro('No máximo 30 atalhos.');
+    arr.forEach(function (x, i) {
+      var l = linkOk_(x || {});
+      if (!l) throw erro('Atalho ' + (i + 1) + ': escreva o nome e um endereço que comece com http:// ou https://.');
+      lista.push(l);
+    });
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (!s) { s = ss.insertSheet(ABA_LINKS); s.appendRow(['Nome', 'Descrição', 'Endereço', 'Etiqueta', 'Ícone']); s.setFrozenRows(1); s.setColumnWidth(3, 360); }
+    if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 5).clearContent();
+    if (lista.length) {
+      var rg = s.getRange(2, 1, lista.length, 5);
+      rg.setNumberFormat('@');   /* tudo como texto: nada que comece com = vira fórmula */
+      rg.setValues(lista.map(function (l) { return [l.nome, l.desc, l.url, l.etiqueta, l.icone]; }));
+    }
+    cacheLimpa_();
+    log_(u, b.restaurar ? 'restaurou o Acesso rápido' : 'alterou o Acesso rápido', '', '', '', b.restaurar ? 'voltou aos atalhos padrão' : lista.length + ' atalhos: ' + lista.map(function (l) { return l.nome; }).join(' | '));
+  } finally { lock.releaseLock(); }
+  return {ok: true, links: lista};
+}
 function historico_(b) {
   var s = ss_().getSheetByName(ABA_LOG), out = []; if (!s) return {ok: true, itens: out};
   var v = s.getDataRange().getValues();
@@ -757,6 +803,7 @@ function doPost(e) {
       case 'usuario_salvar': return json(salvarUsuario_(u, b));
       case 'usuario_senha': return json(senhaUsuario_(u, b));
       case 'usuario_ativo': return json(ativoUsuario_(u, b));
+      case 'links_salvar': return json(salvarLinks_(u, b));
       case 'historico': return json(historico_(b));
       case 'sair': CacheService.getScriptCache().remove('tk:' + b.token); return json({ok: true});
     }
