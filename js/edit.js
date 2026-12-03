@@ -136,14 +136,15 @@ function proximoCbo(){
 }
 var TIPOS_EMB = ["Graneleiro", "Petroleiro / Químico", "Carga geral", "Porta-contêineres", "Passageiros / Cruzeiro", "Rebocador / Apoio", "Draga", "Pesquisa", "Militar", "Outros"];
 var FIXOS_NAVIO = [["nacionalidade","bandeira"],["imo","IMO"],["comprimento","comprimento"],["tipo_embarcacao","tipo de embarcação"],["dwt","DWT"],["gt","GT"],["calado","calado"],["agencia","agência"],["operador","operador"]];
-function achaNavio(nome, imo){   /* o que o banco já sabe dessa embarcação: escala mais recente + dados fixos que faltem nela, completados com escalas anteriores */
+function achaNavio(nome, imo, base){   /* o que o banco já sabe dessa embarcação: escala mais recente (ou a escala "base", se pedida) + dados fixos que faltem nela, completados com escalas anteriores */
   var n = normH(nome), hits = [];
   todosRegistros().forEach(function(r){ if((n && normH(r.navio) === n) || (imo && String(r.imo||"") === imo)) hits.push(r); });
   if(!hits.length) return null;
   function t(r){ var d = parseDate(r.saida || r.chegada); return d ? +d : 0; }
   hits.sort(function(a, b){ return t(b) - t(a); });
-  var out = {}, topo = hits[0]; Object.keys(topo).forEach(function(k){ out[k] = topo[k]; });
-  hits.slice(1).forEach(function(r){
+  var topo = hits[0]; if(base && base.id){ var bb = hits.filter(function(r){ return r.id === base.id; })[0]; if(bb) topo = bb; }
+  var out = {}; Object.keys(topo).forEach(function(k){ out[k] = topo[k]; });
+  hits.filter(function(r){ return r !== topo; }).forEach(function(r){
     if(topo.imo && r.imo && String(topo.imo) !== String(r.imo)) return;   /* IMO diferente: é outra embarcação com o mesmo nome */
     FIXOS_NAVIO.forEach(function(f){ var k = f[0]; if((out[k] === "" || out[k] == null) && r[k] !== "" && r[k] != null) out[k] = r[k]; });
   });
@@ -219,7 +220,7 @@ function carregarSug(){
   pintarSug(montarSug(todosRegistros()));          /* já mostra o que a página tem na tela */
   if(SUG_CACHE) return;
   post({acao:"lista", dias:3650}).then(function(j){     /* depois completa com o banco inteiro, inclusive o histórico antigo */
-    SUG_CACHE = j.navios || []; pintarSug(montarSug(SUG_CACHE)); if(CONHECER_AGORA){ try{ CONHECER_AGORA(); }catch(e){} }
+    SUG_CACHE = j.navios || []; pintarSug(montarSug(SUG_CACHE)); if(CONHECER_AGORA){ try{ CONHECER_AGORA(); }catch(e){} } if(NOVO_DL){ try{ NOVO_DL(); }catch(e){} }
     setTimeout(function(){ SUG_CACHE = null; }, 120000);
   }, function(){});
 }
@@ -279,6 +280,7 @@ var BICO_ATRACADO = bico('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1
 var BICO_OPER = bico('<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.6l1.7-2.1"/><path d="M20 20v-4.5h-4.5"/>');
 var BICO_SAIDA = bico('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M16.6 13.4h5M19.2 10.8l2.6 2.6-2.6 2.6"/>');   /* o mesmo da aba Desatracados */
 var BICO_LIXO = bico('<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/><path d="M10 11v5.5M14 11v5.5"/>');
+var BICO_COPIA = bico('<rect x="9.2" y="9.2" width="11.2" height="11.2" rx="2.3"/><path d="M5.6 14.8H5.2A1.7 1.7 0 0 1 3.5 13.1V5.2A1.7 1.7 0 0 1 5.2 3.5h7.9a1.7 1.7 0 0 1 1.7 1.7v.4"/>');   /* duplicar: copiar dados para uma nova escala */
 function botoes(s){
   var k = sitKey(s), h = "";
   function b(act, rot, cls){ return '<button class="btn'+(cls ? " "+cls : "")+'" type="button" data-act="'+act+'" data-id="'+esc(s.id)+'">'+rot+'</button>'; }
@@ -290,6 +292,7 @@ function botoes(s){
   if(k === "fundeados" && mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "pri");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri"); }
   if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação");
+  if(k === "desatracados" && opcoesNovo().length) h += bi("duplicar", BICO_COPIA, "Nova escala desta embarcação (copiar os dados)");
   if(k !== "rascunhos" && podeEditar(s)) h += bi("editar", BICO_EDIT, "Editar");
   if(podeExcluir(s)) h += bi("excluir", BICO_LIXO, k === "rascunhos" ? "Descartar" : "Excluir", "dng");
   return h;
@@ -315,6 +318,8 @@ function row(s, lista){
 }
 function setMode(){
   E("editbar").hidden = !EDIT.on; E("btn-login").hidden = EDIT.on;
+  if(E("modo-ed")) E("modo-ed").hidden = !EDIT.on;   /* faixa "MODO EDIÇÃO" no cabeçalho */
+  document.body.classList.toggle("modo-edicao", !!EDIT.on);
   var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
   E("who").textContent = EDIT.on ? EDIT.nome + (EDIT.cargo ? " · " + EDIT.cargo : "") + " — " + (et || "sem etapa") : "";
   E("btn-new").hidden = !opcoesNovo().length; E("btn-aviso").hidden = !podeAviso(); E("btn-usu").hidden = !(EDIT.on && EDIT.admin);
@@ -823,14 +828,14 @@ function abrirForm(cfg){
       return;
     }
     if(s) return;   /* só preenche automaticamente em cadastro novo */
-    var r = achaNavio(nm, im); if(!r) return;
+    var r = achaNavio(nm, im, cfg.dup && cfg.dup.rec); if(!r) return;
     var cp = {nacionalidade:r.nacionalidade, imo:r.imo, comprimento:r.comprimento, tipo_embarcacao:r.tipo_embarcacao, dwt:r.dwt, gt:r.gt, calado:r.calado, agencia:r.agencia, operador:r.operador}, pre = [], nomes = {};
     FIXOS_NAVIO.forEach(function(f){ nomes[f[0]] = f[1]; });
     Object.keys(cp).forEach(function(k){ var el = F(k), val = cp[k] == null ? "" : String(cp[k]); if(el && !el.value && val){ el.value = String(val).replace(".", ","); pre.push(nomes[k] || k); } });
     if(F("nacionalidade") && F("nacionalidade").value) F("nacionalidade").dispatchEvent(new Event("input"));
     if(!F("navio").value && r.navio) F("navio").value = r.navio;
     if(seg && !LIN.some(function(l){ return l.p.trim(); })){   /* nenhum produto digitado ainda: sugere os da última visita (sem as toneladas movimentadas) */
-      if((r.cargas || []).length){ LIN = r.cargas.map(function(l){ var x = linhaFront(l); x.id = novaLinha().id; x.m = ""; return x; }); modo = "CARGA"; aplicarOp(); lnDraw(); lnSync(); pre.push("produtos"); }
+      if((r.cargas || []).length){ LIN = r.cargas.map(function(l){ var x = linhaFront(l); x.id = novaLinha().id; x.m = ""; if(cfg.dup) x.t = ""; return x; }); modo = "CARGA"; aplicarOp(); lnDraw(); lnSync(); pre.push("produtos"); }
       else if(r.operacao && !comCarga(r.operacao)){ modo = "SERV"; F("servico").value = r.operacao; aplicarOp(); pre.push("operação"); }
     }
     var dd = parseDate(r.saida || r.chegada);
@@ -850,6 +855,7 @@ function abrirForm(cfg){
     F("nacionalidade").addEventListener("blur", function(){ fpv(true); });
   }
   CONHECER_AGORA = function(){ if(d.open) conhecer(); };
+  if(cfg.dup && F("navio")){ F("navio").value = cfg.dup.nome || ""; if(F("imo") && cfg.dup.imo) F("imo").value = String(cfg.dup.imo); conhecer(); }   /* nova escala a partir de uma embarcação que já esteve no porto */
   if(F("navio")){ F("navio").addEventListener("change", conhecer); F("navio").addEventListener("blur", conhecer); if(F("imo")) F("imo").addEventListener("change", conhecer); }
   d.addEventListener("click", function(e){
     var b = e.target.closest("[data-abrir]"); if(!b) return;
@@ -1028,7 +1034,7 @@ function abrirForm(cfg){
 
 /* ---- Os caminhos: cada um monta a janelinha da sua etapa ---- */
 function nomeNegrito(s){ return '<b>'+esc(s.navio)+'</b>'; }
-function novo(sit){
+function novo(sit, dup){
   var ids = sit === "rascunhos" ? ["dados"] : sit === "fundeados" ? ["dados","fundeio"] : sit === "atracados" ? ["dados","atracacao"] : ["dados","atracacao","desatracacao"];
   var acoes = {
     rascunhos:[{rot:"Salvar rascunho", sit:"rascunhos", toast:"Rascunho salvo."}, {rot:"Publicar no MEP", sit:"previstos", pri:1, toast:"Publicado no MEP."}],
@@ -1036,13 +1042,60 @@ function novo(sit){
     atracados:[{rot:"Registrar atracação", sit:"atracados", pri:1, toast:"Atracação registrada."}],
     desatracados:[{rot:"Registrar desatracação", sit:"desatracados", pri:1, toast:"Desatracação registrada."}]
   }[sit];
-  abrirForm({s:null, titulo:sit === "rascunhos" ? "Nova previsão" : "Nova embarcação", sub:sit === "rascunhos" ? "Preencha o que já sabe. Só o nome é obrigatório para guardar o rascunho; ele só aparece para o público depois de publicado." : "", para:sit, blocos:ids.map(function(i){ return bloco(i, sit); }), acoes:acoes, avanco:sit !== "rascunhos"});
+  var sub = sit === "rascunhos" ? "Preencha o que já sabe. Só o nome é obrigatório para guardar o rascunho; ele só aparece para o público depois de publicado." : "";
+  if(dup){ var rr = achaNavio(dup.nome, dup.imo ? String(dup.imo) : "", dup.rec), dd0 = rr ? parseDate(rr.saida || rr.chegada) : null;
+    sub = "Dados copiados" + (dd0 ? " da escala de <b>" + esc(fmt(rr.saida || rr.chegada).split(" · ")[0]) + "</b>" : "") + " de <b>" + esc(dup.nome) + "</b>. Datas, horas, manobra e toneladas ficam em branco. Confira tudo antes de salvar."; }
+  abrirForm({s:null, dup:dup || null, titulo:sit === "rascunhos" ? "Nova previsão" : "Nova embarcação", sub:sub, para:sit, blocos:ids.map(function(i){ return bloco(i, sit); }), acoes:acoes, avanco:sit !== "rascunhos"});
 }
+function duplicar(s){   /* botão da aba Desatracadas: abre uma nova escala já com os dados desta embarcação */
+  var op = opcoesNovo(); if(!op.length){ toast("Você não tem permissão para cadastrar embarcações.", true); return; }
+  var dup = emAndamento(s.navio, s.rec.imo ? String(s.rec.imo) : "", "");
+  if(dup){ toast(dup.navio + " já está em andamento (" + rotSit(sitKey(dup)) + ").", true); editar(dup); return; }
+  novo(op[0][0], {nome:s.navio, imo:s.rec.imo || "", rec:s.rec});
+}
+function embarcacoesConhecidas(){   /* uma linha por embarcação do histórico (a escala mais recente de cada uma) */
+  var m = {};
+  todosRegistros().forEach(function(r){
+    if(!r.navio) return;
+    var k = r.imo ? "i" + r.imo : "n" + normH(r.navio), t = parseDate(r.saida || r.chegada), v = t ? +t : 0;
+    if(!m[k] || v > m[k].v) m[k] = {v:v, r:r};
+  });
+  return Object.keys(m).map(function(k){ return m[k].r; }).sort(function(a, b){ return String(a.navio).localeCompare(String(b.navio), "pt-BR"); });
+}
+var NOVO_DL = null;
 function abrirNovo(){
   var op = opcoesNovo(); if(!op.length) return;
   if(op.length === 1){ novo(op[0][0]); return; }
-  var d = dlg('<h2>Nova embarcação</h2><p>Em que ponto ela está?</p><div class="escolha">'+op.map(function(x){ return '<button type="button" class="btn esc" data-novo="'+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></button>'; }).join("")+'</div><div class="btns"><button class="btn" data-x type="button">Cancelar</button></div>');
-  d.addEventListener("click", function(e){ var b = e.target.closest("[data-novo]"); if(!b) return; d.close(); novo(b.getAttribute("data-novo")); });
+  var d = dlg('<h2>Nova embarcação</h2><p>Em que ponto ela está?</p><div class="escolha">'+op.map(function(x){ return '<button type="button" class="btn esc" data-novo="'+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></button>'; }).join("")+'</div>'+
+    '<div class="nv-hist"><label><span>Já esteve no porto? Aproveite os dados (opcional)</span><input id="nv_busca" list="nv_dl" autocomplete="off" placeholder="Digite o nome ou o IMO da embarcação"></label><datalist id="nv_dl"></datalist><p class="nota" id="nv_info">Escolha a embarcação na lista e depois toque em uma das opções acima: o formulário já vem com os dados dela.</p></div>'+
+    '<div class="btns"><button class="btn" data-x type="button">Cancelar</button></div>');
+  var inp = d.querySelector("#nv_busca"), info = d.querySelector("#nv_info"), DICA = info.textContent;
+  function achar(){ var v = inp.value.trim(); if(!v) return null; var isImo = /^\d{7}$/.test(v); return achaNavio(isImo ? "" : v, isImo ? v : ""); }
+  NOVO_DL = function(){
+    d.querySelector("#nv_dl").innerHTML = embarcacoesConhecidas().map(function(r){
+      var dt = parseDate(r.saida || r.chegada);
+      return '<option value="'+esc(r.navio)+'" label="'+esc((r.imo ? "IMO " + r.imo + " · " : "") + (r.nacionalidade ? r.nacionalidade + " · " : "") + "última escala " + (dt ? fmt(r.saida || r.chegada).split(" · ")[0] : "sem data"))+'"></option>';
+    }).join("");
+  };
+  NOVO_DL(); carregarSug();   /* completa a lista com o histórico inteiro assim que ele chega */
+  d.addEventListener("close", function(){ NOVO_DL = null; });
+  inp.addEventListener("input", function(){
+    var r = achar(), dt = r ? parseDate(r.saida || r.chegada) : null;
+    info.classList.remove("err");
+    info.textContent = !inp.value.trim() ? DICA
+      : r ? r.navio + (r.nacionalidade ? " · " + r.nacionalidade : "") + (dt ? " · última escala em " + fmt(r.saida || r.chegada).split(" · ")[0] : "") + ". Agora toque em uma das opções acima."
+      : "Não achei essa embarcação no histórico. Confira o nome ou deixe em branco para cadastrar do zero.";
+  });
+  d.addEventListener("click", function(e){
+    var b = e.target.closest("[data-novo]"); if(!b) return;
+    var sit = b.getAttribute("data-novo");
+    if(inp.value.trim()){
+      var r = achar();
+      if(!r){ info.classList.add("err"); info.textContent = "Não achei essa embarcação no histórico. Confira o nome ou apague o campo para cadastrar do zero."; inp.focus(); return; }
+      d.close(); novo(sit, {nome:r.navio, imo:r.imo || "", rec:r}); return;
+    }
+    d.close(); novo(sit);
+  });
 }
 function editar(s, opts){
   opts = opts || {};
@@ -1289,6 +1342,7 @@ window.addEventListener("load", function(){
     var a = b.getAttribute("data-act");
     if(a === "editar") editar(s, {preValidar:sitKey(s) === "rascunhos" ? "previstos" : ""});
     else if(a === "excluir") askDel(s);
+    else if(a === "duplicar") duplicar(s);
     else if(a === "ficha-atracacao" || a === "ficha-desatracacao") abrirFicha(s, a === "ficha-desatracacao" ? "desatracacao" : "atracacao");
     else avancar(s, a);
   });
