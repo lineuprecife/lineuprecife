@@ -488,6 +488,9 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
   }
   var compN = toNum(f('comprimento'));
   if (mexeu('imo') && f('imo') && !/^\d{6,7}$/.test(f('imo'))) throw erro('IMO inválido: use só números (6 ou 7 dígitos).');
+  ['cabecos', 'd_cabecos'].forEach(function (k) {   /* cabeços do cais são números fixos: só números separados por vírgula */
+    if (mexeu(k) && f(k) && !/^\d{1,3}(\s*,\s*\d{1,3})*$/.test(f(k))) throw erro('Cabeços inválidos: use só números separados por vírgula (ex.: 47, 50, 53, 57).');
+  });
   if (mexeu('cbo') && f('cbo')) {
     if (!/^\d{4}\/\d{2}$/.test(f('cbo'))) throw erro('CBO inválido: use o formato 0000/26 (quatro dígitos, barra e o ano).');
     d.itens.forEach(function (x) { if ((!o || x.id !== o.id) && String(x.cbo).trim() === f('cbo')) throw erro('O CBO ' + f('cbo') + ' já está registrado para ' + String(x.navio).trim() + '.'); });
