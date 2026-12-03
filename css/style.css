@@ -683,8 +683,17 @@ img.flag{border-radius:3px;box-shadow:0 0 0 1px rgba(17,45,75,.14),0 1px 3px rgb
 .sec-t{border-left-color:var(--sun)}
 .mapa-wrap{border-radius:16px;box-shadow:var(--sh-2);border-color:#E9EEF3}
 .dot{transition:transform .2s var(--ease)}
-.dot:hover,.navmap:hover{transform:scale(1.12)}
-.navmap{transition:filter .2s}
+.dot:hover{transform:scale(1.12)}
+/* embarcação no mapa: sem movimento (o transform dela é o que a centraliza no ponto); só um realce suave de luz e sombra */
+.navmap{transition:filter .35s var(--ease)}
+.navmap .h{transition:stroke-width .35s var(--ease)}
+@media (hover:hover){
+  .navmap:hover{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 7px rgba(255,255,255,.55)) drop-shadow(0 4px 8px rgba(11,34,54,.38)) brightness(1.06) saturate(1.06);z-index:8}
+  .navmap:hover .h{stroke-width:2.1}
+}
+.navmap:focus-visible,.navmap.on{outline:0;filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 7px rgba(255,255,255,.55)) drop-shadow(0 4px 8px rgba(11,34,54,.38)) brightness(1.06) saturate(1.06);z-index:8}
+.navmap:focus-visible .h,.navmap.on .h{stroke-width:2.1}
+@media (prefers-reduced-motion:reduce){.navmap,.navmap .h{transition:none}}
 
 /* rodapé: azul-marinho profundo, sem faixa vibrante */
 footer{background:linear-gradient(180deg,#14456F 0,#0E3254 100%);box-shadow:0 -1px 0 rgba(255,255,255,.06) inset}
