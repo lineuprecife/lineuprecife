@@ -120,11 +120,6 @@ function faltaPublicar(r){
   }
   return f;
 }
-function faltaManobra(r, p){
-  var f = [];
-  if(!r[p+"bordo"]) f.push("bordo"); if(!r[p+"hora_pratico"]) f.push("hora do prático"); if(!r[p+"hora_amarracao"]) f.push(p ? "largada do último cabo" : "amarração");
-  return f;
-}
 function todosRegistros(){
   if(SUG_CACHE) return SUG_CACHE;
   var o = []; TABS.forEach(function(t){ listOf(t.id).forEach(function(s){ o.push(s.rec); }); }); return o;
@@ -302,11 +297,7 @@ function chipsDe(s){   /* avisos curtos para quem edita: o que ainda falta */
   if(k === "rascunhos"){
     var f = faltaPublicar(r);
     h = f.length ? '<span class="chip warn">Rascunho · falta: '+esc(f.join(", "))+'</span>' : '<span class="chip ok">Rascunho · pronto para publicar</span>';
-  } else if(k === "atracados" && permCampos(k, k)){
-    var m = embSimples(r.nacionalidade, r.comprimento) ? [] : faltaManobra(r, ""); if(m.length) h = '<span class="chip warn">Manobra de atracação incompleta: '+esc(m.join(", "))+'</span>';
-  } else if(k === "desatracados" && permCampos(k, k)){
-    var d = parseDate(r.saida); if(d && Date.now() - +d < 48 * 36e5){ var m2 = embSimples(r.nacionalidade, r.comprimento) ? [] : faltaManobra(r, "d_"); if(m2.length) h = '<span class="chip warn">Manobra de desatracação incompleta: '+esc(m2.join(", "))+'</span>'; }
-  }
+  }   /* os avisos "manobra incompleta" (atracação e desatracação) foram retirados */
   return h;
 }
 function row(s, lista){
