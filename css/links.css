@@ -4,7 +4,7 @@
    · Zona 2 (faixa mais escura, abaixo): dados do Porto do Recife (endereço, telefone, setor, e-mail) e o crédito.
    Para trocar, incluir ou remover um atalho, edite só os blocos <li><a class="lk-card"> no index.html.
    Logos: PNG branco com fundo transparente em assets/links/ (monocromáticos, no padrão do rodapé). Atalhos sem logo
-   usam um ícone de linha na mesma caixa (<span class="lk-ic"><svg>…</svg></span>); com logo, a caixa leva .lk-ic--logo.
+   (se houver) usam um ícone de linha na mesma caixa (<span class="lk-ic"><svg>…</svg></span>); com logo, a caixa leva .lk-ic--logo.
    ===================================================================================== */
 footer{padding:0;margin-top:40px;text-align:left}
 .f-zona .wrap{display:block}
@@ -53,6 +53,8 @@ footer .lk-card{text-decoration:none}
 .lk-logo{display:block;max-width:74px;max-height:36px;width:auto;height:auto;object-fit:contain;opacity:.9;transition:opacity .35s var(--ease),transform .45s var(--ease)}
 .lk-ic--logo .lk-logo[src*="capitania"]{max-height:42px}
 .lk-ic--logo .lk-logo[src*="navegaporto"]{max-width:70px}
+.lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"],.lk-ic--logo .lk-logo[src*="tabua"],.lk-ic--logo .lk-logo[src*="porto-recife"]{max-height:44px}
+.lk-ic--logo .lk-logo[src*="ogmo"]{max-width:78px}
 
 .lk-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
 .lk-tx b{font:700 14.5px/1.2 var(--f-display);color:#fff;letter-spacing:-.003em}
@@ -106,6 +108,9 @@ footer .lk-card{text-decoration:none}
   .lk-logo{max-width:62%;max-height:42px}
   .lk-ic--logo .lk-logo[src*="capitania"]{max-height:50px;max-width:40%}
   .lk-ic--logo .lk-logo[src*="navegaporto"]{max-width:56%}
+  .lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"],.lk-ic--logo .lk-logo[src*="tabua"],.lk-ic--logo .lk-logo[src*="porto-recife"]{max-height:52px;max-width:50%}
+  .lk-ic--logo .lk-logo[src*="ogmo"]{max-width:62%}
+  .lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"]{max-height:58px}
   .lk-ic svg{width:30px;height:30px}
   .lk-tx{padding:0 4px}
   .lk-go{top:20px;right:20px;margin-top:0;width:26px;height:26px}
@@ -128,6 +133,8 @@ footer .lk-card{text-decoration:none}
   .lk-ic{width:80px;height:52px;border-radius:11px}
   .lk-logo{max-width:62px;max-height:32px}
   .lk-ic--logo .lk-logo[src*="capitania"]{max-height:38px}
+  .lk-ic--logo .lk-logo[src*="anvisa"],.lk-ic--logo .lk-logo[src*="marinetraffic"],.lk-ic--logo .lk-logo[src*="tabua"],.lk-ic--logo .lk-logo[src*="porto-recife"]{max-height:38px}
+  .lk-ic--logo .lk-logo[src*="ogmo"]{max-width:66px}
   .lk-go{right:12px}
   .f-zona-porto{padding:18px 0 calc(24px + env(safe-area-inset-bottom,0px))}
   .f-pdados{gap:3px 16px;font-size:12.5px}
