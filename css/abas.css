@@ -73,6 +73,15 @@
   .folder .tab{box-shadow:inset 0 0 0 1px rgba(17,45,75,.10),0 1px 3px -1px rgba(17,45,75,.14)}
   .folder .tab:not([aria-selected="true"]):hover{box-shadow:inset 0 0 0 1px rgba(17,45,75,.16),0 2px 6px -2px rgba(17,45,75,.20)}
   .folder .tab[aria-selected="true"]{box-shadow:none}
+
+  /* Espaço entre as abas: cada aba encolhe --tab-gap/2 de cada lado, e o bloco que desliza acompanha a mesma medida (senão sairia do lugar) */
+  .folder{--tab-gap:8px}
+  .folder .tab{margin:0 calc(var(--tab-gap) / 2)}
+  .folder .tab-ind{
+    left:calc(var(--dock-pad) + var(--tab-gap) / 2);
+    width:calc((100% - var(--dock-pad) * 2) / var(--n,4) - var(--tab-gap));
+    transform:translateX(calc(var(--i,0) * (100% + var(--tab-gap))));
+  }
 }
 
 /* ---------- Corpo (neutro) e título com pontinho ---------- */
@@ -83,6 +92,16 @@
   box-shadow:0 1px 2px rgba(17,45,75,.04),0 20px 44px -26px rgba(17,45,75,.28);
 }
 .folder-body .tools{margin-top:14px}
+
+/* ---------- Mapa dos berços: título + mapa dentro de um cartão branco, com a mesma largura e o mesmo contorno do quadro das embarcações ---------- */
+.mapa-sec{
+  margin-top:14px;padding:20px 18px 18px;
+  background:linear-gradient(180deg,#FAFBFD,var(--surface) 150px);
+  border:1px solid var(--line-2);border-radius:20px;
+  box-shadow:0 1px 2px rgba(17,45,75,.04),0 20px 44px -26px rgba(17,45,75,.28);
+}
+.mapa-sec .sec-t{margin:0 0 14px}
+.mapa-sec .mapa-card{border-radius:16px;box-shadow:0 1px 2px rgba(17,45,75,.04)}
 .folder-body .tabaviso{margin-top:14px}
 
 .ftitle{display:flex;align-items:center;gap:13px;min-width:0;padding:20px 2px 0}
