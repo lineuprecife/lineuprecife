@@ -5,8 +5,8 @@ var CONFIG = {
   /* Código da planilha: o trecho entre /d/ e /edit no endereço dela. (bd_lineup_recife) */
   sheetId: "15Vhne-dxn4Pw_LuqMwNluvJAE5FuZZYYPtgZaJ7R_kI",
 
-  /* BANCO ÚNICO: uma aba só (BANCO), uma linha por navio; a coluna "Situação" (Previsto, Fundeado,
-     Atracado, Desatracado) decide em qual lista o navio aparece. Para voltar a ler 4 abas separadas,
+  /* BANCO ÚNICO: uma aba só (BANCO), uma linha por embarcação; a coluna "Situação" (Previsto, Fundeado,
+     Atracado, Desatracado) decide em qual lista a embarcação aparece. Para voltar a ler 4 abas separadas,
      apague o bloco "banco" abaixo.
      "url": opcional. Se a aba BANCO foi publicada na web em CSV, cole o link aqui (é o caminho mais
      garantido; sem ele a página lê direto da planilha compartilhada). */
@@ -49,10 +49,10 @@ var LAYOUTS = {
 /* ===== LEITURA DA PLANILHA ===== */
 var TABS = [
   {id:"rascunhos",label:"Rascunhos"},   /* só aparece para quem é da previsão (acostagem) e entrou com login */
-  {id:"previstos",label:"Previstos"},
-  {id:"fundeados",label:"Fundeados"},
-  {id:"atracados",label:"Atracados"},
-  {id:"desatracados",label:"Desatracados"}
+  {id:"previstos",label:"Previstas"},
+  {id:"fundeados",label:"Fundeadas"},
+  {id:"atracados",label:"Atracadas"},
+  {id:"desatracados",label:"Desatracadas"}
 ];
 var TELA_INICIAL = "atracados";   /* aba que abre por padrão, independente da ordem dos botões */
 
@@ -141,8 +141,8 @@ function cargaAbrev(txt){   /* texto simples (tabela, impressão, busca): BARRIL
 function cargaHtml(txt){   /* cartão: um produto por linha; passar o mouse na sigla mostra o nome da embalagem */
   return cargaParse(txt).map(function(r){ var q = cargaQtd(r), P = String(r.p).trim().toUpperCase(), rot = r.e.length ? r.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P); return '<div class="cargo-l">' + rot + (q ? ' <span class="meta">(' + esc(q) + ')</span>' : '') + '</div>'; }).join("");
 }
-/* ---- Produtos do navio (linhas): cada produto tem sentido (descarga/embarque), característica, toneladas, operador, origem/destino e,
-   só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; o navio só passa a ter "linhas" depois do toItem (edit.js). */
+/* ---- Produtos da embarcação (linhas): cada produto tem sentido (descarga/embarque), característica, toneladas, operador, origem/destino e,
+   só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; a embarcação só passa a ter "linhas" depois do toItem (edit.js). */
 function numStr(x){ return (x === "" || x == null) ? "" : qtdFmt(String(x).replace(".", ",")); }
 function linhaFront(l){   /* formato da API (embalagens em siglas, números) -> formato da tela (índices, textos formatados) */
   return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || ""};
@@ -153,7 +153,7 @@ function linhasDe(s){   /* sem lista vinda da API (leitura direta da planilha), 
 }
 function opsDe(s){ var o = [], k = {}; linhasDe(s).forEach(function(l){ var v = String(l.op || "").trim(), c = v.toUpperCase(); if(v && !k[c]){ k[c] = 1; o.push(v); } }); return o; }
 function somaSent(s, sent, campo){ var t = 0; linhasDe(s).forEach(function(l){ if(!sent || l.s === sent) t += qtdNum(l[campo || "t"]); }); return t; }
-function subtotHtml(s, campo){   /* navio que descarrega e embarca: mostra o subtotal de cada sentido sem tirar o total do navio */
+function subtotHtml(s, campo){   /* embarcação que descarrega e embarca: mostra o subtotal de cada sentido sem tirar o total da embarcação */
   var d = somaSent(s, "D", campo), e = somaSent(s, "E", campo);
   return d > 0 && e > 0 ? '<div class="meta">Descarga ' + num(d) + ' t · Embarque ' + num(e) + ' t</div>' : "";
 }
@@ -165,7 +165,7 @@ function linhaQtd(l, lista){
   return q.join(" · ");
 }
 /* ---- Natureza da carga: (Navegação: Importação de Mercosul), (exportação / longo curso), (descarga / cabotagem), (embarque / cabotagem) ----
-   Cada produto do navio tem a sua própria origem/destino, então cada um é classificado separadamente:
+   Cada produto da embarcação tem a sua própria origem/destino, então cada um é classificado separadamente:
    porto ou país do Brasil -> cabotagem (descarga/embarque) · Mercosul -> importação/exportação / mercosul · demais -> importação/exportação / longo curso. */
 function navCarga(l, s){
   var t = String((l && l.od) || "").trim() || String((s && s.origem) || "").trim();
@@ -181,7 +181,7 @@ function naturezaCarga(l, s){   /* {t:"importação / mercosul", exp:false} ou n
   var exp = sent === "E";
   return {exp:exp, ab:(nv.sigla === "CAB" ? (exp ? "EMB" : "DESC") : (exp ? "EXP" : "IMP")) + "-" + nv.sigla, t:(nv.sigla === "CAB" ? (exp ? "Embarque" : "Descarga") : (exp ? "Exportação" : "Importação")) + " de " + (nv.sigla === "CAB" ? "Cabotagem" : nv.sigla === "MS" ? "Mercosul" : "Longo Curso")};   /* ex.: Embarque de Cabotagem, Importação de Mercosul */
 }
-function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqueta do navio (empate: a do primeiro produto) */
+function naturezaDominante(s){   /* a natureza com MAIS toneladas decide a etiqueta da embarcação (empate: a do primeiro produto) */
   var ls = linhasDe(s), soma = {}, ordem = [], ref = {};
   ls.forEach(function(l){
     var n = naturezaCarga(l, s); if(!n) return;
@@ -200,7 +200,7 @@ function cargaHtmlL(s, lista){   /* cartão: um produto por linha, com ↓ desca
   return linhasDe(s).map(function(l){
     var P = String(l.p).trim().toUpperCase(), rot = l.e.length ? l.e.map(function(i){ return '<abbr title="' + esc(EMBS[i][0]) + '">' + esc(P + "-" + EMBS[i][1]) + '</abbr>'; }).join(" + ") : esc(P);
     var ic = l.s ? '<span class="sent ' + (l.s === "E" ? "e" : "d") + '" title="' + (l.s === "E" ? "Embarque (exportação)" : "Descarga (importação)") + '">' + (l.s === "E" ? "↑" : "↓") + '</span> ' : "";
-    var q = linhaQtd(l, unico ? "" : lista);   /* um produto só: o movimentado já está no total do navio, então fica só a tonelagem do produto */
+    var q = linhaQtd(l, unico ? "" : lista);   /* um produto só: o movimentado já está no total da embarcação, então fica só a tonelagem do produto */
     var sub = "";   /* abaixo do produto: "Origem: Buenos Aires (1.000 t)"; sem origem/destino cadastrado, só "(1.000 t)" */
     if(l.od) sub += (l.s === "E" ? "Destino: " : l.s ? "Origem: " : "Origem/destino: ") + esc(l.od);
     if(q) sub += (sub ? " " : "") + "(" + esc(q) + ")";
@@ -483,7 +483,7 @@ function imoLimpo(v){ return String(v == null ? "" : v).replace(/\s+/g, "").repl
 /* IMO vira link que abre o MAPA AO VIVO com a embarcação (nova guia). Só se o IMO tiver 6 ou 7 números.
    Para trocar o site do mapa, mude só IMO_MAPA_URL ({imo} é substituído pelo número). Alternativas:
      MarineTraffic (página da embarcação, posição mais recente): https://www.marinetraffic.com/en/ais/details/ships/imo:{imo}
-     VesselFinder (mapa ao vivo; navio longe da costa pode aparecer com posição de dias atrás): https://www.vesselfinder.com/?imo={imo} */
+     VesselFinder (mapa ao vivo; embarcação longe da costa pode aparecer com posição de dias atrás): https://www.vesselfinder.com/?imo={imo} */
 var IMO_MAPA_URL = "https://www.marinetraffic.com/en/ais/details/ships/imo:{imo}";
 function imoLink(imo){
   var n = imoLimpo(imo);
@@ -494,7 +494,7 @@ function dt(v){ return '<span class="dt">'+esc(fmt(v))+'</span>'; }   /* data in
 function rowBase(s,lista){
   var prevList = lista==="rascunhos" || lista==="previstos" || lista==="fundeados", special = !!s.tipo;
   var pct = s.prev>0 ? Math.min(100,Math.round((s.mov||0)/s.prev*100)) : 0;
-  var ops = opsDe(s), meta = [];   /* dados do navio, um embaixo do outro: nunca quebram no meio */
+  var ops = opsDe(s), meta = [];   /* dados da embarcação, um embaixo do outro: nunca quebram no meio */
   function sp(r, v, mono){ return '<div><span>'+r+'</span> <b'+(mono?' class="mono"':'')+'>'+esc(v)+'</b></div>'; }
   if(s.cbo) meta.push(sp('<abbr title="Carimbo: registro que a embarcação recebe no porto a cada atracação">CBO (Carimbo)</abbr>', s.cbo, 1));
   if(imoLimpo(s.imo)) meta.push('<div><span>IMO</span> <b class="mono">'+imoLink(s.imo)+'</b></div>');
@@ -598,7 +598,7 @@ function trocarAba(id){
   state._swap = setTimeout(fim, 230);
 }
 var BERCOS = ["00-TA","1","2","3","4","5","6","7","8","9"];
-function ehCB(c){ return /\/\s*CB\s*$/i.test(String(c == null ? "" : c)); }                 /* "7 / CB": a contra bordo de outro navio, no berço 7 */
+function ehCB(c){ return /\/\s*CB\s*$/i.test(String(c == null ? "" : c)); }                 /* "7 / CB": a contra bordo de outra embarcação, no berço 7 */
 function caisBase(c){ return String(c == null ? "" : c).replace(/\s*\/\s*CB\s*$/i, "").trim(); }
 function caisKeys(c){   /* "2" -> ["2"]; "0 E 1" -> ["00-TA","1"]; "7 / CB" -> ["7"]; "MARINA" -> [] */
   var out = [];
@@ -717,7 +717,7 @@ function renderHead(){
   $("live").classList.toggle("off", bad.length > 0);   /* pontinho âmbar quando a última leitura falhou */
   if(bad.length){
     w.hidden = false;
-    $("warn-t").textContent = "Não foi possível ler "+(bad.length>1?"as abas ":"a aba ")+bad.join(", ")+". Confira se a planilha está compartilhada como \"Qualquer pessoa com o link\" (leitor) e se o nome da aba está igual ao da planilha."+(lastErr==="cabecalho"?" A primeira linha da aba precisa ter as colunas Situação e Navio.":"")+(lastOk?" Os dados abaixo são da última leitura, às "+lastOk+".":"");
+    $("warn-t").textContent = "Não foi possível ler "+(bad.length>1?"as abas ":"a aba ")+bad.join(", ")+". Confira se a planilha está compartilhada como \"Qualquer pessoa com o link\" (leitor) e se o nome da aba está igual ao da planilha."+(lastErr==="cabecalho"?" A primeira linha da aba precisa ter as colunas Situação e Nome da Embarcação.":"")+(lastOk?" Os dados abaixo são da última leitura, às "+lastOk+".":"");
   } else w.hidden = true;
 }
 function renderAll(){ renderHead(); syncTop(); renderTabs(); renderBerths(); renderFilters(); renderPanel(); }

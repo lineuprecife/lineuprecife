@@ -1,4 +1,4 @@
-/* Mapa dos cais: marca cada navio atracado, encostado no cais e alinhado com ele, na posição do seu berço.
+/* Mapa dos cais: marca cada embarcação atracada, encostado no cais e alinhado com ele, na posição do seu berço.
    Carrega ANTES do app.js; renderMapa() é chamada pelo renderBerths() do app.js.
    Medidas feitas no próprio desenho (mapa-cais-desenho.png, 2057×764 px). Se trocar a imagem, refaça CAIS. */
 var MAPA = {W:1050, H:390, K:1050/2057};   /* tela do mapa (1050×390) e fator px do desenho -> tela */
@@ -27,7 +27,7 @@ function mapaFrame(p0, p1){   /* direção do cais entre dois pontos: ang = giro
   var dx = p1.x - p0.x, dy = p1.y - p0.y, n = Math.sqrt(dx*dx + dy*dy) || 1, ux = dx/n, uy = dy/n;
   return {ux:ux, uy:uy, nx:uy, ny:-ux, ang:Math.atan2(-uy, -ux)*180/Math.PI, len:n};
 }
-function cbHost(s){   /* navio a contra bordo: de qual embarcação? Usa o que foi informado; senão, o único navio encostado no cais naquele berço */
+function cbHost(s){   /* embarcação a contra bordo: de qual outra? Usa o que foi informado; senão, a única embarcação encostada no cais naquele berço */
   if(!ehCB(s.cais)) return "";
   if(s.cbDe) return s.cbDe;
   var k = caisKeys(s.cais)[0]; if(!k) return "";
@@ -41,7 +41,7 @@ function mapaBordo(s){   /* bordo de atracação: "BE" (boreste, lado direito) o
 function compM(s){ var n = parseFloat(String(s.comp||"").replace(",", ".")); return n > 0 ? n : 90; }
 function mapaTipo(m){ return m < 60 ? "boat" : m <= 150 ? "mid" : "big"; }
 var ASPECTO = {boat:0.38, mid:0.22, big:0.22};   /* altura / largura do desenho */
-function mapaItem(s, p0, p1, w, kind, faixa){   /* navio encostado no cais, girado pela direção do cais; faixa 1 = segunda fileira, mais para dentro da água */
+function mapaItem(s, p0, p1, w, kind, faixa){   /* embarcação encostada no cais, girada pela direção do cais; faixa 1 = segunda fileira, mais para dentro da água */
   var f = mapaFrame(p0, p1), h = w*ASPECTO[kind], d = h/2 + 2.5 + (faixa ? h + 3 : 0);
   return {s:s, x:(p0.x + p1.x)/2 + f.nx*d, y:(p0.y + p1.y)/2 + f.ny*d, w:w, h:h, kind:kind, rot:Math.round(f.ang*10)/10, ux:f.ux, uy:f.uy, nx:f.nx, ny:f.ny};
 }
@@ -64,7 +64,7 @@ function mapaPos(lista){
       });
     });
   });
-  multi.forEach(function(g){                                                    /* navio em dois ou mais berços: ocupa os dois */
+  multi.forEach(function(g){                                                    /* embarcação em dois ou mais berços: ocupa os dois */
     var ks = g.ks.slice().sort(function(a, b){ return GEO[a].a - GEO[b].a; }), p0 = mapaPt(ks[0], 0), p1 = mapaPt(ks[ks.length-1], 1), len = mapaFrame(p0, p1).len;
     itens.push(mapaItem(g.s, p0, p1, Math.max(30, Math.min(len, compM(g.s)*GEO[ks[0]].sc*MAPA.K)), mapaTipo(compM(g.s)), ehCB(g.s.cais) ? 1 : 0));
   });
@@ -91,7 +91,7 @@ function mapaBercos(){                                                          
   var sv = document.getElementById("bercos"); if(!sv || sv.getAttribute("data-ok")) return;
   sv.setAttribute("data-ok", "1");
   sv.innerHTML = Object.keys(GEO).map(function(k){
-    var f = mapaFrame(mapaPt(k, 0), mapaPt(k, 1)), m = mapaPt(k, 0.5), t = k.length < 2 ? "0" + k : k, w = t.length*8 + 16, cx = m.x - f.nx*15, cy = m.y - f.ny*15;   /* do lado da terra, para não ficar embaixo dos navios */
+    var f = mapaFrame(mapaPt(k, 0), mapaPt(k, 1)), m = mapaPt(k, 0.5), t = k.length < 2 ? "0" + k : k, w = t.length*8 + 16, cx = m.x - f.nx*15, cy = m.y - f.ny*15;   /* do lado da terra, para não ficar embaixo das embarcações */
     return '<g><rect x="' + (cx - w/2).toFixed(1) + '" y="' + (cy - 10).toFixed(1) + '" width="' + w + '" height="20" rx="10"/><text x="' + cx.toFixed(1) + '" y="' + (cy + 0.5).toFixed(1) + '">' + t + '</text></g>';
   }).join("");
 }
@@ -110,7 +110,7 @@ function renderMapa(){
 }
 window.addEventListener("load", function(){
   var box = document.getElementById("dots"); if(!box) return;
-  document.addEventListener("click", function(e){        /* toque no navio abre o nome; toque fora fecha */
+  document.addEventListener("click", function(e){        /* toque na embarcação abre o nome; toque fora fecha */
     var b = e.target.closest ? e.target.closest(".navmap") : null;
     Array.prototype.forEach.call(box.querySelectorAll(".navmap.on"), function(x){ if(x !== b) x.classList.remove("on"); });
     if(b) b.classList.toggle("on");

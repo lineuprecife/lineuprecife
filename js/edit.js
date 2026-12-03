@@ -1,12 +1,12 @@
 /* Modo edição do Line-up. Cada pessoa entra com o seu login e senha e só mexe nas etapas pelas quais é responsável.
-   CICLO DA EMBARCAÇÃO:  Rascunho (só a acostagem vê)  >  Previsto (publicado no MEP)  >  Fundeado  >  Atracado  >  Desatracado
+   CICLO DA EMBARCAÇÃO:  Rascunho (só a acostagem vê)  >  Prevista (publicada no MEP)  >  Fundeada  >  Atracada  >  Desatracada
    Cada etapa tem a sua janelinha, só com o que aquela etapa precisa. O botão azul do cartão é sempre "o próximo passo".
    O servidor (Apps Script) confere tudo de novo. Este arquivo carrega ANTES do app.js; tudo aqui só roda depois que a página abre. */
 var EDIT = {on:false, token:"", usuario:"", nome:"", cargo:"", etapas:[], admin:false}, AVISO = "";
-var SITS = [["rascunhos","Rascunho","Rascunho (ainda não publicado)"],["previstos","Previsto","Previsto (publicado no MEP)"],["fundeados","Fundeado","Fundeado (esperando no mar)"],["atracados","Atracado","Atracado (no berço)"],["desatracados","Desatracado","Desatracado (já saiu)"]];
+var SITS = [["rascunhos","Rascunho","Rascunho (ainda não publicado)"],["previstos","Previsto","Prevista (publicada no MEP)"],["fundeados","Fundeado","Fundeada (esperando no mar)"],["atracados","Atracado","Atracada (no berço)"],["desatracados","Desatracado","Desatracada (já saiu)"]];
 var SIT_ETAPA = {rascunhos:"previsao", previstos:"previsao", fundeados:"fundeio", atracados:"atracacao", desatracados:"desatracacao"};
 var ORDEM = {rascunhos:0, previstos:1, fundeados:2, atracados:3, desatracados:4};
-var PASSOS = [["rascunhos","Rascunho"],["previstos","Previsto"],["fundeados","Fundeado"],["atracados","Atracado"],["desatracados","Desatrac."]];
+var PASSOS = [["rascunhos","Rascunho"],["previstos","Prevista"],["fundeados","Fundeada"],["atracados","Atracada"],["desatracados","Desatrac."]];
 var ETAPA_NOME = {previsao:"Previsão", fundeio:"Ao largo", atracacao:"Atracação", movimentacao:"Movimentação", desatracacao:"Desatracação"};
 /* Quais campos cada etapa pode alterar (igual ao que o servidor aplica) */
 var G_IDENT = ["navio","nacionalidade","imo","comprimento","calado","agencia","operador","carga","operacao","origem_destino","porto_anterior","proximo_porto","ton_prevista","observacoes","cargas"];
@@ -16,7 +16,7 @@ var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manob
 var G_DMANOBRA = ["d_hora_pratico","d_hora_amarracao","d_inicio_manobra","d_termino_manobra","d_bordo","d_calado_proa","d_calado_popa","d_cabecos","d_pratico","d_rebocadores"];
 var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS), fundeio:G_IDENT.concat(G_DATAS), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes"], desatracacao:["saida","ton_movimentada","observacoes"].concat(G_DMANOBRA)};
 var OPS_SERV = ["DRAGAGEM","ABASTECIMENTO","OP. MILITAR","PESQUISA","REPARO"];
-var CONHECER_AGORA = null;   /* reexecuta a busca do navio quando o histórico completo termina de carregar */
+var CONHECER_AGORA = null;   /* reexecuta a busca da embarcação quando o histórico completo termina de carregar */
 var SUG_CAMPOS = ["navio","nacionalidade","agencia","operador","carga","origem_destino","porto_anterior","proximo_porto","pratico","rebocadores","cliente"], SUG_CACHE = null;
 
 function E(id){ return document.getElementById(id); }
@@ -55,6 +55,7 @@ function dlg(html, larga){
 
 /* ---- Quem pode o quê (a tela só espelha; quem decide é o servidor) ---- */
 function tem(e){ return EDIT.etapas.indexOf(e) >= 0; }
+function rotSit(k){ return ({rascunhos:"Rascunho", previstos:"Prevista", fundeados:"Fundeada", atracados:"Atracada", desatracados:"Desatracada"})[k] || ""; }   /* nome da etapa para mostrar; o valor gravado na planilha (Previsto, Fundeado...) não muda */
 function sitKey(s){ var x = SITS.filter(function(y){ return y[1] === s.rec.situacao; })[0]; return x ? x[0] : ""; }
 function permCampos(atual, nova){   /* null = não pode */
   if(EDIT.admin) return {todos:true};
@@ -79,7 +80,7 @@ function podeAviso(){ return EDIT.admin || tem("previsao") || tem("atracacao"); 
 function verRascunhos(){ return EDIT.on && (EDIT.admin || tem("previsao")); }
 
 /* ---- Regras de negócio usadas para ajudar e evitar erro ---- */
-function comCarga(op){ return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(normH(op)); }   /* "importação + exportação": o mesmo navio descarrega e embarca */
+function comCarga(op){ return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(normH(op)); }   /* "importação + exportação": a mesma embarcação descarrega e embarca */
 function ehServico(op){ return !!String(op||"").trim() && !comCarga(op); }
 
 /* ---- Regras por porte da embarcação ----
@@ -134,7 +135,7 @@ function proximoCbo(){
   return ("000" + (max + 1)).slice(-4) + "/" + p2(yy);
 }
 var FIXOS_NAVIO = [["nacionalidade","bandeira"],["imo","IMO"],["comprimento","comprimento"],["calado","calado"],["agencia","agência"],["operador","operador"]];
-function achaNavio(nome, imo){   /* o que o banco já sabe desse navio: escala mais recente + dados fixos que faltem nela, completados com escalas anteriores */
+function achaNavio(nome, imo){   /* o que o banco já sabe dessa embarcação: escala mais recente + dados fixos que faltem nela, completados com escalas anteriores */
   var n = normH(nome), hits = [];
   todosRegistros().forEach(function(r){ if((n && normH(r.navio) === n) || (imo && String(r.imo||"") === imo)) hits.push(r); });
   if(!hits.length) return null;
@@ -222,7 +223,7 @@ function carregarSug(){
   }, function(){});
 }
 
-/* ---- Leitura: uma requisição traz todos os navios; a situação decide em qual lista cada um aparece ---- */
+/* ---- Leitura: uma requisição traz todas as embarcações; a situação decide em qual lista cada um aparece ---- */
 function toItem(r){
   var n = function(x){ return x === "" || x == null ? 0 : Number(x) || 0; };
   var m = function(x){ return x === "" || x == null ? "" : Number(x).toFixed(2).replace(".", ",") + " m"; };
@@ -357,7 +358,7 @@ function openSenha(){
    USUÁRIOS (só o administrador): cadastrar, editar, trocar a senha e ativar/desativar, direto no site.
    O servidor (Apps Script) confere de novo: quem não é administrador não consegue nem listar.
    ===================================================================================== */
-var ETAPAS_USU = [["previsao","Previsão","cria e publica as previsões de chegada"],["fundeio","Ao largo","registra navios fundeados"],["atracacao","Atracação","registra a atracação e a manobra"],["movimentacao","Movimentação","atualiza as toneladas movimentadas"],["desatracacao","Desatracação","registra a saída do navio"]];
+var ETAPAS_USU = [["previsao","Previsão","cria e publica as previsões de chegada"],["fundeio","Ao largo","registra embarcações fundeadas"],["atracacao","Atracação","registra a atracação e a manobra"],["movimentacao","Movimentação","atualiza as toneladas movimentadas"],["desatracacao","Desatracação","registra a saída da embarcação"]];
 function senhaAleatoria(){
   var al = "abcdefghjkmnpqrstuvwxyz23456789", out = "", a = new Uint32Array(8);
   (window.crypto || window.msCrypto).getRandomValues(a);
@@ -484,7 +485,7 @@ function bloco(id, sit, opt){
     return {id:"atracacao", t:"Atracação", secs:[
       {t:"Atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]]},
       {t:"Manobra de atracação", c:m, man:1, fe:1}].concat(opt && opt.ficha ? [
-        {t:"Dados do navio (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
+        {t:"Dados da embarcação (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
         {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
   if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
@@ -497,7 +498,7 @@ function todosCampos(b){ var o = []; b.secs.forEach(function(s){ s.c.forEach(fun
 
 function opcoesNovo(){
   var o = [
-    ["rascunhos", "Nova previsão", "O agente de navegação informou o navio. Fica em rascunho, só aqui dentro, até você publicar no MEP."],
+    ["rascunhos", "Nova previsão", "O agente de navegação informou a embarcação. Fica em rascunho, só aqui dentro, até você publicar no MEP."],
     ["fundeados", "Embarcação que já chegou", "Já está fundeada, esperando para atracar."],
     ["atracados", "Embarcação que já atracou", "Registre a atracação e a manobra."],
     ["desatracados", "Embarcação que já saiu", "Para completar o histórico."]
@@ -544,8 +545,8 @@ function campoHtml(f, rec, ctx){
     c = '<select id="'+id+'">'+op.map(function(x){
       var nome = x ? ((isNaN(x) && x !== "00-TA") ? x : "Berço " + x) : "Sem berço", kk = caisKeys(x)[0], oc2 = (ctx.ocupados && kk && oc[kk]) ? " · ocupado: " + oc[kk][0] : "";
       return '<option value="'+esc(x)+'"'+(x === vb ? " selected" : "")+'>'+esc(nome + oc2)+'</option>'; }).join("")+'</select>' +
-      '<span class="cbk"><input type="checkbox" id="'+id+'_cb"'+(cbOn ? " checked" : "")+'> <em>A contra bordo de outro navio (/CB)</em></span>' +
-      '<span class="cbde" id="'+id+'_cbde_w"'+(cbOn ? "" : " hidden")+'><input id="'+id+'_cbde" list="dl_cbde" autocomplete="off" maxlength="60" placeholder="De qual embarcação? (nome do navio)" value="'+esc(cbv)+'"><small id="'+id+'_cbde_h"></small></span><datalist id="dl_cbde">'+mesmo.map(function(x){ return '<option value="'+esc(x.navio)+'">'; }).join("")+'</datalist>';
+      '<span class="cbk"><input type="checkbox" id="'+id+'_cb"'+(cbOn ? " checked" : "")+'> <em>A contra bordo de outra embarcação (/CB)</em></span>' +
+      '<span class="cbde" id="'+id+'_cbde_w"'+(cbOn ? "" : " hidden")+'><input id="'+id+'_cbde" list="dl_cbde" autocomplete="off" maxlength="60" placeholder="De qual embarcação? (nome da embarcação)" value="'+esc(cbv)+'"><small id="'+id+'_cbde_h"></small></span><datalist id="dl_cbde">'+mesmo.map(function(x){ return '<option value="'+esc(x.navio)+'">'; }).join("")+'</datalist>';
   } else if(t === "linhas"){
     c = '<div class="ln" id="ln"></div><button type="button" class="cg-add" id="ln_add">+ Adicionar produto</button><div class="ln-tot" id="ln_tot" aria-live="polite"></div>';
   } else if(t === "mov"){
@@ -739,7 +740,7 @@ function abrirForm(cfg){
   }
   function mvSync(){ if(!mvTot) return; var m = somaL("", "m"), t = somaL(); mvTot.innerHTML = 'Total movimentado: <b>'+esc(num(m))+' t</b>'+(t > 0 ? ' de '+esc(num(t))+' t previstas · saldo '+esc(num(t - m))+' t' : ""); }
   function lnSync(){
-    if(lnTot){ var tt = somaL(), dd = somaL("D"), ee = somaL("E"); lnTot.innerHTML = tt > 0 ? 'Total do navio: <b>'+esc(num(tt))+' t</b>'+(dd > 0 && ee > 0 ? ' · descarga '+esc(num(dd))+' t · embarque '+esc(num(ee))+' t' : "") : ""; }
+    if(lnTot){ var tt = somaL(), dd = somaL("D"), ee = somaL("E"); lnTot.innerHTML = tt > 0 ? 'Total da embarcação: <b>'+esc(num(tt))+' t</b>'+(dd > 0 && ee > 0 ? ' · descarga '+esc(num(dd))+' t · embarque '+esc(num(ee))+' t' : "") : ""; }
     if(mvBox) mvDraw();
   }
   if(lnBox){
@@ -803,7 +804,7 @@ function abrirForm(cfg){
     pintarCbo(); setTimeout(pintarCbo, 1500); cb.addEventListener("input", function(){ if(cb.value) sg.innerHTML = ""; });
   }
 
-  /* --- nome conhecido: preenche os dados fixos do navio e avisa se já está em andamento --- */
+  /* --- nome conhecido: preenche os dados fixos da embarcação e avisa se já está em andamento --- */
   function conhecer(){
     var nm = F("navio") ? F("navio").value.trim() : "", im = F("imo") ? F("imo").value.trim() : "";
     var hn = q("#h_navio"), en = q("#e_navio"); if(!hn) return;
@@ -812,7 +813,7 @@ function abrirForm(cfg){
     var dup = (cfg.acoes[0].sit !== "desatracados") ? emAndamento(nm, im, ctx.id) : null;
     if(dup){
       F("navio").closest("label").classList.add("err");
-      en.innerHTML = esc(dup.navio)+' já está em andamento ('+esc(dup.rec.situacao)+'). <button type="button" class="lk" data-abrir="'+esc(dup.id)+'">Abrir esse registro</button>';
+      en.innerHTML = esc(dup.navio)+' já está em andamento ('+esc(rotSit(sitKey(dup)))+'). <button type="button" class="lk" data-abrir="'+esc(dup.id)+'">Abrir esse registro</button>';
       return;
     }
     if(s) return;   /* só preenche automaticamente em cadastro novo */
@@ -938,7 +939,7 @@ function abrirForm(cfg){
     });
     /* duplicidade */
     if(dest !== "desatracados" && v.navio !== undefined){
-      var dup = emAndamento(v.navio, v.imo || "", ctx.id); if(dup) marcar("navio", dup.navio + " já está em andamento (" + dup.rec.situacao + ").", erros);
+      var dup = emAndamento(v.navio, v.imo || "", ctx.id); if(dup) marcar("navio", dup.navio + " já está em andamento (" + rotSit(sitKey(dup)) + ").", erros);
     }
     /* datas */
     var t = function(k){ var x = parseDate(val(k)); return x ? +x : null; }, agora = Date.now();
@@ -946,7 +947,7 @@ function abrirForm(cfg){
     else if(v.cais && ehCB(v.cais)){ var kcb = caisKeys(v.cais)[0], okcb = listOf("atracados").some(function(x){ return x.id !== ctx.id && !ehCB(x.cais) && caisKeys(x.cais).indexOf(kcb) >= 0 && normH(x.navio) === normH(v.contra_bordo_de); }); if(!okcb) marcar("cais", "Escolha uma embarcação que já esteja atracada no berço " + kcb + ".", erros); }
     if(dest === "previstos" || dest === "rascunhos"){
       if(t("chegada") && t("saida") && t("saida") < t("chegada")) marcar("saida", "A saída não pode ser antes da chegada.", erros);
-      if(dest === "previstos" && v.chegada && t("chegada") < agora - 864e5 && (!s || sitKey(s) === "rascunhos" || cfg.avanco)) avs.push("A previsão de chegada já passou. Confirme a data, ou use \"Registrar fundeio\" se o navio já chegou.");
+      if(dest === "previstos" && v.chegada && t("chegada") < agora - 864e5 && (!s || sitKey(s) === "rascunhos" || cfg.avanco)) avs.push("A previsão de chegada já passou. Confirme a data, ou use \"Registrar fundeio\" se a embarcação já chegou.");
     }
     if(dest === "atracados"){
       var at = t("chegada");
@@ -1050,7 +1051,7 @@ function editar(s, opts){
   if(s.rec.id){ rod += '<button class="btn ghost" id="fhist" type="button">Histórico</button>'; }
   var back = destinosVoltar(s); if(back.length) rod += '<button class="btn ghost" id="fvolta" type="button">'+(k === "previstos" && !EDIT.admin ? "Voltar para rascunho" : "Voltar etapa…")+'</button>';
   rod += '<span class="sp"></span>';
-  var d = abrirForm({s:s, titulo:k === "rascunhos" ? "Rascunho" : "Editar embarcação", sub:nomeNegrito(s) + " · " + esc(s.rec.situacao), para:k, blocos:blocos, acoes:acoes, rodape:rod, preValidar:opts.preValidar || (k === "rascunhos" ? "previstos" : "")});
+  var d = abrirForm({s:s, titulo:k === "rascunhos" ? "Rascunho" : "Editar embarcação", sub:nomeNegrito(s) + " · " + esc(rotSit(sitKey(s))), para:k, blocos:blocos, acoes:acoes, rodape:rod, preValidar:opts.preValidar || (k === "rascunhos" ? "previstos" : "")});
   if(d){ var h = d.querySelector("#fhist"); if(h) h.onclick = function(){ openHist(s); }; var v = d.querySelector("#fvolta"); if(v) v.onclick = function(){ d.close(); voltar(s); }; }
 }
 /* Campo do formulário pela chave (reaproveita a definição de "Embarcação"/"Atracação", sem o "agora" automático) */
@@ -1171,7 +1172,7 @@ function fichaAposSalvar(id, sit, tipo, n){   /* espera a lista atualizada (a le
   var it = listOf(sit).filter(function(x){ return x.id === id; })[0];
   if(it && typeof fichaImprimir === "function"){ fichaImprimir(it, tipo); return; }
   if(n < 8) setTimeout(function(){ fichaAposSalvar(id, sit, tipo, n + 1); }, 700);
-  else toast("Registrado. Para imprimir, use o botão da ficha no cartão do navio.", true);
+  else toast("Registrado. Para imprimir, use o botão da ficha no cartão da embarcação.", true);
 }
 function fichaVinculo(d, F, s, tipo){
   var rec = s ? s.rec : {}, des = tipo === "desatracacao", p = des ? "d_" : "", card = d.querySelector("details[data-man]");
@@ -1233,13 +1234,13 @@ function destinosVoltar(s){
 }
 function voltar(s){
   var op = destinosVoltar(s); if(!op.length) return;
-  var d = dlg('<h2>Voltar etapa</h2><p>'+nomeNegrito(s)+' está em <b>'+esc(s.rec.situacao)+'</b>. Os dados já preenchidos ficam guardados.</p><div class="fg one"><label class="w"><span>Voltar para</span><select id="vsel">'+op.map(function(x){ return '<option value="'+x[0]+'">'+esc(x[2])+'</option>'; }).join("")+'</select></label></div><p class="nota" id="vnota"></p><div class="msg" id="vmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="vgo" type="button">Voltar etapa</button></div>');
+  var d = dlg('<h2>Voltar etapa</h2><p>'+nomeNegrito(s)+' está em <b>'+esc(rotSit(sitKey(s)))+'</b>. Os dados já preenchidos ficam guardados.</p><div class="fg one"><label class="w"><span>Voltar para</span><select id="vsel">'+op.map(function(x){ return '<option value="'+x[0]+'">'+esc(x[2])+'</option>'; }).join("")+'</select></label></div><p class="nota" id="vnota"></p><div class="msg" id="vmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="vgo" type="button">Voltar etapa</button></div>');
   function nota(){ var v = E("vsel").value; E("vnota").textContent = v === "rascunhos" ? "Deixa de aparecer para o público no MEP." : ""; }
   E("vsel").onchange = nota; nota();
   E("vgo").onclick = function(){
     var sit = SITS.filter(function(x){ return x[0] === E("vsel").value; })[0];
     E("vgo").disabled = true; say("vmsg", "Salvando…");
-    post({acao:"salvar", registro:{id:s.id, situacao:sit[1], versao:s.rec.atualizado_em}}).then(function(){ d.close(); state.tab = sit[0]; toast("Voltou para " + sit[1] + "."); refresh(); },
+    post({acao:"salvar", registro:{id:s.id, situacao:sit[1], versao:s.rec.atualizado_em}}).then(function(){ d.close(); state.tab = sit[0]; toast("Voltou para a etapa " + rotSit(sit[0]) + "."); refresh(); },
       function(e){ E("vgo").disabled = false; say("vmsg", e.message, true); });
   };
 }

@@ -20,10 +20,10 @@ function fchCroqui(cabecos, bordo, berco){
   var bb = String(bordo || "").toLowerCase();
   var flip = bb.indexOf("bomb") === 0, sabe = flip || bb.indexOf("bore") === 0;
   function X(x){ return flip ? W - x : x; }
-  var YQ = 102, YF = 86, YC = 112;                      /* borda do cais, costado do navio (lado do cais), centro dos cabeços */
+  var YQ = 102, YF = 86, YC = 112;                      /* borda do cais, costado da embarcação (lado do cais), centro dos cabeços */
   var cx = [], fx = [];
   for(i = 0; i < n; i++) fx.push(X(96 + i * (190 / (n - 1))));
-  fx.sort(function(a, b){ return a - b; });             /* da esquerda para a direita, na mesma ordem dos cabeços (também com o navio espelhado) */
+  fx.sort(function(a, b){ return a - b; });             /* da esquerda para a direita, na mesma ordem dos cabeços (também com a embarcação espelhada) */
   for(i = 0; i < n; i++) cx.push(fx[i] + (i / (n - 1) * 2 - 1) * 38);   /* pontas abertas (lançantes), meio reto (traveses) */
   var navy = "#1B3A6B", rot = 'font-family="Arial,Helvetica,sans-serif"', g = "";
   g += '<defs>' +
@@ -62,7 +62,7 @@ function fchCroqui(cabecos, bordo, berco){
   s += '<circle cx="296" cy="66" r="3.6" fill="#fff" stroke="' + navy + '" stroke-width="1"/><circle cx="296" cy="66" r="1.2" fill="' + navy + '"/>' +
        '<circle cx="296" cy="78" r="3.6" fill="#fff" stroke="' + navy + '" stroke-width="1"/><circle cx="296" cy="78" r="1.2" fill="' + navy + '"/>' +
        '<path d="M306 72 H330" stroke="#9DB0C6" stroke-width=".8" stroke-dasharray="2 2"/>';
-  /* escala 0,9 e centro do navio em x=200, linha d'água central em y=59 */
+  /* escala 0,9 e centro da embarcação em x=200, linha d'água central em y=59 */
   var tf = 'translate(14.6 -5.8) scale(.9)';
   g += '<g transform="' + (flip ? 'translate(' + W + ' 0) scale(-1 1) ' : '') + tf + '">' + s + '</g>';
   /* amarras: lançantes e traveses (cheias), springs (tracejadas) */

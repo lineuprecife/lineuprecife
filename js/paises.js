@@ -251,7 +251,7 @@ function navegacaoDe(txt){
   return {sigla:"LC", nome:"Longo curso"};
 }
 
-/* Tipo de navegação do navio (usado nos cartões e na tabela).
+/* Tipo de navegação da embarcação (usado nos cartões e na tabela).
    1) Se a bandeira estiver preenchida, vale a regra acima (navegacaoDe).
    2) Se a bandeira estiver vazia (casos de dados antigos ou ainda não preenchidos), deduz pela rota,
       olhando Procedência/Destino, Porto anterior e Próximo porto:
@@ -323,7 +323,7 @@ function navegacaoPorRota(portos){
   if(br)  return {sigla:"CAB", nome:"Cabotagem"};
   return null;
 }
-/* Navegação de um item (navio) da lista: bandeira primeiro, rota como alternativa. */
+/* Navegação de um item (embarcação) da lista: bandeira primeiro, rota como alternativa. */
 function navegacaoItem(s){
   if(!s) return null;
   return navegacaoDe(s.nacionalidade) || navegacaoPorRota([s.origem, s.anterior, s.proximo]);

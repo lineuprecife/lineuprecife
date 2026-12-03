@@ -66,7 +66,7 @@ function fopts(id, k){
 
 function matches(s){
   var id = state.tab, f = fget(id);
-  if(f.mod){ if(f.mod === "_SEM"){ if(!s.tipo) return false; } else if(String(s.mod || "").indexOf(f.mod) < 0) return false; }   /* navio com descarga e embarque aparece nos dois filtros */
+  if(f.mod){ if(f.mod === "_SEM"){ if(!s.tipo) return false; } else if(String(s.mod || "").indexOf(f.mod) < 0) return false; }   /* embarcação com descarga e embarque aparece nos dois filtros */
   for(var i = 0; i < FMS.length; i++){
     var k = FMS[i].k;
     if(f[k].length && !fvals(s, k).some(function(v){ return f[k].indexOf(fkey(v)) >= 0; })) return false;
