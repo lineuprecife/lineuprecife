@@ -9,7 +9,7 @@ var ORDEM = {rascunhos:0, previstos:1, fundeados:2, atracados:3, desatracados:4}
 var PASSOS = [["rascunhos","Rascunho"],["previstos","Prevista"],["fundeados","Fundeada"],["atracados","Atracada"],["desatracados","Desatrac."]];
 var ETAPA_NOME = {previsao:"Previsão", fundeio:"Ao largo", atracacao:"Atracação", movimentacao:"Movimentação", desatracacao:"Desatracação"};
 /* Quais campos cada etapa pode alterar (igual ao que o servidor aplica) */
-var G_IDENT = ["navio","nacionalidade","imo","comprimento","calado","agencia","operador","carga","operacao","origem_destino","porto_anterior","proximo_porto","ton_prevista","observacoes","cargas"];
+var G_IDENT = ["navio","nacionalidade","imo","comprimento","tipo_embarcacao","dwt","gt","calado","agencia","operador","carga","operacao","origem_destino","porto_anterior","proximo_porto","ton_prevista","observacoes","cargas"];
 var G_REGISTRO = ["cbo"];   /* o "Nº no livro de registro" era o mesmo dado do CBO (Carimbo): saiu do formulário */
 var G_DATAS = ["chegada","previsao_atracacao","saida","cais","contra_bordo_de"];
 var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manobra","bordo","calado_proa","calado_popa","cabecos","pratico","rebocadores"];
@@ -134,7 +134,8 @@ function proximoCbo(){
   todosRegistros().forEach(function(r){ var m = /^(\d{4})\/(\d{2})$/.exec(String(r.cbo||"").trim()); if(m && +m[2] === yy && +m[1] > max) max = +m[1]; });
   return ("000" + (max + 1)).slice(-4) + "/" + p2(yy);
 }
-var FIXOS_NAVIO = [["nacionalidade","bandeira"],["imo","IMO"],["comprimento","comprimento"],["calado","calado"],["agencia","agência"],["operador","operador"]];
+var TIPOS_EMB = ["Graneleiro", "Petroleiro / Químico", "Carga geral", "Porta-contêineres", "Passageiros / Cruzeiro", "Rebocador / Apoio", "Draga", "Pesquisa", "Militar", "Outros"];
+var FIXOS_NAVIO = [["nacionalidade","bandeira"],["imo","IMO"],["comprimento","comprimento"],["tipo_embarcacao","tipo de embarcação"],["dwt","DWT"],["gt","GT"],["calado","calado"],["agencia","agência"],["operador","operador"]];
 function achaNavio(nome, imo){   /* o que o banco já sabe dessa embarcação: escala mais recente + dados fixos que faltem nela, completados com escalas anteriores */
   var n = normH(nome), hits = [];
   todosRegistros().forEach(function(r){ if((n && normH(r.navio) === n) || (imo && String(r.imo||"") === imo)) hits.push(r); });
@@ -228,7 +229,7 @@ function toItem(r){
   var n = function(x){ return x === "" || x == null ? 0 : Number(x) || 0; };
   var m = function(x){ return x === "" || x == null ? "" : Number(x).toFixed(2).replace(".", ",") + " m"; };
   var s = {id:r.id, rec:r, chegada:r.chegada||"", saida:r.saida||"", atracacao:r.previsao_atracacao||"", cais:(r.cais === "" || r.cais == null) ? "" : String(r.cais), navio:String(r.navio||""), nacionalidade:String(r.nacionalidade||""), navegacao:(navegacaoDe(r.nacionalidade)||{}).sigla||"", bordo:r.bordo||"", cbDe:r.contra_bordo_de||"",
-    cbo:r.cbo||"", imo:imoLimpo(r.imo), comp:m(r.comprimento), calado:m(r.calado), agencia:r.agencia||"", operador:r.operador||"",
+    cbo:r.cbo||"", imo:imoLimpo(r.imo), comp:m(r.comprimento), calado:m(r.calado), tipoEmb:r.tipo_embarcacao||"", dwt:r.dwt||"", gt:r.gt||"", agencia:r.agencia||"", operador:r.operador||"",
     carga:r.carga||"", mod:String(r.operacao||"").toUpperCase(), origem:r.origem_destino||"", anterior:r.porto_anterior||"", proximo:r.proximo_porto||"",
     prev:n(r.ton_prevista), mov:n(r.ton_movimentada), tipo:""};
   s.modRaw = s.mod; s.linhas = (r.cargas || []).map(linhaFront);   /* produtos: cada um com sentido, tipo, toneladas, operador, origem/destino (e cliente, só para quem entrou) */
@@ -477,7 +478,7 @@ function bloco(id, sit, opt){
     var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["agencia","Agência de navegação",{pub:1,h:1}]], c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
     var secsD = [{t:"Identificação", c:c}, {t:"Operação e produtos", c:c2}];
     if(pre) secsD.push({t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]});
-    var mais = [["nacionalidade","Bandeira (país)",{t:"pais"}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]];
+    var mais = [["nacionalidade","Bandeira (país)",{t:"pais"}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]];
     if(pre) mais.push(["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]);
     return {id:"dados", t:"Embarcação", secs:secsD, mais:mais};
   }
@@ -560,6 +561,9 @@ function campoHtml(f, rec, ctx){
     c = '<div class="inl"><input id="'+id+'" list="dl_paises" autocomplete="off" placeholder="Digite o país. Ex.: Panamá" value="'+esc(v)+'"><span class="flag-prev" id="fp_'+k+'">'+bandeiraHtml(v)+'</span></div>';
   } else if(t === "cbo"){
     c = '<input id="'+id+'" inputmode="numeric" maxlength="7" placeholder="0000/26" autocomplete="off" value="'+esc(v)+'"><div class="chips" id="sug_cbo"></div>';
+  } else if(t === "tipoemb"){
+    var ot = [""].concat(TIPOS_EMB); if(v && ot.indexOf(v) < 0) ot.push(v);
+    c = '<select id="'+id+'">'+ot.map(function(x){ return '<option value="'+esc(x)+'"'+(x === v ? " selected" : "")+'>'+esc(x || "Não informado")+'</option>'; }).join("")+'</select>';
   } else if(t === "imo"){
     c = '<input id="'+id+'" inputmode="numeric" maxlength="9" placeholder="Só números" autocomplete="off" value="'+esc(v)+'">';
   } else c = '<input id="'+id+'"'+list+(t === "num" ? ' inputmode="numeric"' : t === "dec" ? ' inputmode="decimal"' : "")+' value="'+esc(v)+'">';
@@ -568,7 +572,7 @@ function campoHtml(f, rec, ctx){
 }
 /* Cada assunto vira um cartão recolhível. Começa aberto o que é essencial; fica recolhido o que é opcional
    (campo "fe:1" na seção) — a menos que já tenha algo preenchido, que a manobra seja o passo da vez ou que haja erro. */
-var MAIS_GRUPOS = {nacionalidade:"Características da embarcação", comprimento:"Características da embarcação", calado:"Características da embarcação", porto_anterior:"Características da embarcação", proximo_porto:"Características da embarcação"};
+var MAIS_GRUPOS = {nacionalidade:"Características da embarcação", comprimento:"Características da embarcação", tipo_embarcacao:"Características da embarcação", dwt:"Características da embarcação", gt:"Características da embarcação", calado:"Características da embarcação", porto_anterior:"Características da embarcação", proximo_porto:"Características da embarcação"};
 function cardHtml(titulo, campos, rec, ctx, o){
   o = o || {};
   var cheio = campos.some(function(f){ var v = rec[f[0]]; return v != null && String(v).trim() !== ""; });
@@ -820,7 +824,7 @@ function abrirForm(cfg){
     }
     if(s) return;   /* só preenche automaticamente em cadastro novo */
     var r = achaNavio(nm, im); if(!r) return;
-    var cp = {nacionalidade:r.nacionalidade, imo:r.imo, comprimento:r.comprimento, calado:r.calado, agencia:r.agencia, operador:r.operador}, pre = [], nomes = {};
+    var cp = {nacionalidade:r.nacionalidade, imo:r.imo, comprimento:r.comprimento, tipo_embarcacao:r.tipo_embarcacao, dwt:r.dwt, gt:r.gt, calado:r.calado, agencia:r.agencia, operador:r.operador}, pre = [], nomes = {};
     FIXOS_NAVIO.forEach(function(f){ nomes[f[0]] = f[1]; });
     Object.keys(cp).forEach(function(k){ var el = F(k), val = cp[k] == null ? "" : String(cp[k]); if(el && !el.value && val){ el.value = String(val).replace(".", ","); pre.push(nomes[k] || k); } });
     if(F("nacionalidade") && F("nacionalidade").value) F("nacionalidade").dispatchEvent(new Event("input"));
