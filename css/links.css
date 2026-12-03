@@ -140,3 +140,23 @@ footer .lk-card{text-decoration:none}
   .f-pdados{gap:3px 16px;font-size:12.5px}
 }
 @media print{.f-zona-lk{display:none}}
+
+/* ---------- Edição dos atalhos (só administrador logado) ---------- */
+.lk-grid>li{position:relative}
+.lk-ed{
+  position:absolute;z-index:3;top:6px;right:6px;width:28px;height:28px;padding:0;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  border:1px solid rgba(255,255,255,.28);background:rgba(8,32,56,.72);color:#fff;
+  box-shadow:0 4px 10px -4px rgba(2,12,24,.7);transition:background .2s,color .2s,transform .2s;
+}
+.lk-ed:hover,.lk-ed:focus-visible{background:#fff;color:#0E3254;transform:scale(1.08)}
+.lk-ed:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (min-width:1180px){.lk-ed{top:auto;bottom:8px;right:8px}}   /* no cartão em pé, a seta ocupa o canto de cima */
+.lk-edit-btn{
+  appearance:none;display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 13px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:600 12px/1 var(--f-body);letter-spacing:.02em;
+  transition:background .2s,color .2s;
+}
+.lk-edit-btn:hover,.lk-edit-btn:focus-visible{background:#fff;color:#0E3254}
+.lk-edit-btn[hidden]{display:none}
+@media print{.lk-ed,.lk-edit-btn{display:none}}

@@ -331,3 +331,15 @@ dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
 .cp .cp-s{border:1px dashed var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:3px 11px;font:700 13px var(--f-body);cursor:pointer}
 .cp .cp-s:hover{background:var(--blue-soft)}
 .cp input:disabled,.cp .agora:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- Janela "Acesso rápido" (editar atalhos do rodapé) ---------- */
+.lkl{display:grid;gap:12px;margin:12px 0 4px}
+.lkr{padding:12px 14px 2px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.lkr-h{display:flex;align-items:center;gap:10px}
+.lkr-n{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font:700 12px var(--f-body)}
+.lkr-t{flex:1 1 auto;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkr-b{flex:none;display:inline-flex;gap:6px}
+.lkr-b .btn{min-height:32px;min-width:34px;padding:0 8px;font-size:14px}
+.lkr .fg{margin:10px 0 12px}
+.lkr .fg input{width:100%}
+.lktop{justify-content:space-between;margin-top:12px}
