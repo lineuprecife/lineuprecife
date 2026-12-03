@@ -731,6 +731,10 @@ body dialog::backdrop{background:rgba(10,24,40,.46);-webkit-backdrop-filter:blur
 
 /* ===== Botões só com ícone (Filtrar/Imprimir, Cartões, Tabela completa) ===== */
 .btn-f.ibtn{position:relative;justify-content:center;width:46px;padding:0}
+/* Filtrar/Imprimir: dois ícones lado a lado (filtro | impressora), para ficar claro que o botão faz as duas coisas */
+#btn-filtros.ibtn{width:auto;padding:0 13px}
+#btn-filtros .ico{display:inline-flex;align-items:center;gap:9px}
+#btn-filtros .ico .sep{display:block;width:1px;height:18px;background:currentColor;opacity:.22}
 .btn-f.ibtn .badge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;font-size:11px;box-shadow:0 0 0 2px var(--surface)}
 .seg button svg{display:block}
 .viewsw button{display:inline-grid;place-items:center;width:44px;padding:0;min-height:38px}
