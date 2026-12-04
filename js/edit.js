@@ -202,6 +202,10 @@ function pintarSug(m){
     var dl = E("dl_"+k); if(!dl) return;
     var arr = Object.keys(m[k]).map(function(c){ return m[k][c]; });
     arr.sort(function(a, b){ return b.n - a.n || a.v.localeCompare(b.v, "pt-BR"); });
+    if(k === "carga"){   /* produtos: primeiro a lista padrão; grafias antigas (MALTE, BOB. AÇO…) não entram, porque viram o nome padrão */
+      var pad = PRODUTOS_PADRAO.map(function(x){ return {v:x, n:0}; });
+      arr = pad.concat(arr.filter(function(o){ var pr = prodPadrao(o.v); return PRODUTOS_PADRAO.indexOf(pr) < 0; }));
+    }
     dl.innerHTML = arr.slice(0, 400).map(function(o){ return '<option value="'+esc(o.v)+'">'; }).join("");
   });
   var ds = E("dl_servico");
@@ -694,10 +698,11 @@ function abrirForm(cfg){
   /* --- produtos: uma linha por produto (sentido, tipo, toneladas, cliente, operador, origem/destino) --- */
   var lnBox = q("#ln"), lnTot = q("#ln_tot"), mvBox = q("#mv"), mvTot = q("#mv_tot");
   var mvComp = campos.some(function(c){ return c.k === "ton_movimentada" && c.o.comp; }), podeEstr = !!(destPerm.todos || destPerm.set.cargas);
-  var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od}; });
-  function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
+  var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, teu:l.teu || "", t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od}; });
+  function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", teu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
+  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0 ? (c !== p.toUpperCase() ? "Será salvo como " + c + "." : "") : "Fora da lista padrão: nas estatísticas conta como outro produto. Use a lista sempre que der."; }
   function lnValidas(){ return LIN.filter(function(l){ return l.p.trim(); }); }
-  function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:l.p.trim(), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:l.op.trim(), od:l.od.trim()}; }
+  function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:l.op.trim(), od:l.od.trim()}; }
   function opLabel(L){ var dd = L.some(function(l){ return l.s === "D"; }), ee = L.some(function(l){ return l.s === "E"; }); return dd && ee ? "IMPORTAÇÃO + EXPORTAÇÃO" : dd ? "IMPORTAÇÃO" : ee ? "EXPORTAÇÃO" : ""; }
   function opVal(){ return modo === "SERV" ? F("servico").value.trim().toUpperCase() : (lnBox ? opLabel(lnValidas()) : (rec.operacao || "")); }
   function somaL(sent, campo){ var t = 0; lnValidas().forEach(function(l){ if(!sent || l.s === sent) t += qtdNum(l[campo || "t"]); }); return Math.round(t * 1000) / 1000; }
@@ -711,14 +716,15 @@ function abrirForm(cfg){
   function lnDraw(foco){
     if(!lnBox) return;
     lnBox.innerHTML = LIN.map(function(l, i){
-      var un = l.e.indexOf(EMB_CG) >= 0 || !!l.u || !!l.pu, calc = un && qtdNum(l.u) > 0 && qtdNum(l.pu) > 0, cur = l.e.join(","), op = '<option value="">Tipo de carga…</option>';
+      var ct = l.e.indexOf(EMB_CT) >= 0 || !!l.teu, un = l.e.indexOf(EMB_CG) >= 0 || ct || !!l.u || !!l.pu, calc = un && qtdNum(l.u) > 0 && qtdNum(l.pu) > 0, cur = l.e.join(","), op = '<option value="">Tipo de carga…</option>';
       EMBS.forEach(function(m, j){ op += '<option value="'+j+'"'+(cur === String(j) ? " selected" : "")+'>'+esc(m[0]+" ("+m[1]+")")+'</option>'; });
       if(l.e.length > 1) op += '<option value="'+cur+'" selected>'+esc(l.e.map(function(j){ return EMBS[j][0]; }).join(" + "))+'</option>';   /* registro antigo com duas embalagens: mantém como está */
       var od = l.s === "E" ? "Destino da carga" : l.s === "D" ? "Origem da carga" : "Origem / destino da carga";
       return '<div class="ln-r" data-i="'+i+'"><div class="ln-h"><div class="seg2 ln-s" role="group" aria-label="Descarga ou embarque"><button type="button" data-ls="D" aria-pressed="'+(l.s === "D")+'">↓ Descarga</button><button type="button" data-ls="E" aria-pressed="'+(l.s === "E")+'">↑ Embarque</button></div>'+(LIN.length > 1 ? '<button type="button" class="cg-x" data-lx="'+i+'" aria-label="Remover este produto">✕</button>' : "")+'</div>'+
-        '<input class="ln-p" data-i="'+i+'" list="dl_carga" autocomplete="off" placeholder="Produto. Ex.: Barrilha" value="'+esc(l.p)+'">'+
+        '<input class="ln-p" data-i="'+i+'" list="dl_carga" autocomplete="off" placeholder="Produto. Ex.: Barrilha" value="'+esc(l.p)+'"><small class="ln-hint fh" data-i="'+i+'">'+esc(dicaProd(l.p))+'</small>'+
         '<div class="cg-e"><select class="ln-e" data-i="'+i+'" aria-label="Tipo de carga">'+op+'</select></div>'+
-        (un ? '<div class="cg-q"><label><span>Unidades <small>(contêineres, bobinas)</small></span><input class="cg-u" data-i="'+i+'" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(l.u)+'"></label><label><span>Peso unitário (t)</span><input class="cg-pu" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.pu)+'"></label></div>' : "")+
+        (un ? '<div class="cg-q"><label><span>'+(ct ? "Contêineres" : "Unidades")+' <small>'+(ct ? "(quantidade)" : "(contêineres, bobinas)")+'</small></span><input class="cg-u" data-i="'+i+'" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(l.u)+'"></label><label><span>Peso unitário (t)</span><input class="cg-pu" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.pu)+'"></label></div>' : "")+
+        (ct ? '<div class="cg-q one"><label><span>TEU <small>(contêiner de 20 pés = 1, de 40 pés = 2)</small></span><input class="cg-teu" data-i="'+i+'" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(l.teu || "")+'"></label></div>' : "")+
         '<div class="cg-q one"><label><span>Toneladas previstas'+(un ? ' <small>(unidades × peso unitário)</small>' : "")+'</span><input class="cg-t" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.t)+'"'+(calc ? " readonly" : "")+'></label></div>'+
         '<div class="cg-q"><label><span>Cliente <small>(só aparece para quem edita)</small></span><input class="ln-c" data-i="'+i+'" list="dl_cliente" autocomplete="off" maxlength="80" value="'+esc(l.cli)+'"></label><label><span>Operador</span><input class="ln-o" data-i="'+i+'" list="dl_operador" autocomplete="off" maxlength="80" value="'+esc(l.op)+'"></label></div>'+
         '<div class="cg-q one"><label><span>'+od+' <small>(opcional)</small></span><input class="ln-d" data-i="'+i+'" list="dl_origem_destino" autocomplete="off" maxlength="80" value="'+esc(l.od)+'"></label></div></div>';
@@ -755,16 +761,22 @@ function abrirForm(cfg){
       else if(el.classList.contains("cg-u")){ var u = qtdLimpa(el.value, false); if(u !== el.value) el.value = u; l.u = u; lnCalc(+i); }
       else if(el.classList.contains("cg-pu")){ var pu = qtdLimpa(el.value, true); if(pu !== el.value) el.value = pu; l.pu = pu; lnCalc(+i); }
       else if(el.classList.contains("cg-t")){ var t = qtdLimpa(el.value, true); if(t !== el.value) el.value = t; l.t = t; }
+      else if(el.classList.contains("cg-teu")){ var tq = qtdLimpa(el.value, false); if(tq !== el.value) el.value = tq; l.teu = tq; }
       else return;
       lnSync();
     });
     lnBox.addEventListener("change", function(e){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
       if(el.classList.contains("ln-e")){ l.e = el.value ? el.value.split(",").map(Number) : []; lnDraw(); lnSync(); }   /* Carga Geral mostra unidades e peso unitário */
-      else if(el.classList.contains("ln-p")){ if(!l.e.length && ehCombustivel(l.p)){ l.e = [EMB_GL]; lnDraw(); lnSync(); } }   /* combustível é sempre granel líquido */
+      else if(el.classList.contains("ln-p")){
+        var pp = prodPadrao(l.p); if(l.p.trim() && pp !== l.p){ el.value = l.p = pp; }   /* grafia antiga ou abreviada vira o nome padrão (MALTE → MALTE-CEVADA) */
+        var dh = lnBox.querySelector('.ln-hint[data-i="'+i+'"]'); if(dh) dh.textContent = dicaProd(l.p);
+        if(!l.e.length && ehCombustivel(l.p)){ l.e = [EMB_GL]; lnDraw(); lnSync(); } else if(!l.e.length && /^CONT[EÊ]INER/i.test(l.p)){ l.e = [EMB_CT]; lnDraw(); lnSync(); } else lnSync();
+      }   /* combustível é sempre granel líquido; contêiner é sempre a natureza Contêiner */   /* combustível é sempre granel líquido */
       else if(el.classList.contains("cg-u")){ el.value = l.u = qtdFmt(el.value); lnCalc(+i); lnSync(); }
       else if(el.classList.contains("cg-pu")){ el.value = l.pu = qtdFmt(el.value); lnCalc(+i); lnSync(); }
       else if(el.classList.contains("cg-t")){ el.value = l.t = qtdFmt(el.value); lnSync(); }
+      else if(el.classList.contains("cg-teu")){ el.value = l.teu = qtdLimpa(el.value, false); lnSync(); }
     });
     lnBox.addEventListener("click", function(e){
       var b = e.target.closest("[data-ls]"), x = e.target.closest("[data-lx]");

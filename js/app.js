@@ -90,10 +90,22 @@ function cap(s){ return s ? s.charAt(0)+s.slice(1).toLowerCase() : s; }
 /* ---- Carga com vários produtos: "BOBINAS DE AÇO / BARRILHA (GRANEL SÓLIDO + BIG BAGS)" ----
    Cada produto é separado por " / " e as embalagens ficam entre parênteses, ligadas por " + ".
    Para mudar a lista ou as abreviações, edite só EMBS: [nome completo, abreviação]. */
-var EMBS = [["Granel sólido","GS"],["Granel líquido","GL"],["Sacos","SC"],["Big Bags","BB"],["Carga Geral","CG"]];
-var EMB_CG = 4, EMB_GL = 1;   /* posição de Carga Geral e de Granel líquido na lista acima */
+var EMBS = [["Granel sólido","GS"],["Granel líquido","GL"],["Sacos","SC"],["Big Bags","BB"],["Carga Geral","CG"],["Contêiner","CT"]];
+var EMB_CG = 4, EMB_GL = 1, EMB_CT = 5;   /* posição de Carga Geral e de Granel líquido na lista acima */
 /* Produtos que são combustível: ao digitar, a embalagem Granel líquido já vem marcada. */
 function ehCombustivel(p){ return /diesel|gasolina|combustiv|querosene|\bqav\b|bunker|nafta|\bmgo\b|\bvlsfo\b|\bifo\b/.test(embNorm(p).toLowerCase()); }
+/* ---- Etapa 2 das estatísticas: produtos padronizados (igual ao Code.gs; o servidor também padroniza ao salvar e ao ler) ----
+   PRODUTOS_PADRAO é a lista oficial. ALIAS_PROD recolhe grafias antigas e abreviadas (chave: sem acento, maiúsculas, só letras e números). */
+var PRODUTOS_PADRAO = ["AÇÚCAR","BARRILHA","BOBINAS DE AÇO","CLÍNQUER","COMBUSTÍVEL","CONTÊINERES","DIVERSOS","ETANOL","FERTILIZANTE","MALTE-CEVADA","MILHO","PRODUTOS SIDERÚRGICOS","SULFATO","TRIGO","TRILHOS"];
+var ALIAS_PROD = {"ACUCAR":"AÇÚCAR","MALTE":"MALTE-CEVADA","MALTE CEVADA":"MALTE-CEVADA","MALTE DE CEVADA":"MALTE-CEVADA","FERTILIZANTES":"FERTILIZANTE","FERTILIZ":"FERTILIZANTE","BOB ACO":"BOBINAS DE AÇO","BOBINA DE ACO":"BOBINAS DE AÇO","BOBINAS ACO":"BOBINAS DE AÇO","BOBINAS":"BOBINAS DE AÇO","COMBUSTIVEIS":"COMBUSTÍVEL","COMBUST":"COMBUSTÍVEL","CLINQUER":"CLÍNQUER","TRILHO":"TRILHOS","CONTEINER":"CONTÊINERES","CONTAINER":"CONTÊINERES","CONTAINERS":"CONTÊINERES","PRODUTO SIDERURGICO":"PRODUTOS SIDERÚRGICOS","ALCOOL":"ETANOL"};
+function chaveProd(s){ return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim(); }
+function prodPadrao(p){
+  var k = chaveProd(p); if(!k) return String(p == null ? "" : p).trim();
+  if(ALIAS_PROD[k]) return ALIAS_PROD[k];
+  for(var i = 0; i < PRODUTOS_PADRAO.length; i++){ if(chaveProd(PRODUTOS_PADRAO[i]) === k) return PRODUTOS_PADRAO[i]; }
+  return String(p).trim().toUpperCase();
+}
+function prodNaLista(p){ var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0; }
 function embNorm(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
 function embStem(s){ return embNorm(s).replace(/(ES|S)$/, ""); }
 function embIdx(t){   /* "BIG BAGS" -> 0; "gr" -> 4; desconhecido -> -1 */
@@ -108,22 +120,22 @@ function qtdNum(v){ var n = parseFloat(qtdLimpa(v, true).replace(",", ".")); ret
 function cargaParse(txt){   /* texto -> [{p:produto, e:[índices das embalagens], u:unidades (só contêiner/bobina), pu:peso unitário em t, t:toneladas}]; o que não for reconhecido fica como produto, sem perder nada */
   return String(txt == null ? "" : txt).split(/\s+\/\s+/).map(function(part){
     part = part.trim(); if(!part) return null;
-    var u = "", pu = "", t = "", whole = part, mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
+    var u = "", pu = "", t = "", teu = "", whole = part, mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
     if(mq){
-      var ok = mq[2].split(/\s*·\s*/).every(function(x){ var m = /^([\d.,]+)\s*(T\/UN|UN|T)$/i.exec(x.trim()); if(!m) return false; var kk = m[2].toUpperCase(); if(kk === "UN") u = qtdFmt(m[1]); else if(kk === "T/UN") pu = qtdFmt(m[1]); else t = qtdFmt(m[1]); return true; });
-      if(ok && mq[1]) part = mq[1]; else { u = ""; pu = ""; t = ""; }
+      var ok = mq[2].split(/\s*·\s*/).every(function(x){ var m = /^([\d.,]+)\s*(T\/UN|UN|TEU|T)$/i.exec(x.trim()); if(!m) return false; var kk = m[2].toUpperCase(); if(kk === "UN") u = qtdFmt(m[1]); else if(kk === "T/UN") pu = qtdFmt(m[1]); else if(kk === "TEU") teu = qtdFmt(m[1]); else t = qtdFmt(m[1]); return true; });
+      if(ok && mq[1]) part = mq[1]; else { u = ""; pu = ""; t = ""; teu = ""; }
     }
     var m = /^(.*?)\s*\(([^()]*)\)$/.exec(part);
     if(m){
       var idx = m[2].split(/\s*\+\s*/).map(embIdx);
-      if(m[1] && idx.length && idx.every(function(i){ return i >= 0; })) return {p:m[1].trim(), e:idx.filter(function(i, j){ return idx.indexOf(i) === j; }).sort(function(a, b){ return a - b; }), u:u, pu:pu, t:t};
+      if(m[1] && idx.length && idx.every(function(i){ return i >= 0; })) return {p:m[1].trim(), e:idx.filter(function(i, j){ return idx.indexOf(i) === j; }).sort(function(a, b){ return a - b; }), u:u, pu:pu, t:t, teu:teu};
     }
-    return {p:part, e:[], u:u, pu:pu, t:t};
+    return {p:part, e:[], u:u, pu:pu, t:t, teu:teu};
   }).filter(Boolean);
 }
 function cargaCompose(rows){
   return rows.filter(function(r){ return r.p.trim(); }).map(function(r){
-    var q = []; if(qtdFmt(r.u)) q.push(qtdFmt(r.u) + " UN"); if(qtdFmt(r.u) && qtdFmt(r.pu)) q.push(qtdFmt(r.pu) + " T/UN"); if(qtdFmt(r.t)) q.push(qtdFmt(r.t) + " T");
+    var q = []; if(qtdFmt(r.u)) q.push(qtdFmt(r.u) + " UN"); if(qtdFmt(r.u) && qtdFmt(r.pu)) q.push(qtdFmt(r.pu) + " T/UN"); if(qtdFmt(r.t)) q.push(qtdFmt(r.t) + " T"); if(qtdFmt(r.teu)) q.push(qtdFmt(r.teu) + " TEU");
     return r.p.trim().toUpperCase() + (r.e.length ? " (" + r.e.map(function(i){ return EMBS[i][0].toUpperCase(); }).join(" + ") + ")" : "") + (q.length ? " [" + q.join(" · ") + "]" : "");
   }).join(" / ");
 }
@@ -134,7 +146,7 @@ function cargaRotulos(r){
   return r.e.length ? r.e.map(function(i){ return P + "-" + EMBS[i][1]; }) : [P];
 }
 /* Sempre em toneladas. Unidades (só contêiner/bobina) aparecem como complemento: "500 t · 100 un". */
-function cargaQtd(r){ var q = []; if(r.t) q.push(r.t + " t"); if(r.u) q.push(r.u + " un"); return q.join(" · "); }
+function cargaQtd(r){ var q = []; if(r.t) q.push(r.t + " t"); if(r.u) q.push(r.u + " un"); if(r.teu) q.push(r.teu + " TEU"); return q.join(" · "); }
 function cargaAbrev(txt){   /* texto simples (tabela, impressão, busca): BARRILHA-GS + BARRILHA-BB (500 t) / DIVERSOS-CG */
   return cargaParse(txt).map(function(r){ var q = cargaQtd(r); return cargaRotulos(r).join(" + ") + (q ? " (" + q + ")" : ""); }).join(" / ");
 }
@@ -145,11 +157,11 @@ function cargaHtml(txt){   /* cartão: um produto por linha; passar o mouse na s
    só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; a embarcação só passa a ter "linhas" depois do toItem (edit.js). */
 function numStr(x){ return (x === "" || x == null) ? "" : qtdFmt(String(x).replace(".", ",")); }
 function linhaFront(l){   /* formato da API (embalagens em siglas, números) -> formato da tela (índices, textos formatados) */
-  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || ""};
+  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), teu:numStr(l.teu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || ""};
 }
 function linhasDe(s){   /* sem lista vinda da API (leitura direta da planilha), monta a partir do texto da carga */
   if(s.linhas) return s.linhas;
-  return cargaParse(s.carga).map(function(r, i){ return {id:"l" + i, s:s.mod === "EXPORTAÇÃO" ? "E" : "D", p:r.p, e:r.e, u:r.u, pu:r.pu, t:r.t, m:"", cli:"", op:"", od:""}; });
+  return cargaParse(s.carga).map(function(r, i){ return {id:"l" + i, s:s.mod === "EXPORTAÇÃO" ? "E" : "D", p:r.p, e:r.e, u:r.u, pu:r.pu, teu:r.teu, t:r.t, m:"", cli:"", op:"", od:""}; });
 }
 function opsDe(s){ var o = [], k = {}; linhasDe(s).forEach(function(l){ var v = String(l.op || "").trim(), c = v.toUpperCase(); if(v && !k[c]){ k[c] = 1; o.push(v); } }); return o; }
 function somaSent(s, sent, campo){ var t = 0; linhasDe(s).forEach(function(l){ if(!sent || l.s === sent) t += qtdNum(l[campo || "t"]); }); return t; }
@@ -162,6 +174,7 @@ function linhaQtd(l, lista){
   if(l.m !== "" && (lista === "atracados" || lista === "desatracados")) q.push(lista === "atracados" && t > 0 ? num(qtdNum(l.m)) + " de " + num(t) + " t" : num(qtdNum(l.m)) + " t");
   else if(t > 0) q.push(num(t) + " t");
   if(l.u) q.push(l.u + " un");
+  if(l.teu) q.push(l.teu + " TEU");
   return q.join(" · ");
 }
 /* ---- Natureza da carga: (Navegação: Importação de Mercosul), (exportação / longo curso), (descarga / cabotagem), (embarque / cabotagem) ----
