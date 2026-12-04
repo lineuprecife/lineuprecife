@@ -12,7 +12,7 @@
    Instalação: veja o passo a passo enviado junto (Extensões > Apps Script > colar este arquivo).
    ===================================================================== */
 
-var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS';
+var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_PARAL = 'PARALISACOES';
 var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
@@ -51,6 +51,9 @@ var COLS = [
   ['desatrac', 'Desatracação', /^desatracacao$|^saida$/],
   ['inicio_operacao', 'Início da Operação', /^inicio da operacao/],
   ['fim_operacao', 'Fim da Operação', /^fim da operacao/],
+  ['equipamento', 'Equipamento de Movimentação', /^equipamento/],
+  ['passageiros', 'Passageiros (cruzeiro)', /^passageiros/],
+  ['tripulantes', 'Tripulantes', /^tripulantes/],
   ['prev_cais', 'Previsão de Cais', /^previsao de cais/],
   ['cais', 'Cais Atracado', /^cais atracado|^cais$/],
   ['cb_de', 'Contra Bordo de', /^contra bordo de/],
@@ -84,7 +87,7 @@ var COLS = [
 ];
 var DATAS = ['prev_chegada', 'chegada_conf', 'prev_atrac', 'atrac', 'prev_saida', 'desatrac', 'inicio_operacao', 'fim_operacao'];
 var HORAS = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra', 'd_hora_pratico', 'd_hora_amarracao', 'd_inicio_manobra', 'd_termino_manobra'];
-var NUMS = ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prev', 'ton_mov', 'ton_final', 'saldo'];
+var NUMS = ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prev', 'ton_mov', 'ton_final', 'saldo', 'passageiros', 'tripulantes'];
 
 /* Campos como a página os conhece (iguais aos do formulário) e quem pode mexer em cada grupo. */
 var G_IDENT = ['navio', 'nacionalidade', 'imo', 'comprimento', 'tipo_embarcacao', 'dwt', 'gt', 'calado', 'agencia', 'operador', 'carga', 'operacao', 'origem_destino', 'porto_anterior', 'proximo_porto', 'ton_prevista', 'observacoes', 'cargas'];
@@ -93,7 +96,7 @@ var G_DATAS = ['chegada', 'previsao_atracacao', 'saida', 'cais', 'contra_bordo_d
 var G_MANOBRA = ['hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra', 'bordo', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores'];
 var G_DMANOBRA = ['d_hora_pratico', 'd_hora_amarracao', 'd_inicio_manobra', 'd_termino_manobra', 'd_bordo', 'd_calado_proa', 'd_calado_popa', 'd_cabecos', 'd_pratico', 'd_rebocadores'];
 var G_MOV = ['ton_movimentada'];
-var G_OPER = ['inicio_operacao', 'fim_operacao'];   /* horário em que a carga começou e terminou de ser movimentada (opcional) */
+var G_OPER = ['inicio_operacao', 'fim_operacao', 'equipamento', 'passageiros', 'tripulantes'];   /* horário em que a carga começou e terminou de ser movimentada (opcional) */
 var TODOS = G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, G_MOV, G_OPER);
 var CAMPOS_ETAPA = {
   previsao: G_IDENT.concat(G_DATAS),
@@ -104,7 +107,7 @@ var CAMPOS_ETAPA = {
 };
 var TIPOS_EMB = ['Graneleiro', 'Petroleiro / Químico', 'Carga geral', 'Porta-contêineres', 'Passageiros / Cruzeiro', 'Rebocador / Apoio', 'Draga', 'Pesquisa', 'Militar', 'Outros'];   /* Etapa 1 das estatísticas: lista fixa, para os agrupamentos não se dividirem por grafia. Campos opcionais; só para quem entrou. */
 var INTERNOS = G_DMANOBRA.concat(G_OPER, ['tipo_embarcacao', 'dwt', 'gt', 'calado_proa', 'calado_popa', 'cabecos', 'pratico', 'rebocadores', 'observacoes', 'nr_livro', 'hora_pratico', 'hora_amarracao', 'inicio_manobra', 'termino_manobra']);
-var ROTULO = {inicio_operacao: 'Início da operação', fim_operacao: 'Fim da operação', contra_bordo_de: 'Contra bordo de', navio: 'Nome da embarcação', nacionalidade: 'Bandeira / porto de matrícula', imo: 'IMO', cbo: 'CBO', comprimento: 'Comprimento', tipo_embarcacao: 'Tipo de embarcação', dwt: 'Porte bruto (DWT)', gt: 'Arqueação bruta (GT)', calado: 'Calado máximo', agencia: 'Agência', operador: 'Operador', carga: 'Carga', operacao: 'Operação', origem_destino: 'Origem / destino', porto_anterior: 'Porto anterior', proximo_porto: 'Próximo porto', ton_prevista: 'Toneladas previstas', nr_livro: 'Nº no livro', observacoes: 'Observações', chegada: 'Data de chegada / atracação', previsao_atracacao: 'Previsão de atracação', saida: 'Saída', cais: 'Berço', hora_pratico: 'Hora do prático', hora_amarracao: 'Hora da amarração', inicio_manobra: 'Início da manobra', termino_manobra: 'Término da manobra', bordo: 'Bordo de atracação', calado_proa: 'Calado proa', calado_popa: 'Calado popa', cabecos: 'Cabeços', pratico: 'Prático', rebocadores: 'Rebocadores', ton_movimentada: 'Toneladas movimentadas', cargas: 'Produtos',
+var ROTULO = {equipamento: 'Equipamento de movimentação', passageiros: 'Passageiros', tripulantes: 'Tripulantes', inicio_operacao: 'Início da operação', fim_operacao: 'Fim da operação', contra_bordo_de: 'Contra bordo de', navio: 'Nome da embarcação', nacionalidade: 'Bandeira / porto de matrícula', imo: 'IMO', cbo: 'CBO', comprimento: 'Comprimento', tipo_embarcacao: 'Tipo de embarcação', dwt: 'Porte bruto (DWT)', gt: 'Arqueação bruta (GT)', calado: 'Calado máximo', agencia: 'Agência', operador: 'Operador', carga: 'Carga', operacao: 'Operação', origem_destino: 'Origem / destino', porto_anterior: 'Porto anterior', proximo_porto: 'Próximo porto', ton_prevista: 'Toneladas previstas', nr_livro: 'Nº no livro', observacoes: 'Observações', chegada: 'Data de chegada / atracação', previsao_atracacao: 'Previsão de atracação', saida: 'Saída', cais: 'Berço', hora_pratico: 'Hora do prático', hora_amarracao: 'Hora da amarração', inicio_manobra: 'Início da manobra', termino_manobra: 'Término da manobra', bordo: 'Bordo de atracação', calado_proa: 'Calado proa', calado_popa: 'Calado popa', cabecos: 'Cabeços', pratico: 'Prático', rebocadores: 'Rebocadores', ton_movimentada: 'Toneladas movimentadas', cargas: 'Produtos',
   d_hora_pratico: 'Desatracação · hora do prático', d_hora_amarracao: 'Desatracação · largada do último cabo', d_inicio_manobra: 'Desatracação · início da manobra', d_termino_manobra: 'Desatracação · término da manobra', d_bordo: 'Desatracação · bordo', d_calado_proa: 'Desatracação · calado proa', d_calado_popa: 'Desatracação · calado popa', d_cabecos: 'Desatracação · cabeços', d_pratico: 'Desatracação · prático', d_rebocadores: 'Desatracação · rebocadores'};
 
 /* ---------- produtos da embarcação (uma "linha" por produto) ----------
@@ -303,7 +306,7 @@ function paraApi_(o) {
     agencia: String(o.agencia), operador: String(o.operador), carga: String(o.carga), operacao: String(o.operacao), origem_destino: String(o.origem_destino),
     porto_anterior: String(o.porto_anterior), proximo_porto: String(o.proximo_porto),
     chegada: prevL ? (d('chegada_conf') || d('prev_chegada') || d('atrac')) : (d('atrac') || d('chegada_conf') || d('prev_chegada')),
-    previsao_atracacao: d('prev_atrac'), inicio_operacao: d('inicio_operacao'), fim_operacao: d('fim_operacao'),
+    previsao_atracacao: d('prev_atrac'), inicio_operacao: d('inicio_operacao'), fim_operacao: d('fim_operacao'), equipamento: String(o.equipamento || ''), passageiros: n('passageiros'), tripulantes: n('tripulantes'),
     saida: desat ? (d('desatrac') || d('prev_saida')) : d('prev_saida'),
     contra_bordo_de: String(o.cb_de || ''),
     cais: caisTxt_(prevL ? vazio_(o.prev_cais) ? o.cais : o.prev_cais : vazio_(o.cais) ? o.prev_cais : o.cais),
@@ -446,7 +449,7 @@ function permissao_(u, sitAtual, sitNova) {
 
 /* ---------- gravação ---------- */
 function ehHora_(k) { return /^(d_)?hora_|_manobra$/.test(k); }
-function ehNum_(k) { return ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prevista', 'ton_movimentada'].indexOf(k) >= 0; }
+function ehNum_(k) { return ['comprimento', 'dwt', 'gt', 'calado', 'calado_proa', 'calado_popa', 'd_calado_proa', 'd_calado_popa', 'ton_prevista', 'ton_movimentada', 'passageiros', 'tripulantes'].indexOf(k) >= 0; }
 function ehData_(k) { return k === 'chegada' || k === 'saida' || k === 'previsao_atracacao' || k === 'inicio_operacao' || k === 'fim_operacao'; }
 function paraCelula_(k, v) {
   v = v == null ? '' : v;
@@ -519,7 +522,7 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
     d.itens.forEach(function (x) { if ((!o || x.id !== o.id) && String(x.cbo).trim() === f('cbo')) throw erro('O CBO ' + f('cbo') + ' já está registrado para ' + String(x.navio).trim() + '.'); });
   }
   if (mexeu('tipo_embarcacao') && f('tipo_embarcacao') !== '' && TIPOS_EMB.indexOf(f('tipo_embarcacao')) < 0) throw erro('Tipo de embarcação inválido. Escolha um da lista.');
-  var faixa = {dwt: [100, 600000, 'Porte bruto (DWT)'], gt: [10, 400000, 'Arqueação bruta (GT)'], comprimento: [5, 450, 'Comprimento'], calado: [0.5, 25, 'Calado'], calado_proa: [0.5, 25, 'Calado proa'], calado_popa: [0.5, 25, 'Calado popa'], d_calado_proa: [0.5, 25, 'Calado proa na saída'], d_calado_popa: [0.5, 25, 'Calado popa na saída'], ton_prevista: [0, 500000, 'Toneladas previstas'], ton_movimentada: [0, 500000, 'Toneladas movimentadas']};
+  var faixa = {passageiros: [0, 10000, 'Passageiros'], tripulantes: [0, 3000, 'Tripulantes'], dwt: [100, 600000, 'Porte bruto (DWT)'], gt: [10, 400000, 'Arqueação bruta (GT)'], comprimento: [5, 450, 'Comprimento'], calado: [0.5, 25, 'Calado'], calado_proa: [0.5, 25, 'Calado proa'], calado_popa: [0.5, 25, 'Calado popa'], d_calado_proa: [0.5, 25, 'Calado proa na saída'], d_calado_popa: [0.5, 25, 'Calado popa na saída'], ton_prevista: [0, 500000, 'Toneladas previstas'], ton_movimentada: [0, 500000, 'Toneladas movimentadas']};
   Object.keys(faixa).forEach(function (k) {
     if (!mexeu(k) || f(k) === '') return;
     var n = toNum(f(k)); if (n === '' || n < faixa[k][0] || n > faixa[k][1]) throw erro(faixa[k][2] + ' fora do normal (' + String(f(k)) + '). Confira o valor e a vírgula.');
@@ -700,6 +703,69 @@ function log_(u, acao, id, navio, sit, resumo) {
   s.getRange(s.getLastRow(), 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
 }
 
+/* ---------- paralisações (Etapa 4): uma linha por paralisação, na aba PARALISACOES ---------- */
+var MOTIVOS_PARAL = ['Chuva', 'Quebra ou falta de equipamento', 'Falta de carga ou de caminhões', 'Aguardando documentação ou liberação', 'Aguardando ordem do armador ou do cliente', 'Troca de turno ou refeição', 'Vento ou condição do mar', 'Falta de mão de obra ou greve', 'Outros'];
+var CAB_PARAL = ['ID', 'ID da embarcação', 'Embarcação', 'Início', 'Fim', 'Duração (min)', 'Motivo', 'Observações', 'Registrado por', 'Registrado em'];
+function abaParal_() {
+  var ss = ss_(), s = ss.getSheetByName(ABA_PARAL);
+  if (!s) { s = ss.insertSheet(ABA_PARAL); s.appendRow(CAB_PARAL); s.setFrozenRows(1); s.setColumnWidth(3, 200); s.setColumnWidth(7, 260); s.setColumnWidth(8, 300); }
+  return s;
+}
+function podeParal_(u) { return u.admin || u.etapas.indexOf('movimentacao') >= 0 || u.etapas.indexOf('desatracacao') >= 0; }
+function linhaParal_(v) {
+  var ini = ms_(fmtData(v[3])), fim = v[4] === '' ? null : ms_(fmtData(v[4]));
+  return {id: String(v[0]), embarcacao_id: String(v[1]), navio: String(v[2]), inicio: fmtData(v[3]), fim: v[4] === '' ? '' : fmtData(v[4]), duracao: ini && fim ? Math.round((fim - ini) / 60000) : '', motivo: String(v[6]), obs: String(v[7]), por: String(v[8])};
+}
+function listarParal_(u, b) {
+  if (!podeParal_(u)) throw erro('Você não tem permissão para ver as paralisações.');
+  var s = abaParal_(), v = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, CAB_PARAL.length).getValues() : [], out = [];
+  v.forEach(function (x) { if (x[0] !== '' && (!b.id || String(x[1]) === String(b.id))) out.push(linhaParal_(x)); });
+  return {ok: true, itens: out, motivos: MOTIVOS_PARAL};
+}
+function salvarParal_(u, b) {
+  if (!podeParal_(u)) throw erro('Você não tem permissão para registrar paralisações.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var d = ler_(), o = d.porId[b.embarcacao_id]; if (!o) throw erro('Embarcação não encontrada.');
+    if (o.sit !== 'atracados' && o.sit !== 'desatracados') throw erro('Só dá para registrar paralisação de embarcação atracada ou já desatracada.');
+    var ini = ms_(b.inicio), fim = b.fim ? ms_(b.fim) : null, motivo = String(b.motivo || '').trim(), obs = String(b.obs || '').trim().slice(0, 300);
+    if (!ini) throw erro('Informe quando a paralisação começou.');
+    if (b.fim && !fim) throw erro('Data e hora do fim inválidas.');
+    if (fim && fim < ini) throw erro('O fim da paralisação não pode ser antes do início.');
+    if (MOTIVOS_PARAL.indexOf(motivo) < 0) throw erro('Escolha o motivo da paralisação.');
+    if (motivo === 'Outros' && !obs) throw erro('Em "Outros", descreva o motivo nas observações.');
+    var at = ms_(fmtData(o.atrac)), sd = o.sit === 'desatracados' ? ms_(fmtData(o.desatrac)) : null;
+    if (at && ini < at) throw erro('A paralisação não pode começar antes da atracação.');
+    if (sd && ini > sd) throw erro('A paralisação não pode começar depois da desatracação.');
+    if (sd && fim && fim > sd) throw erro('A paralisação não pode terminar depois da desatracação.');
+    var s = abaParal_(), agora = new Date(), id = String(b.id || ''), row = 0;
+    if (id) {
+      var ids = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 2).getValues() : [];
+      for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id && String(ids[i][1]) === String(o.id)) { row = i + 2; break; }
+      if (!row) throw erro('Paralisação não encontrada.');
+    } else id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    var arr = [id, o.id, String(o.navio).trim(), new Date(ini), fim ? new Date(fim) : '', fim ? Math.round((fim - ini) / 60000) : '', motivo, obs, u.nome, agora];
+    if (row) { var ant = s.getRange(row, 9, 1, 2).getValues()[0]; arr[8] = ant[0] || u.nome; arr[9] = ant[1] || agora; s.getRange(row, 1, 1, arr.length).setValues([arr]); }
+    else { s.appendRow(arr); row = s.getLastRow(); }
+    s.getRange(row, 4, 1, 2).setNumberFormat('dd/MM/yyyy HH:mm'); s.getRange(row, 10).setNumberFormat('dd/MM/yyyy HH:mm');
+    log_(u, b.id ? 'alterou paralisação' : 'registrou paralisação', o.id, o.navio, SIT[o.sit], motivo + ' · ' + fmtData(new Date(ini)) + (fim ? ' a ' + fmtData(new Date(fim)) : ' (em andamento)'));
+    return {ok: true, id: id};
+  } finally { lock.releaseLock(); }
+}
+function excluirParal_(u, b) {
+  if (!podeParal_(u)) throw erro('Você não tem permissão para excluir paralisações.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = abaParal_(), v = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, CAB_PARAL.length).getValues() : [];
+    for (var i = 0; i < v.length; i++) if (String(v[i][0]) === String(b.id)) {
+      s.deleteRow(i + 2);
+      log_(u, 'excluiu paralisação', v[i][1], v[i][2], '', String(v[i][6]) + ' · ' + fmtData(v[i][3]));
+      return {ok: true};
+    }
+    throw erro('Paralisação não encontrada.');
+  } finally { lock.releaseLock(); }
+}
+
 /* ---------- gestão de usuários pelo site (somente administrador) ---------- */
 var ETAPAS_TODAS = ['previsao', 'fundeio', 'atracacao', 'movimentacao', 'desatracacao'];
 function soAdmin_(u) { if (!u.admin) throw erro('Só o administrador pode gerenciar usuários.'); }
@@ -835,6 +901,9 @@ function doPost(e) {
       case 'usuario_ativo': return json(ativoUsuario_(u, b));
       case 'links_salvar': return json(salvarLinks_(u, b));
       case 'historico': return json(historico_(b));
+      case 'paral_lista': return json(listarParal_(u, b));
+      case 'paral_salvar': return json(salvarParal_(u, b));
+      case 'paral_excluir': return json(excluirParal_(u, b));
       case 'sair': CacheService.getScriptCache().remove('tk:' + b.token); return json({ok: true});
     }
     return json({ok: false, erro: 'Ação desconhecida.'});
@@ -854,6 +923,7 @@ function preparar() {
   var ss = ss_(), ui = SpreadsheetApp.getUi();
   if (!ss.getSheetByName(ABA_USU)) { var u = ss.insertSheet(ABA_USU); u.appendRow(['Usuário', 'Nome', 'Cargo', 'E-mail', 'Etapas', 'Administrador', 'Ativo', 'Senha (criptografada)', 'Telefone']); u.setFrozenRows(1); }
   if (!ss.getSheetByName(ABA_LOG)) { var l = ss.insertSheet(ABA_LOG); l.appendRow(['Data/hora', 'Usuário', 'Ação', 'ID', 'Embarcação', 'Situação', 'O que mudou']); l.setFrozenRows(1); }
+  abaParal_();
   instalarGatilho_();   /* data de atualização também para edições feitas direto na planilha */
   var d = ler_();
   var n = Object.keys(usuarios_()).length;
