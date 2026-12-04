@@ -367,3 +367,14 @@ dialog .fcard>div.fg{margin:0;padding:14px;gap:14px 12px}
 .nv-hist input{width:100%}
 .nv-hist .nota{margin:8px 0 0}
 .nv-hist .nota.err{color:#B3261E}
+
+/* Paralisações (Etapa 4) */
+.pl{display:grid;gap:8px;max-height:34vh;overflow:auto;font-size:14px;margin:8px 0}
+.pi{display:flex;justify-content:space-between;gap:10px;align-items:center;border-left:3px solid var(--sun);padding:6px 10px;background:var(--bg);border-radius:0 6px 6px 0}
+.pi span{color:var(--muted);font-size:13px}
+.pi .pa{display:flex;gap:6px;flex:none}
+.pt{text-align:right;font-size:14px}
+.pl-f h3{font-size:15px;margin:12px 0 6px}
+.pl-f .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl-f .fg .w{grid-column:1/-1}
+@media (max-width:640px){.pl-f .fg{grid-template-columns:1fr}.pi{flex-direction:column;align-items:flex-start}}
