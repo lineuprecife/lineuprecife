@@ -14,7 +14,7 @@ var G_REGISTRO = ["cbo"];   /* o "Nº no livro de registro" era o mesmo dado do 
 var G_DATAS = ["chegada","previsao_atracacao","saida","cais","contra_bordo_de"];
 var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manobra","bordo","calado_proa","calado_popa","cabecos","pratico","rebocadores"];
 var G_DMANOBRA = ["d_hora_pratico","d_hora_amarracao","d_inicio_manobra","d_termino_manobra","d_bordo","d_calado_proa","d_calado_popa","d_cabecos","d_pratico","d_rebocadores"];
-var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS), fundeio:G_IDENT.concat(G_DATAS), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao"], desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao"].concat(G_DMANOBRA)};
+var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS), fundeio:G_IDENT.concat(G_DATAS), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"], desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_DMANOBRA)};
 var OPS_SERV = ["DRAGAGEM","ABASTECIMENTO","OP. MILITAR","PESQUISA","REPARO"];
 var CONHECER_AGORA = null;   /* reexecuta a busca da embarcação quando o histórico completo termina de carregar */
 var SUG_CAMPOS = ["navio","nacionalidade","agencia","operador","carga","origem_destino","porto_anterior","proximo_porto","pratico","rebocadores","cliente"], SUG_CACHE = null;
@@ -76,6 +76,7 @@ function pode(atual, nova, campo){ var p = permCampos(atual, nova); return !!p &
 function podeEditar(s){ return !!permCampos(sitKey(s), sitKey(s)); }
 function podeExcluir(s){ return EDIT.admin || (sitKey(s) === "rascunhos" && tem("previsao")); }
 function podeCriar(sit){ return EDIT.admin || tem(SIT_ETAPA[sit]); }
+function podeParal(){ return EDIT.admin || tem("movimentacao") || tem("desatracacao"); }
 function podeAviso(){ return EDIT.admin || tem("previsao") || tem("atracacao"); }
 function verRascunhos(){ return EDIT.on && (EDIT.admin || tem("previsao")); }
 
@@ -278,6 +279,7 @@ var BICO_FUNDEIO = bico('<path d="M9 9V5.4a1.2 1.2 0 0 1 1.2-1.2h3.6A1.2 1.2 0 0
 var BICO_ATRACADO = bico('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M15.8 12.2h5.2M15.8 12.2v8"/><circle cx="16.9" cy="10.5" r="1.15" fill="currentColor" stroke="none"/>');   /* o mesmo da aba Atracados */
 var BICO_OPER = bico('<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.6l1.7-2.1"/><path d="M20 20v-4.5h-4.5"/>');
 var BICO_SAIDA = bico('<path d="M5.4 12.2V8.6a1.1 1.1 0 0 1 1.1-1.1h3.6a1.1 1.1 0 0 1 1.1 1.1v3.6"/><path d="M2.6 12.2h11.2l-1.5 4.7a1.4 1.4 0 0 1-1.3.9H5.4a1.4 1.4 0 0 1-1.3-.9z"/><path d="M16.6 13.4h5M19.2 10.8l2.6 2.6-2.6 2.6"/>');   /* o mesmo da aba Desatracados */
+var BICO_PARAL = bico('<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>');
 var BICO_LIXO = bico('<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/><path d="M10 11v5.5M14 11v5.5"/>');
 var BICO_COPIA = bico('<rect x="9.2" y="9.2" width="11.2" height="11.2" rx="2.3"/><path d="M5.6 14.8H5.2A1.7 1.7 0 0 1 3.5 13.1V5.2A1.7 1.7 0 0 1 5.2 3.5h7.9a1.7 1.7 0 0 1 1.7 1.7v.4"/>');   /* duplicar: copiar dados para uma nova escala */
 function botoes(s){
@@ -290,6 +292,7 @@ function botoes(s){
   if(k === "previstos"){ if(mover("fundeados")) h += bi("fundear", BICO_FUNDEIO, "Registrar fundeio", "pri"); if(mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação"); }
   if(k === "fundeados" && mover("atracados")) h += bi("atracar", BICO_ATRACADO, "Registrar atracação", "pri");
   if(k === "atracados"){ if(pode(k, k, "ton_movimentada")) h += bi("operacao", BICO_OPER, "Atualizar operação"); if(mover("desatracados")) h += bi("desatracar", BICO_SAIDA, "Registrar desatracação", "pri"); }
+  if((k === "atracados" || k === "desatracados") && podeParal()) h += bi("paral", BICO_PARAL, "Paralisações da operação");
   if(k !== "rascunhos" && k !== "previstos") h += k === "desatracados" ? bi("ficha-desatracacao", BICO_PRINT, "Ficha de manobra de desatracação") : bi("ficha-atracacao", BICO_PRINT, "Ficha de manobra de atracação");
   if(k === "desatracados" && opcoesNovo().length) h += bi("duplicar", BICO_COPIA, "Nova escala desta embarcação (copiar os dados)");
   if(k !== "rascunhos" && podeEditar(s)) h += bi("editar", BICO_EDIT, "Editar");
@@ -491,10 +494,10 @@ function bloco(id, sit, opt){
         {t:"Dados da embarcação (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
         {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
-  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Horários da operação", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
+  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Horários e equipamento", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]}, {t:"Passageiros e tripulantes (cruzeiros)", opc:1, fe:1, c:[["passageiros","Passageiros",{t:"num"}], ["tripulantes","Tripulantes",{t:"num"}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "desatracacao") return {id:"desatracacao", t:"Desatracação", secs:[
     {t:"Saída", c:[["saida","Data e hora da saída (desatracação)",{t:"dt",req:1,agora:1,def:"now"}], ["ton_movimentada","Toneladas finais, por produto",{t:"mov",w:1,comp:1}]]},
-    {t:"Horários da operação", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}]]},
+    {t:"Horários e equipamento", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}], ["equipamento","Equipamento usado na movimentação",{w:1}]]}, {t:"Passageiros e tripulantes (cruzeiros)", opc:1, fe:1, c:[["passageiros","Passageiros",{t:"num"}], ["tripulantes","Tripulantes",{t:"num"}]]},
     {t:"Manobra de desatracação", c:manobraCampos("d_"), man:1, fe:1},
     {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
 }
@@ -948,7 +951,7 @@ function abrirForm(cfg){
       if(!/^\d{4}\/\d{2}$/.test(v.cbo)) marcar("cbo", "Use o formato 0000/26.", erros);
       else { var outro = todosRegistros().filter(function(r){ return r.id !== ctx.id && String(r.cbo||"").trim() === v.cbo; })[0]; if(outro) marcar("cbo", "O CBO " + v.cbo + " já é de " + outro.navio + ".", erros); }
     }
-    var faixa = {comprimento:[5,450], calado:[0.5,25], calado_proa:[0.5,25], calado_popa:[0.5,25], d_calado_proa:[0.5,25], d_calado_popa:[0.5,25], ton_prevista:[0,500000], ton_movimentada:[0,500000]};
+    var faixa = {comprimento:[5,450], calado:[0.5,25], calado_proa:[0.5,25], calado_popa:[0.5,25], d_calado_proa:[0.5,25], d_calado_popa:[0.5,25], ton_prevista:[0,500000], ton_movimentada:[0,500000], passageiros:[0,10000], tripulantes:[0,3000]};
     Object.keys(faixa).forEach(function(k){
       if(!v[k]) return; var n = parseFloat(String(v[k]).replace(/\./g, "").replace(",", "."));
       if(isNaN(n) || n < faixa[k][0] || n > faixa[k][1]) marcar(k, "Valor fora do normal. Confira o número e a vírgula.", erros);
@@ -1321,6 +1324,38 @@ function openHist(s){
     E("hl").innerHTML = j.itens.length ? j.itens.map(function(i){ return '<div class="hi"><b>'+esc(i.em)+'</b> · '+esc(i.usuario)+' · '+esc(i.acao)+(i.resumo ? '<br><span>'+esc(i.resumo)+'</span>' : "")+'</div>'; }).join("") : "Nenhum registro ainda.";
   }, function(e){ E("hl").textContent = e.message; });
 }
+/* ---- Paralisações (Etapa 4): cada parada da operação, com motivo e duração; ficam na aba PARALISACOES ---- */
+function duraTxt(m){ if(m === "" || m == null) return "em andamento"; m = +m; var h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min"; }
+function openParal(s){
+  var d = dlg('<h2>Paralisações</h2><p><b>'+esc(s.navio)+'</b> · cada parada da operação, com motivo e duração (opcional)</p><div id="pl" class="pl">Carregando…</div><div class="pl-f" id="plf"></div><div class="msg" id="plmsg"></div><div class="btns"><button class="btn" data-x type="button">Fechar</button></div>', true);
+  var motivos = [], itens = [], edit = null;
+  function lista(){
+    var tot = 0; itens.forEach(function(i){ if(i.duracao !== "") tot += +i.duracao; });
+    E("pl").innerHTML = itens.length ? itens.map(function(i){ return '<div class="pi"><div><b>'+esc(i.motivo)+'</b> · '+esc(duraTxt(i.duracao))+'<br><span>'+esc(i.inicio)+(i.fim ? " até "+esc(i.fim) : " · sem hora de fim")+(i.obs ? " · "+esc(i.obs) : "")+'</span></div><div class="pa"><button class="btn" type="button" data-pe="'+esc(i.id)+'">Editar</button><button class="btn dng" type="button" data-pd="'+esc(i.id)+'">Excluir</button></div></div>'; }).join("") + '<div class="pt">Total parado: <b>'+esc(duraTxt(tot))+'</b></div>' : "Nenhuma paralisação registrada.";
+  }
+  function form(x){
+    edit = x || null; x = x || {};
+    var ops = '<option value="">Escolha o motivo</option>' + motivos.map(function(m){ return '<option'+(m === x.motivo ? " selected" : "")+'>'+esc(m)+'</option>'; }).join("");
+    E("plf").innerHTML = '<h3>'+(edit ? "Editar paralisação" : "Nova paralisação")+'</h3><div class="fg"><label><span>Motivo</span><select id="pl_m">'+ops+'</select></label>' +
+      '<label><span>Início</span><div class="inl"><input type="datetime-local" id="pl_i" value="'+esc(dtIn(x.inicio))+'"><button type="button" class="agora" data-pa="pl_i">Agora</button></div></label>' +
+      '<label><span>Fim (deixe vazio se ainda parada)</span><div class="inl"><input type="datetime-local" id="pl_f" value="'+esc(dtIn(x.fim))+'"><button type="button" class="agora" data-pa="pl_f">Agora</button></div></label>' +
+      '<label class="w"><span>Observações</span><input id="pl_o" maxlength="300" value="'+esc(x.obs || "")+'"></label></div><div class="btns">'+(edit ? '<button class="btn" id="pl_c" type="button">Cancelar edição</button>' : "")+'<button class="btn pri" id="pl_s" type="button">'+(edit ? "Salvar alteração" : "Registrar paralisação")+'</button></div>';
+    if(E("pl_c")) E("pl_c").onclick = function(){ form(null); };
+    E("pl_s").onclick = function(){
+      E("pl_s").disabled = true; say("plmsg", "Salvando…");
+      post({acao:"paral_salvar", id:edit ? edit.id : "", embarcacao_id:s.id, motivo:E("pl_m").value, inicio:dtOut(E("pl_i").value), fim:dtOut(E("pl_f").value), obs:E("pl_o").value}).then(function(){ say("plmsg", ""); toast("Paralisação salva."); carregar(); }, function(e){ E("pl_s").disabled = false; say("plmsg", e.message, true); });
+    };
+  }
+  function carregar(){
+    post({acao:"paral_lista", id:s.id}).then(function(j){ motivos = j.motivos || []; itens = j.itens || []; lista(); form(null); }, function(e){ E("pl").textContent = e.message; });
+  }
+  d.addEventListener("click", function(e){
+    var a = e.target.closest("[data-pa]"); if(a){ E(a.getAttribute("data-pa")).value = agoraDt(); return; }
+    var pe = e.target.closest("[data-pe]"); if(pe){ var x = itens.filter(function(i){ return i.id === pe.getAttribute("data-pe"); })[0]; if(x) form(x); return; }
+    var pd = e.target.closest("[data-pd]"); if(pd && confirm("Excluir esta paralisação?")){ post({acao:"paral_excluir", id:pd.getAttribute("data-pd")}).then(function(){ toast("Paralisação excluída."); carregar(); }, function(er){ say("plmsg", er.message, true); }); }
+  });
+  carregar();
+}
 function askDel(s){
   var rasc = sitKey(s) === "rascunhos";
   var d = dlg('<h2>'+(rasc ? "Descartar rascunho?" : "Excluir embarcação?")+'</h2><p><b>'+esc(s.navio)+'</b> será removida do banco. Não dá para desfazer.'+(rasc ? "" : ' (Para só encerrar, registre a desatracação.)')+'</p><div class="msg" id="dmsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn dng" id="dgo" type="button">'+(rasc ? "Descartar" : "Excluir")+'</button></div>');
@@ -1355,6 +1390,7 @@ window.addEventListener("load", function(){
     if(a === "editar") editar(s, {preValidar:sitKey(s) === "rascunhos" ? "previstos" : ""});
     else if(a === "excluir") askDel(s);
     else if(a === "duplicar") duplicar(s);
+    else if(a === "paral") openParal(s);
     else if(a === "ficha-atracacao" || a === "ficha-desatracacao") abrirFicha(s, a === "ficha-desatracacao" ? "desatracacao" : "atracacao");
     else avancar(s, a);
   });
