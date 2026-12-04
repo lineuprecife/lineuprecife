@@ -14,7 +14,7 @@ var G_REGISTRO = ["cbo"];   /* o "Nº no livro de registro" era o mesmo dado do 
 var G_DATAS = ["chegada","previsao_atracacao","saida","cais","contra_bordo_de"];
 var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manobra","bordo","calado_proa","calado_popa","cabecos","pratico","rebocadores"];
 var G_DMANOBRA = ["d_hora_pratico","d_hora_amarracao","d_inicio_manobra","d_termino_manobra","d_bordo","d_calado_proa","d_calado_popa","d_cabecos","d_pratico","d_rebocadores"];
-var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS), fundeio:G_IDENT.concat(G_DATAS), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes"], desatracacao:["saida","ton_movimentada","observacoes"].concat(G_DMANOBRA)};
+var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS), fundeio:G_IDENT.concat(G_DATAS), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao"], desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao"].concat(G_DMANOBRA)};
 var OPS_SERV = ["DRAGAGEM","ABASTECIMENTO","OP. MILITAR","PESQUISA","REPARO"];
 var CONHECER_AGORA = null;   /* reexecuta a busca da embarcação quando o histórico completo termina de carregar */
 var SUG_CAMPOS = ["navio","nacionalidade","agencia","operador","carga","origem_destino","porto_anterior","proximo_porto","pratico","rebocadores","cliente"], SUG_CACHE = null;
@@ -491,9 +491,10 @@ function bloco(id, sit, opt){
         {t:"Dados da embarcação (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
         {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
-  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
+  if(id === "operacao") return {id:"operacao", t:"Operação", secs:[{t:"Movimentação de carga", c:[["ton_movimentada","Toneladas movimentadas, por produto",{t:"mov",w:1}]]}, {t:"Horários da operação", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}]]}, {t:"Previsão de saída e observações", fe:1, opc:1, c:[["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "desatracacao") return {id:"desatracacao", t:"Desatracação", secs:[
     {t:"Saída", c:[["saida","Data e hora da saída (desatracação)",{t:"dt",req:1,agora:1,def:"now"}], ["ton_movimentada","Toneladas finais, por produto",{t:"mov",w:1,comp:1}]]},
+    {t:"Horários da operação", opc:1, c:[["inicio_operacao","Início da movimentação de carga",{t:"dt",agora:1}], ["fim_operacao","Fim da movimentação de carga",{t:"dt",agora:1}]]},
     {t:"Manobra de desatracação", c:manobraCampos("d_"), man:1, fe:1},
     {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
 }
@@ -968,6 +969,10 @@ function abrirForm(cfg){
       var at = t("chegada");
       if(at && Object.prototype.hasOwnProperty.call(v, "chegada") && at > agora + 2 * 36e5) avs.push("A data e hora da atracação está no futuro.");
       if(v.saida && at && t("saida") < at) marcar("saida", "A previsão de saída não pode ser antes da atracação.", erros);
+      var io = t("inicio_operacao"), fo = t("fim_operacao");
+      if(io && at && io < at) marcar("inicio_operacao", "O início da operação não pode ser antes da atracação.", erros);
+      if(io && fo && fo < io) marcar("fim_operacao", "O fim da operação não pode ser antes do início.", erros);
+      if(fo && fo > agora + 2 * 36e5) avs.push("O fim da operação está no futuro.");
       if(v.cais && !ehCB(v.cais)){ var oc = ocupacao(ctx.id), ks = caisKeys(v.cais), b = ks.filter(function(k){ return oc[k]; })[0]; if(b && Object.prototype.hasOwnProperty.call(v, "chegada")) avs.push("O berço " + b + " está ocupado por " + oc[b][0] + ". Se ele já saiu, registre primeiro a desatracação dele."); }
       if(!embSimples(val("nacionalidade"), val("comprimento")) && (cfg.avanco || Object.prototype.hasOwnProperty.call(v, "hora_pratico"))){
         if(!ordemHoras([v.hora_pratico, v.inicio_manobra, v.hora_amarracao, v.termino_manobra])) avs.push("Confira os horários da manobra: estão fora de ordem ou passam de 6 horas.");
@@ -978,6 +983,10 @@ function abrirForm(cfg){
       var ch = t("chegada"), sd = v.saida ? parseDate(v.saida) : null;
       if(sd && ch && +sd < ch) marcar("saida", "A saída não pode ser antes da atracação" + (rec.chegada ? " (" + fmt(rec.chegada) + ")" : "") + ".", erros);
       if(sd && +sd > agora + 2 * 36e5) avs.push("A data e hora da saída está no futuro.");
+      var io2 = t("inicio_operacao"), fo2 = t("fim_operacao");
+      if(io2 && ch && io2 < ch) marcar("inicio_operacao", "O início da operação não pode ser antes da atracação.", erros);
+      if(io2 && fo2 && fo2 < io2) marcar("fim_operacao", "O fim da operação não pode ser antes do início.", erros);
+      if(fo2 && sd && fo2 > +sd) marcar("fim_operacao", "O fim da operação não pode ser depois da saída.", erros);
       if(cfg.avanco) faltaSaida(function(k){ return k === "operacao" ? opVal() : k === "carga" ? (lnValidas().length ? "ok" : "") : val(k); }, lnValidas()).forEach(function(x){
         if(x[0] === "_linhas") marcar("_linhas", "Para registrar a saída, preencha: " + x[1] + ".", erros); else pedir(x[0], x[1], "Obrigatório para registrar a saída.");
       });
