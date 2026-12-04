@@ -110,7 +110,21 @@ var ROTULO = {contra_bordo_de: 'Contra bordo de', navio: 'Nome da embarcação',
    Ficam em JSON na coluna "Cargas (detalhe)". As colunas antigas (Carga, Modalidade, Operador, Tonelagens, Procedência) são
    preenchidas sozinhas a partir das linhas, então a planilha continua legível. Embarcação antiga, sem JSON, é lido a partir delas.
    O CLIENTE nunca vai para a página pública (veja lista_). */
-var EMBS_ = [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'], ['Big Bags', 'BB'], ['Carga Geral', 'CG']];
+var EMBS_ = [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'], ['Big Bags', 'BB'], ['Carga Geral', 'CG'], ['Contêiner', 'CT']];   /* Etapa 2: CT entra no fim, para não mudar a ordem das siglas já salvas */
+
+/* Etapa 2 das estatísticas: produtos padronizados. PRODUTOS_PADRAO é a lista oficial; ALIAS_PROD_ recolhe as grafias antigas e abreviadas
+   (a chave é o texto sem acento, em maiúsculas, só letras e números). Produto fora da lista continua valendo, só que como "outro produto". */
+var PRODUTOS_PADRAO = ['AÇÚCAR', 'BARRILHA', 'BOBINAS DE AÇO', 'CLÍNQUER', 'COMBUSTÍVEL', 'CONTÊINERES', 'DIVERSOS', 'ETANOL', 'FERTILIZANTE', 'MALTE-CEVADA', 'MILHO', 'PRODUTOS SIDERÚRGICOS', 'SULFATO', 'TRIGO', 'TRILHOS'];
+var ALIAS_PROD_ = {'ACUCAR': 'AÇÚCAR', 'MALTE': 'MALTE-CEVADA', 'MALTE CEVADA': 'MALTE-CEVADA', 'MALTE DE CEVADA': 'MALTE-CEVADA', 'FERTILIZANTES': 'FERTILIZANTE', 'FERTILIZ': 'FERTILIZANTE',
+  'BOB ACO': 'BOBINAS DE AÇO', 'BOBINA DE ACO': 'BOBINAS DE AÇO', 'BOBINAS ACO': 'BOBINAS DE AÇO', 'BOBINAS': 'BOBINAS DE AÇO', 'COMBUSTIVEIS': 'COMBUSTÍVEL', 'COMBUST': 'COMBUSTÍVEL',
+  'CLINQUER': 'CLÍNQUER', 'TRILHO': 'TRILHOS', 'CONTEINER': 'CONTÊINERES', 'CONTAINER': 'CONTÊINERES', 'CONTAINERS': 'CONTÊINERES', 'PRODUTO SIDERURGICO': 'PRODUTOS SIDERÚRGICOS', 'ALCOOL': 'ETANOL'};
+function chaveProd_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function produtoPadrao_(p) {
+  var k = chaveProd_(p); if (!k) return String(p == null ? '' : p);
+  if (ALIAS_PROD_[k]) return ALIAS_PROD_[k];
+  for (var i = 0; i < PRODUTOS_PADRAO.length; i++) if (chaveProd_(PRODUTOS_PADRAO[i]) === k) return PRODUTOS_PADRAO[i];
+  return String(p);
+}
 function embSigla_(t) {
   var n = norm(t).toUpperCase().replace(/\s+/g, ' '), st = n.replace(/(ES|S)$/, '');
   for (var i = 0; i < EMBS_.length; i++) if (n === EMBS_[i][1] || st === norm(EMBS_[i][0]).toUpperCase().replace(/(ES|S)$/, '')) return EMBS_[i][1];
@@ -120,14 +134,14 @@ function embOrdem_(g) { for (var i = 0; i < EMBS_.length; i++) if (EMBS_[i][1] =
 function parseCargaTxt_(txt) {   /* "BARRILHA (GRANEL SÓLIDO) [500 T] / DIVERSOS (CARGA GERAL)" -> lista (formato antigo da coluna Carga) */
   return String(txt == null ? '' : txt).split(/\s+\/\s+/).map(function (part) {
     part = part.trim(); if (!part) return null;
-    var u = '', pu = '', t = '', mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
+    var u = '', pu = '', t = '', teu = '', mq = /^(.*?)\s*\[([^\[\]]*)\]$/.exec(part);
     if (mq) {
-      var ok = mq[2].split(/\s*·\s*/).every(function (x) { var m = /^([\d.,]+)\s*(T\/UN|UN|T)$/i.exec(x.trim()); if (!m) return false; var kk = m[2].toUpperCase(); if (kk === 'UN') u = toNum(m[1]); else if (kk === 'T/UN') pu = toNum(m[1]); else t = toNum(m[1]); return true; });
-      if (ok && mq[1]) part = mq[1]; else { u = ''; pu = ''; t = ''; }
+      var ok = mq[2].split(/\s*·\s*/).every(function (x) { var m = /^([\d.,]+)\s*(T\/UN|UN|TEU|T)$/i.exec(x.trim()); if (!m) return false; var kk = m[2].toUpperCase(); if (kk === 'UN') u = toNum(m[1]); else if (kk === 'T/UN') pu = toNum(m[1]); else if (kk === 'TEU') teu = toNum(m[1]); else t = toNum(m[1]); return true; });
+      if (ok && mq[1]) part = mq[1]; else { u = ''; pu = ''; t = ''; teu = ''; }
     }
     var e = [], m2 = /^(.*?)\s*\(([^()]*)\)$/.exec(part);
     if (m2) { var sg = m2[2].split(/\s*\+\s*/).map(embSigla_); if (m2[1] && sg.length && sg.every(function (x) { return x; })) { e = sg; part = m2[1]; } }
-    return {p: part, e: e, u: u, pu: pu, t: t};
+    return {p: part, e: e, u: u, pu: pu, t: t, teu: teu};
   }).filter(Boolean);
 }
 function sentDe_(v) { var t = norm(v); return /^(d|desc|import)/.test(t) ? 'D' : /^(e|emb|export)/.test(t) ? 'E' : ''; }
@@ -136,7 +150,7 @@ function normLinha_(l) {
   l = l || {};
   var n = function (v) { var x = toNum(v); return x === '' ? '' : Math.round(x * 1000) / 1000; };
   var e = (Array.isArray(l.e) ? l.e : []).map(embSigla_).filter(function (x, j, a) { return x && a.indexOf(x) === j; }).sort(function (a, b) { return embOrdem_(a) - embOrdem_(b); });
-  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: txt_(l.p, 80).toUpperCase(), e: e, u: n(l.u), pu: n(l.pu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80)};
+  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: produtoPadrao_(txt_(l.p, 80).toUpperCase()), e: e, u: n(l.u), pu: n(l.pu), teu: n(l.teu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80)};
 }
 function normLinhas_(arr, desat) {
   var L = (Array.isArray(arr) ? arr : []).map(normLinha_).filter(function (l) { return l.p; }), usados = {};
@@ -154,7 +168,7 @@ function linhasDe_(o) {
   if (!comCarga_(o.operacao)) return [];
   var sent = /^exportacao/.test(norm(o.operacao)) ? 'E' : 'D', op = String(o.operador || '').trim(), od = String(o.origem_destino || '').trim();
   var prev = toNum(o.ton_prev), mov = o.sit === 'desatracados' ? (toNum(o.ton_final) !== '' ? toNum(o.ton_final) : toNum(o.ton_mov)) : toNum(o.ton_mov);
-  L = parseCargaTxt_(o.carga).map(function (r, i) { return {id: 'l' + (i + 1), s: sent, p: r.p, e: r.e, u: r.u, pu: r.pu, t: r.t, m: '', cli: '', op: op, od: od}; });
+  L = parseCargaTxt_(o.carga).map(function (r, i) { return {id: 'l' + (i + 1), s: sent, p: r.p, e: r.e, u: r.u, pu: r.pu, teu: r.teu, t: r.t, m: '', cli: '', op: op, od: od}; });
   if (L.length === 1) { if (L[0].t === '' && prev !== '') L[0].t = prev; if (mov !== '') L[0].m = mov; }
   return L.map(normLinha_);
 }
@@ -171,7 +185,7 @@ function derivarCarga_(L, atual) {
   var D = {};
   if (!L.length) { D.carga = ''; D.ton_prevista = ''; D.ton_movimentada = ''; return D; }   /* sem produtos (serviço ou rascunho): a operação e o operador seguem o que foi informado */
   D.carga = L.map(function (l) {
-    var q = []; if (l.u !== '') q.push(fmtBR_(l.u) + ' UN'); if (l.u !== '' && l.pu !== '') q.push(fmtBR_(l.pu) + ' T/UN'); if (l.t !== '') q.push(fmtBR_(l.t) + ' T');
+    var q = []; if (l.u !== '') q.push(fmtBR_(l.u) + ' UN'); if (l.u !== '' && l.pu !== '') q.push(fmtBR_(l.pu) + ' T/UN'); if (l.t !== '') q.push(fmtBR_(l.t) + ' T'); if (l.teu !== '') q.push(fmtBR_(l.teu) + ' TEU');
     return l.p + (l.e.length ? ' (' + l.e.map(function (g) { return EMBS_[embOrdem_(g)][0].toUpperCase(); }).join(' + ') + ')' : '') + (q.length ? ' [' + q.join(' · ') + ']' : '');
   }).join(' / ');
   var d = L.some(function (l) { return l.s === 'D'; }), e = L.some(function (l) { return l.s === 'E'; });
@@ -185,7 +199,7 @@ function derivarCarga_(L, atual) {
 }
 function compactaLinha_(l, publico) {
   var c = {id: l.id, s: l.s, p: l.p};
-  ['e', 'u', 'pu', 't', 'm', 'cli', 'op', 'od'].forEach(function (k) {
+  ['e', 'u', 'pu', 'teu', 't', 'm', 'cli', 'op', 'od'].forEach(function (k) {
     var v = l[k]; if (k === 'cli' && publico) return;   /* o cliente só vai para quem entrou */
     if (v === '' || v == null || (Array.isArray(v) && !v.length)) return; c[k] = v;
   });
@@ -469,7 +483,7 @@ function validar_(d, o, sitNova, reg, f, mexidos, avancando) {
       if (sitNova === 'previstos' && !(l.t > 0)) throw erro('Informe as toneladas previstas de "' + l.p + '".');
     });
   }
-  if (mexeu('cargas')) L.forEach(function (l) { ['t', 'm'].forEach(function (k) { if (l[k] !== '' && (l[k] < 0 || l[k] > 500000)) throw erro('Toneladas de "' + l.p + '" fora do normal (' + l[k] + '). Confira o valor e a vírgula.'); }); });
+  if (mexeu('cargas')) L.forEach(function (l) { ['t', 'm'].forEach(function (k) { if (l[k] !== '' && (l[k] < 0 || l[k] > 500000)) throw erro('Toneladas de "' + l.p + '" fora do normal (' + l[k] + '). Confira o valor e a vírgula.'); }); if (l.teu !== '' && (l.teu < 0 || l.teu > 100000)) throw erro('TEU de "' + l.p + '" fora do normal (' + l.teu + '). Confira o valor.'); });
   if (avancando) {   /* cadastrando ou avançando de etapa: cada etapa exige o que a define */
     var falta = [], exige = function (ok, nome) { if (!ok) falta.push(nome); };
     if (sitNova === 'previstos') {
