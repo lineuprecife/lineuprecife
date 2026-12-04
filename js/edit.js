@@ -489,10 +489,9 @@ function bloco(id, sit, opt){
   }
   if(id === "fundeio") return {id:"fundeio", t:"Chegada", secs:[{t:"Chegada ao fundeio", c:[["chegada","Chegada confirmada (fundeio)",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço previsto",{t:"cais"}]]}, {t:"Previsões", fe:1, opc:1, c:[["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}]]}, {t:"Observações", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}]};
   if(id === "atracacao"){
-    var m = manobraCampos("");
+    var m = manobraCampos("").map(function(f){ var o = {g:"man"}, k, a = f[2] || {}; for(k in a) o[k] = a[k]; return [f[0], f[1], o]; });   /* g:"man" = campo da manobra (some em embarcação pequena) */
     return {id:"atracacao", t:"Atracação", secs:[
-      {t:"Atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]]},
-      {t:"Manobra de atracação", c:m, man:1, fe:1}].concat(opt && opt.ficha ? [
+      {t:"Atracação e manobra", subt:"Manobra de atracação", c:[["chegada","Data e hora da atracação",{t:"dt",req:1,agora:1,def:"now"}], ["cais","Berço atracado",{t:"cais",req:1}], ["cbo","CBO (Carimbo)",{t:"cbo",h:1}]].concat(m)}].concat(opt && opt.ficha ? [
         {t:"Dados da embarcação (saem na ficha)", c:[["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}]]},
         {t:"Observações da manobra (saem na ficha)", fe:1, opc:1, c:[["observacoes","Observações",{t:"ta",w:1}]]}] : [])};
   }
@@ -611,11 +610,15 @@ function cardHtml(titulo, campos, rec, ctx, o){
   o = o || {};
   var cheio = campos.some(function(f){ var v = rec[f[0]]; return v != null && String(v).trim() !== ""; });
   var aberto = !o.fe || cheio || (o.man && ctx.avanco), ic = infoCard(titulo);
-  return '<details class="fcard" data-tone="'+ic[0]+'"'+(o.man ? ' data-man="1"' : "")+(aberto ? " open" : "")+'><summary>'+
+  var ehMan = function(f){ return !!(f[2] && f[2].g === "man"); };
+  var base = o.subt ? campos.filter(function(f){ return !ehMan(f); }) : campos, man = o.subt ? campos.filter(ehMan) : [];
+  var corpo = base.map(function(f){ return campoHtml(f, rec, ctx); }).join("");
+  if(man.length) corpo += '<div class="msub" data-man="1"><div class="msub-h"><span class="msub-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICO_CARD.bussola+'</svg></span><b>'+esc(o.subt)+'</b></div>'+man.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div>';
+  return '<details class="fcard" data-tone="'+ic[0]+'"'+(o.man ? ' data-man="1"' : "")+(o.subt ? ' data-mancard="1"' : "")+(aberto ? " open" : "")+'><summary>'+
     '<span class="ci" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ICO_CARD[ic[1]]+'</svg></span>'+
     '<span class="cm"><span class="cl"><span class="ct">'+esc(titulo)+'</span>'+(o.opc ? '<span class="co">opcional</span>' : "")+'</span>'+
     '<span class="ch">'+esc(campos.map(function(f){ return f[1]; }).join(" · "))+'</span></span><span class="cn" aria-hidden="true"></span></summary>'+
-    '<div class="fg">'+campos.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div></details>';
+    '<div class="fg">'+corpo+'</div></details>';
 }
 function paneHtml(b, rec, ctx){
   var h = b.info ? '<p class="info">'+b.info+'</p>' : "";
@@ -635,7 +638,7 @@ function abrirForm(cfg){
   var ctx = {id:s ? s.id : "", avanco:!!cfg.avanco, herda:!!cfg.herda, ocupados:cfg.acoes[0].sit === "atracados"};
   var blocos = cfg.blocos.map(function(b){
     var ok = function(f){ return destPerm.todos || destPerm.set[f[0]]; };
-    b.secs = b.secs.map(function(sc){ return {t:sc.t, man:sc.man, fe:sc.fe, opc:sc.opc, c:sc.c.filter(ok)}; }).filter(function(sc){ return sc.c.length; });
+    b.secs = b.secs.map(function(sc){ return {t:sc.t, subt:sc.subt, man:sc.man, fe:sc.fe, opc:sc.opc, c:sc.c.filter(ok)}; }).filter(function(sc){ return sc.c.length; });
     if(b.mais) b.mais = b.mais.filter(ok);
     return b;
   }).filter(function(b){ return b.secs.length || (b.mais && b.mais.length); });
@@ -670,7 +673,7 @@ function abrirForm(cfg){
   /* --- contador "preenchidos/total" no cabeçalho de cada cartão --- */
   function contar(){
     Array.prototype.forEach.call(d.querySelectorAll(".fcard"), function(cd){
-      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ return !lb.hidden; }), n = 0;
+      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ var mb = lb.closest("[data-man]"); return !lb.hidden && !(mb && mb.style.display === "none"); }), n = 0;
       labs.forEach(function(lb){
         if(Array.prototype.some.call(lb.querySelectorAll("input:not([type=checkbox]):not([readonly]),select,textarea"), function(x){ return String(x.value || "").trim() !== ""; })) n++;
       });
@@ -1281,7 +1284,7 @@ function fichaAposSalvar(id, sit, tipo, n){   /* espera a lista atualizada (a le
   else toast("Registrado. Para imprimir, use o botão da ficha no cartão da embarcação.", true);
 }
 function fichaVinculo(d, F, s, tipo){
-  var rec = s ? s.rec : {}, des = tipo === "desatracacao", p = des ? "d_" : "", card = d.querySelector("details[data-man]");
+  var rec = s ? s.rec : {}, des = tipo === "desatracacao", p = des ? "d_" : "", card = d.querySelector("details[data-man], details[data-mancard]");
   if(!card || typeof fchCroqui !== "function") return;
   var box = document.createElement("div"); box.className = "fch-prev";
   box.innerHTML = '<div class="fch-prev-h"><b>Prévia na ficha de ' + (des ? "desatracação" : "atracação") + '</b><span>atualiza enquanto você preenche</span></div><div class="fch-prev-c"></div><div class="fch-prev-f" aria-live="polite"></div>';
