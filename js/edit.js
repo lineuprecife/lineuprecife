@@ -6,7 +6,7 @@ var EDIT = {on:false, token:"", usuario:"", nome:"", cargo:"", etapas:[], admin:
 var SITS = [["rascunhos","Rascunho","Rascunho (ainda não publicado)"],["previstos","Previsto","Prevista (publicada no MEP)"],["fundeados","Fundeado","Fundeada (esperando no mar)"],["atracados","Atracado","Atracada (no berço)"],["desatracados","Desatracado","Desatracada (já saiu)"]];
 var SIT_ETAPA = {rascunhos:"previsao", previstos:"previsao", fundeados:"fundeio", atracados:"atracacao", desatracados:"desatracacao"};
 var ORDEM = {rascunhos:0, previstos:1, fundeados:2, atracados:3, desatracados:4};
-var PASSOS = [["rascunhos","Rascunho"],["previstos","Prevista"],["fundeados","Fundeada"],["atracados","Atracada"],["desatracados","Desatrac."]];
+var PASSOS = [["rascunhos","Rascunho"],["previstos","Prevista"],["fundeados","Fundeada"],["atracados","Atracada"],["desatracados","Desatracada"]];
 var ETAPA_NOME = {previsao:"Previsão", fundeio:"Ao largo", atracacao:"Atracação", movimentacao:"Movimentação", desatracacao:"Desatracação"};
 /* Quais campos cada etapa pode alterar (igual ao que o servidor aplica) */
 var G_IDENT = ["navio","nacionalidade","imo","comprimento","tipo_embarcacao","dwt","gt","calado","agencia","operador","carga","operacao","origem_destino","porto_anterior","proximo_porto","ton_prevista","observacoes","cargas"];
@@ -577,12 +577,42 @@ function campoHtml(f, rec, ctx){
 /* Cada assunto vira um cartão recolhível. Começa aberto o que é essencial; fica recolhido o que é opcional
    (campo "fe:1" na seção) — a menos que já tenha algo preenchido, que a manobra seja o passo da vez ou que haja erro. */
 var MAIS_GRUPOS = {nacionalidade:"Características da embarcação", comprimento:"Características da embarcação", tipo_embarcacao:"Características da embarcação", dwt:"Características da embarcação", gt:"Características da embarcação", calado:"Características da embarcação", porto_anterior:"Características da embarcação", proximo_porto:"Características da embarcação"};
+/* Cada assunto tem a sua cor e o seu ícone (só visual: não muda nenhum dado). A cor vem de data-tone; as cores ficam em css/edit-premium.css. */
+var ICO_CARD = {
+  navio:'<path d="M3 18.5c1.4 1 2.8 1 4.2 0s2.8-1 4.2 0 2.8 1 4.2 0 2.8-1 4.2 0"/><path d="M4.5 14.5 6 9.5h12l1.5 5z"/><path d="M9.5 9.5V6h5v3.5"/>',
+  caixa:'<path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8"/><path d="M12 12.5v8"/>',
+  pino:'<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  ancora:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14"/><path d="M8.5 10.5h7"/><path d="M4.5 14c.4 3.6 3.4 7 7.5 7s7.100-3.400 7.500-7"/>',
+  bussola:'<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>',
+  gente:'<circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9" r="2.400"/><path d="M17 14c2.500 0 4.500 1.900 4.500 4.500"/>',
+  nota:'<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8.500 12h7M8.500 16h5"/>',
+  relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+  saida:'<path d="M10 4H5v16h5"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/>',
+  agenda:'<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
+  troca:'<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>'
+};
+function infoCard(t){   /* título do cartão -> [cor, ícone] */
+  t = String(t || "").toLowerCase();
+  if(/^manobra/.test(t)) return ["man", "bussola"];
+  if(/passageiro/.test(t)) return ["pax", "gente"];
+  if(/chegada|ber[cç]o/.test(t)) return ["ber", "pino"];
+  if(/previs/.test(t)) return ["ber", "agenda"];
+  if(/observa/.test(t)) return ["obs", "nota"];
+  if(/hor[aá]rio|equipamento/.test(t)) return ["op", "relogio"];
+  if(/movimenta/.test(t)) return ["op", "troca"];
+  if(/opera[cç][aã]o|produto/.test(t)) return ["op", "caixa"];
+  if(/^sa[ií]da/.test(t)) return ["sai", "saida"];
+  if(/atraca/.test(t)) return ["ber", "ancora"];
+  return ["id", "navio"];
+}
 function cardHtml(titulo, campos, rec, ctx, o){
   o = o || {};
   var cheio = campos.some(function(f){ var v = rec[f[0]]; return v != null && String(v).trim() !== ""; });
-  var aberto = !o.fe || cheio || (o.man && ctx.avanco);
-  return '<details class="fcard"'+(o.man ? ' data-man="1"' : "")+(aberto ? " open" : "")+'><summary><span class="ct">'+esc(titulo)+'</span>'+(o.opc ? '<span class="co">opcional</span>' : "")+
-    '<span class="ch">'+esc(campos.map(function(f){ return f[1]; }).join(" · "))+'</span><span class="cn" aria-hidden="true"></span></summary>'+
+  var aberto = !o.fe || cheio || (o.man && ctx.avanco), ic = infoCard(titulo);
+  return '<details class="fcard" data-tone="'+ic[0]+'"'+(o.man ? ' data-man="1"' : "")+(aberto ? " open" : "")+'><summary>'+
+    '<span class="ci" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ICO_CARD[ic[1]]+'</svg></span>'+
+    '<span class="cm"><span class="cl"><span class="ct">'+esc(titulo)+'</span>'+(o.opc ? '<span class="co">opcional</span>' : "")+'</span>'+
+    '<span class="ch">'+esc(campos.map(function(f){ return f[1]; }).join(" · "))+'</span></span><span class="cn" aria-hidden="true"></span></summary>'+
     '<div class="fg">'+campos.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div></details>';
 }
 function paneHtml(b, rec, ctx){
