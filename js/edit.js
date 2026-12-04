@@ -478,10 +478,12 @@ function manobraCampos(p){   /* mesma ordem da ficha de manobra: horários, bord
 function bloco(id, sit, opt){
   var pre = sit === "rascunhos" || sit === "previstos";
   if(id === "dados"){
-    var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["agencia","Agência de navegação",{pub:1,h:1}]], c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
-    var secsD = [{t:"Identificação", c:c}, {t:"Operação e produtos", c:c2}];
+    /* Identificação e características da embarcação ficam num cartão só (eram dois: o segundo vinha recolhido) */
+    var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["nacionalidade","Bandeira (país)",{t:"pais"}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["agencia","Agência de navegação",{pub:1,h:1}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]],
+      c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
+    var secsD = [{t:"Identificação e características", c:c}, {t:"Operação e produtos", c:c2}];
     if(pre) secsD.push({t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]});
-    var mais = [["nacionalidade","Bandeira (país)",{t:"pais"}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]];
+    var mais = [];
     if(pre) mais.push(["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]);
     return {id:"dados", t:"Embarcação", secs:secsD, mais:mais};
   }
