@@ -10,6 +10,10 @@
      · Rodapé fixo            = Cancelar / ação principal
    ===================================================================================== */
 
+/* O que o sistema marca como escondido (hidden) tem de ficar escondido em qualquer tela: no celular, regras de layout
+   estavam reexibindo campos (ex.: produtos, Descarga/Embarque) em operação de passageiros */
+dialog [hidden]{display:none!important}
+
 /* ---------- Animações (só quando a pessoa não pediu menos movimento) ---------- */
 @keyframes pmDlgIn{from{opacity:0;transform:translateY(20px) scale(.965)}to{opacity:1;transform:none}}
 @keyframes pmSheetIn{from{transform:translateY(100%)}to{transform:none}}
