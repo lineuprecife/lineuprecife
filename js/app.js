@@ -337,7 +337,8 @@ var BCOL = {
   prevCais:[/^previsao de cais/], cais:[/^cais atracado/,/^cais$/],
   comp:[/^compr/], calado:[/^calado/], agencia:[/^agencia/], operador:[/^operador/], carga:[/^carga$/], mod:[/^modalidade/],
   origem:[/^proced|destino/], anterior:[/^porto anterior/], proximo:[/^proximo porto/],
-  prev:[/^tonelagem prevista/], mov:[/^tonelagem movimentada/], final:[/^tonelagem final/]
+  prev:[/^tonelagem prevista/], mov:[/^tonelagem movimentada/], final:[/^tonelagem final/],
+  paxD:[/^passageiros desembarcados/], paxE:[/^passageiros embarcados/], triD:[/^tripulantes desembarcados/], triE:[/^tripulantes embarcados/]
 };
 function bancoCols(rows){
   for(var i=0;i<Math.min(rows.length,6);i++){
@@ -404,7 +405,8 @@ function mapBanco(rows){
       navio: navio, cbo: g("cbo"), imo: imoLimpo(g("imo")),
       comp: g("comp"), calado: g("calado"), agencia: g("agencia"), operador: g("operador"), carga: g("carga"),
       mod: g("mod").toUpperCase(), origem: g("origem"), anterior: g("anterior"), proximo: g("proximo"),
-      prev: toNum(g("prev")), mov: toNum(desat ? g("final") : g("mov")), tipo: ""
+      prev: toNum(g("prev")), mov: toNum(desat ? g("final") : g("mov")), tipo: "",
+      pd: toNum(g("paxD")), pe: toNum(g("paxE")), td: toNum(g("triD")), te: toNum(g("triE"))   /* navio de passageiros: pessoas, não toneladas */
     };
     s.id = sit+"-"+(idx+1); s.row = idx+1; s.raw = r; s.modRaw = s.mod;
     if(s.mod!=="IMPORTAÇÃO" && s.mod!=="EXPORTAÇÃO" && !s.prev){
@@ -504,6 +506,12 @@ function imoLink(imo){
   return '<a class="imo-link" href="' + IMO_MAPA_URL.replace("{imo}", n) + '" target="_blank" rel="noopener noreferrer" title="Ver esta embarcação ao vivo no mapa">' + esc(n) + '</a>';
 }
 function dt(v){ return '<span class="dt">'+esc(fmt(v))+'</span>'; }   /* data inteira numa linha só: quem quebra é o rótulo, não a data */
+/* Navio de passageiros: no lugar das toneladas, mostra quantas pessoas desembarcaram e embarcaram */
+function paxEh(s){ return normH(s.modRaw) === "passageiros" || normH(s.tipo) === "passageiros"; }
+function paxHtml(s){
+  function linha(rot, d, e){ return (d || e) ? '<div style="margin-bottom:4px"><span class="meta">'+rot+'</span><div style="white-space:nowrap"><span class="sent d" title="Desembarque">↓</span><b>'+num(d)+'</b> <span class="sent e" title="Embarque">↑</span><b>'+num(e)+'</b></div></div>' : ""; }
+  return linha("Passageiros", s.pd, s.pe) + linha("Tripulantes", s.td, s.te) || '<span class="meta">Movimentação de passageiros</span>';
+}
 function rowBase(s,lista){
   var prevList = lista==="rascunhos" || lista==="previstos" || lista==="fundeados", special = !!s.tipo;
   var pct = s.prev>0 ? Math.min(100,Math.round((s.mov||0)/s.prev*100)) : 0;
@@ -534,6 +542,7 @@ function rowBase(s,lista){
     when = (s.chegada?'<div>Atracação '+dt(s.chegada)+'</div>':'')+(s.saida?'<div>Saída '+dt(s.saida)+'</div>':'<div class="meta">Saída não informada</div>');
     if(!special && (s.mov||s.prev)) prog = '<div><b>'+num(s.mov||s.prev)+'</b> t movimentadas</div>'+(s.mov ? subtotHtml(s,"m") : subtotHtml(s));
   }
+  if(paxEh(s)) prog = paxHtml(s);   /* passageiros: pessoas, não toneladas */
   return '<div class="row">'+
     '<div class="c-berth berth-n'+(s.cais.length>3?' sm':'')+'"'+(ehCB(s.cais)?' title="Berço '+esc(caisBase(s.cais))+' · a contra bordo (atracada ao lado de outra embarcação)"':'')+'><small>BERÇO</small>'+(s.cais?esc(s.cais):"—")+'</div>'+
     '<div class="c-ship"><div class="ship">'+bandeiraHtml(s.nacionalidade)+esc(s.navio)+'</div><div class="specs">'+meta.join("")+'</div></div>'+
@@ -541,7 +550,7 @@ function rowBase(s,lista){
       '<div class="c-cargo"><span class="lab">Carga</span>'+cargo+'</div>'+
       '<div class="c-who who"><span class="lab">Agência</span><b>'+esc(s.agencia||"Não informada")+'</b>'+((special||!ops.length) && (ops.length||s.operador) ? '<span class="meta">Operador: '+esc(ops.length ? ops.join(" / ") : s.operador)+'</span>' : '')   /* sem operador (ex.: operação sem carga): não mostra nada */+'</div>'+
       '<div class="c-when when"><span class="lab">Datas</span>'+when+'</div>'+
-      '<div class="c-prog prog"><span class="lab">'+esc(HEADS[lista][5])+'</span>'+prog+'</div>'+
+      '<div class="c-prog prog"><span class="lab">'+esc(paxEh(s) ? "Passageiros e tripulantes" : HEADS[lista][5])+'</span>'+prog+'</div>'+
     '</div></div>';
 }
 /* matches() e fsort() ficam em js/filtros.js */
