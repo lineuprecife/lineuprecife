@@ -82,7 +82,7 @@ function podeAviso(){ return EDIT.admin || tem("previsao") || tem("atracacao"); 
 function verRascunhos(){ return EDIT.on && (EDIT.admin || tem("previsao")); }
 
 /* ---- Regras de negócio usadas para ajudar e evitar erro ---- */
-function ehPass(op){ return normH(op) === "passageiros"; }   /* navio de passageiros: tem operador, não tem produtos nem toneladas; conta pessoas */
+function ehPass(op){ return /passageir|cruzeir/.test(normH(op)); }   /* navio de passageiros: tem operador, não tem produtos nem toneladas; conta pessoas */
 var PAX_NOTA = "Informe o número de pessoas, não toneladas. Antes da chegada é o previsto; depois, atualize com o número real. Pode ser 0.";
 function paxCampos(g){   /* g: marca os campos como grupo "pax" dentro do cartão da operação */
   var o = function(w){ var r = {t:"num"}; if(w) r.w = 1; if(g) r.g = g; return r; };
@@ -996,6 +996,7 @@ function abrirForm(cfg){
       if(obrig && !v[c.k]) marcar(c.k, o.req ? "Obrigatório." : "Obrigatório para publicar no MEP.", erros);
     });
     if(serv && F("operacao") && !v.operacao) marcar("operacao", "Diga qual é o serviço.", erros);
+    if(serv && v.operacao && ehPass(v.operacao)) marcar("operacao", "Passageiros não é serviço: use o botão Passageiros.", erros);
     /* produtos: cada um com descarga ou embarque; para publicar, também as toneladas */
     if(lnBox && modo === "CARGA" && dest !== "rascunhos"){
       var Lv = lnValidas(), vis = {};

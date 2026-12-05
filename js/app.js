@@ -508,7 +508,7 @@ function imoLink(imo){
 }
 function dt(v){ return '<span class="dt">'+esc(fmt(v))+'</span>'; }   /* data inteira numa linha só: quem quebra é o rótulo, não a data */
 /* Navio de passageiros: no lugar das toneladas, mostra quantas pessoas desembarcaram e embarcaram */
-function paxEh(s){ return normH(s.modRaw) === "passageiros" || normH(s.tipo) === "passageiros"; }
+function paxEh(s){ return /passageir|cruzeir/.test(normH(s.modRaw)) || /passageir|cruzeir/.test(normH(s.tipo)); }
 function paxHtml(s){
   function linha(rot, d, e, t){ return (d || e || t) ? '<div style="margin-bottom:4px"><span class="meta">'+rot+'</span>'+((d || e) ? '<div style="white-space:nowrap"><span class="sent d" title="Desembarque">↓</span><b>'+num(d)+'</b> <span class="sent e" title="Embarque">↑</span><b>'+num(e)+'</b></div>' : "")+(t ? '<div class="meta">'+num(t)+' em trânsito</div>' : "")+'</div>' : ""; }
   return linha("Passageiros", s.pd, s.pe, s.pt) + linha("Tripulantes", s.td, s.te, s.tt) || '<span class="meta">Movimentação de passageiros</span>';
