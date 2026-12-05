@@ -15,7 +15,7 @@ var G_DATAS = ["chegada","previsao_atracacao","saida","cais","contra_bordo_de"];
 var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manobra","bordo","calado_proa","calado_popa","cabecos","pratico","rebocadores"];
 var G_DMANOBRA = ["d_hora_pratico","d_hora_amarracao","d_inicio_manobra","d_termino_manobra","d_bordo","d_calado_proa","d_calado_popa","d_cabecos","d_pratico","d_rebocadores"];
 var G_PAX = ["pax_desemb","pax_emb","pax_transito","trip_desemb","trip_emb","trip_transito"];   /* navio de passageiros: pessoas (previsto antes da chegada, real depois) */
-var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS, G_PAX), fundeio:G_IDENT.concat(G_DATAS, G_PAX), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_PAX), desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_PAX).concat(G_DMANOBRA)};
+var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS, G_PAX), fundeio:G_IDENT.concat(G_DATAS, G_PAX), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"], G_PAX), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_PAX), desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_PAX).concat(G_DMANOBRA)};
 var OPS_SERV = ["DRAGAGEM","ABASTECIMENTO","OP. MILITAR","PESQUISA","REPARO"];
 var CONHECER_AGORA = null;   /* reexecuta a busca da embarcação quando o histórico completo termina de carregar */
 var SUG_CAMPOS = ["navio","nacionalidade","agencia","operador","carga","origem_destino","porto_anterior","proximo_porto","pratico","rebocadores","cliente"], SUG_CACHE = null;
@@ -83,11 +83,13 @@ function verRascunhos(){ return EDIT.on && (EDIT.admin || tem("previsao")); }
 
 /* ---- Regras de negócio usadas para ajudar e evitar erro ---- */
 function ehPass(op){ return normH(op) === "passageiros"; }   /* navio de passageiros: tem operador, não tem produtos nem toneladas; conta pessoas */
-function secPax(){
-  return {t:"Passageiros e tripulantes", g:"pass", nota:"Informe o número de pessoas, não toneladas. Antes da chegada é o previsto; depois, atualize com o número real. Pode ser 0.", c:[
-    ["pax_desemb","Desembarque de passageiros",{t:"num"}], ["pax_emb","Embarque de passageiros",{t:"num"}], ["pax_transito","Passageiros em trânsito (continuam a bordo)",{t:"num",w:1}],
-    ["trip_desemb","Desembarque de tripulantes",{t:"num"}], ["trip_emb","Embarque de tripulantes",{t:"num"}], ["trip_transito","Tripulantes em trânsito (continuam a bordo)",{t:"num",w:1}]]};
+var PAX_NOTA = "Informe o número de pessoas, não toneladas. Antes da chegada é o previsto; depois, atualize com o número real. Pode ser 0.";
+function paxCampos(g){   /* g: marca os campos como grupo "pax" dentro do cartão da operação */
+  var o = function(w){ var r = {t:"num"}; if(w) r.w = 1; if(g) r.g = g; return r; };
+  return [["pax_desemb","Desembarque de passageiros",o()], ["pax_emb","Embarque de passageiros",o()], ["pax_transito","Passageiros em trânsito (continuam a bordo)",o(1)],
+          ["trip_desemb","Desembarque de tripulantes",o()], ["trip_emb","Embarque de tripulantes",o()], ["trip_transito","Tripulantes em trânsito (continuam a bordo)",o(1)]];
 }
+function secPax(){ return {t:"Passageiros e tripulantes", g:"pass", nota:PAX_NOTA, c:paxCampos()}; }   /* cartão próprio: só onde a janela não tem o cartão da operação (ex.: etapa de movimentação) */
 function comCarga(op){ return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(normH(op)); }   /* "importação + exportação": a mesma embarcação descarrega e embarca */
 function ehServico(op){ return !!String(op||"").trim() && !comCarga(op); }
 
@@ -488,8 +490,7 @@ function bloco(id, sit, opt){
     /* Identificação e características da embarcação ficam num cartão só (eram dois: o segundo vinha recolhido) */
     var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["nacionalidade","Bandeira (país)",{t:"pais"}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["agencia","Agência de navegação",{pub:1,h:1}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]],
       c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
-    var secsD = [{t:"Identificação e características", c:c}, {t:"Operação e produtos", g:"opr", c:c2}];
-    if(pre || sit === "fundeados") secsD.push(secPax());   /* previsto antes de atracar; depois de atracado, o número vai na aba Operação */
+    var secsD = [{t:"Identificação e características", c:c}, {t:"Operação e produtos", g:"opr", subp:"Passageiros e tripulantes", nota:PAX_NOTA, c:c2.concat(paxCampos("pax"))}];   /* passageiros: operador e números no mesmo cartão */
     if(pre) secsD.push({t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]});
     var mais = [];
     if(pre) mais.push(["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]);
@@ -618,15 +619,18 @@ function cardHtml(titulo, campos, rec, ctx, o){
   o = o || {};
   var cheio = campos.some(function(f){ var v = rec[f[0]]; return v != null && String(v).trim() !== ""; });
   var aberto = !o.fe || cheio || (o.man && ctx.avanco), ic = infoCard(titulo);
-  var ehMan = function(f){ return !!(f[2] && f[2].g === "man"); };
-  var base = o.subt ? campos.filter(function(f){ return !ehMan(f); }) : campos, man = o.subt ? campos.filter(ehMan) : [];
+  var gr = function(f){ return (f[2] && f[2].g) || ""; };
+  var emMan = function(f){ return !!o.subt && gr(f) === "man"; }, emPax = function(f){ return !!o.subp && gr(f) === "pax"; };
+  var base = campos.filter(function(f){ return !emMan(f) && !emPax(f); }), man = campos.filter(emMan), px = campos.filter(emPax);
+  var svg = function(n, t){ return '<svg viewBox="0 0 24 24" width="'+t+'" height="'+t+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICO_CARD[n]+'</svg>'; };
   var corpo = base.map(function(f){ return campoHtml(f, rec, ctx); }).join("");
-  if(man.length) corpo += '<div class="msub" data-man="1"><div class="msub-h"><span class="msub-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICO_CARD.bussola+'</svg></span><b>'+esc(o.subt)+'</b></div>'+man.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div>';
+  if(man.length) corpo += '<div class="msub" data-man="1"><div class="msub-h"><span class="msub-i" aria-hidden="true">'+svg("bussola", 17)+'</span><b>'+esc(o.subt)+'</b></div>'+man.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div>';
+  if(px.length) corpo += '<div class="msub pax" data-pax="1"><div class="msub-h"><span class="msub-i" aria-hidden="true">'+svg("gente", 17)+'</span><b>'+esc(o.subp)+'</b></div>'+(o.nota ? '<p class="cnota">'+esc(o.nota)+'</p>' : "")+px.map(function(f){ return campoHtml(f, rec, ctx); }).join("")+'</div>';
   return '<details class="fcard" data-tone="'+ic[0]+'"'+(o.man ? ' data-man="1"' : "")+(o.subt ? ' data-mancard="1"' : "")+(o.g ? ' data-g="'+o.g+'"' : "")+(aberto ? " open" : "")+'><summary>'+
-    '<span class="ci" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ICO_CARD[ic[1]]+'</svg></span>'+
+    '<span class="ci" aria-hidden="true">'+svg(ic[1], 22)+'</span>'+
     '<span class="cm"><span class="cl"><span class="ct">'+esc(titulo)+'</span>'+(o.opc ? '<span class="co">opcional</span>' : "")+'</span>'+
     '<span class="ch">'+esc(campos.map(function(f){ return f[1]; }).join(" · "))+'</span></span><span class="cn" aria-hidden="true"></span></summary>'+
-    '<div class="fg">'+(o.nota ? '<p class="cnota">'+esc(o.nota)+'</p>' : "")+corpo+'</div></details>';
+    '<div class="fg">'+(o.nota && !o.subp ? '<p class="cnota">'+esc(o.nota)+'</p>' : "")+corpo+'</div></details>';
 }
 function paneHtml(b, rec, ctx){
   var h = b.info ? '<p class="info">'+b.info+'</p>' : "";
@@ -644,9 +648,15 @@ function abrirForm(cfg){
   var s = cfg.s, rec = s ? s.rec : {}, atual = s ? sitKey(s) : "", destPerm = permCampos(atual, cfg.acoes[0].sit);
   if(!destPerm){ toast("Você não é responsável por esta etapa.", true); return; }
   var ctx = {id:s ? s.id : "", avanco:!!cfg.avanco, herda:!!cfg.herda, ocupados:cfg.acoes[0].sit === "atracados"};
+  var visto = {};   /* campos de passageiros aparecem uma vez só por janela (no cartão da operação; senão, no cartão próprio) */
   var blocos = cfg.blocos.map(function(b){
     var ok = function(f){ return destPerm.todos || destPerm.set[f[0]]; };
-    b.secs = b.secs.map(function(sc){ return {t:sc.t, subt:sc.subt, g:sc.g, nota:sc.nota, man:sc.man, fe:sc.fe, opc:sc.opc, c:sc.c.filter(ok)}; }).filter(function(sc){ return sc.c.length; });
+    var novoPax = function(f){ if(G_PAX.indexOf(f[0]) < 0) return true; if(visto[f[0]]) return false; visto[f[0]] = 1; return true; };
+    b.secs = b.secs.map(function(sc){
+      var c = sc.c.filter(ok);
+      if(sc.subp && !c.some(function(f){ return !(f[2] && f[2].g === "pax"); })) c = [];   /* quem só mexe nos números fica com o cartão próprio da etapa */
+      return {t:sc.t, subt:sc.subt, subp:sc.subp, g:sc.g, nota:sc.nota, man:sc.man, fe:sc.fe, opc:sc.opc, c:c.filter(novoPax)};
+    }).filter(function(sc){ return sc.c.length; });
     if(b.mais) b.mais = b.mais.filter(ok);
     return b;
   }).filter(function(b){ return b.secs.length || (b.mais && b.mais.length); });
@@ -681,7 +691,7 @@ function abrirForm(cfg){
   /* --- contador "preenchidos/total" no cabeçalho de cada cartão --- */
   function contar(){
     Array.prototype.forEach.call(d.querySelectorAll(".fcard"), function(cd){
-      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ var mb = lb.closest("[data-man]"); return !lb.hidden && !(mb && mb.style.display === "none"); }), n = 0;
+      var labs = Array.prototype.filter.call(cd.querySelectorAll("label[data-k]"), function(lb){ var mb = lb.closest("[data-man]"); return !lb.hidden && !lb.closest("[hidden]") && !(mb && mb.style.display === "none"); }), n = 0;
       labs.forEach(function(lb){
         if(Array.prototype.some.call(lb.querySelectorAll("input:not([type=checkbox]):not([readonly]),select,textarea"), function(x){ return String(x.value || "").trim() !== ""; })) n++;
       });
@@ -735,12 +745,14 @@ function abrirForm(cfg){
   /* passageiros: mostra o cartão de embarque/desembarque (pessoas) e esconde o que é de carga */
   function aplicarModo(){
     var P = modo === "PASS", cs = function(sel, fn){ Array.prototype.forEach.call(d.querySelectorAll(sel), fn); };
+    cs('[data-pax]', function(w){ w.hidden = !P; });
     cs('.fcard[data-g="pass"]', function(c){ c.hidden = !P; });
     cs('.fcard[data-g="carga"]', function(c){ c.hidden = P; });
     ["ton_movimentada", "equipamento"].forEach(function(k){ var l = d.querySelector('label[data-k="' + k + '"]'); if(l) l.hidden = P; });
     var sw = {inicio_operacao:"Início do embarque/desembarque", fim_operacao:"Fim do embarque/desembarque"};
     Object.keys(sw).forEach(function(k){ var sp = d.querySelector("#l_" + k), t = sp && sp.firstChild; if(t && t.nodeType === 3){ if(!sp.dataset.orig) sp.dataset.orig = t.nodeValue; t.nodeValue = P ? sw[k] : sp.dataset.orig; } });
-    cs('.fcard[data-g="opr"] .ct', function(t){ if(!t.dataset.orig) t.dataset.orig = t.textContent; t.textContent = modo === "CARGA" || modo === "" ? t.dataset.orig : "Operação e operador"; });
+    cs('.fcard[data-g="opr"] .ct', function(t){ if(!t.dataset.orig) t.dataset.orig = t.textContent; t.textContent = modo === "PASS" ? "Operação de passageiros" : modo === "SERV" ? "Operação e operador" : t.dataset.orig; });
+    cs('.fcard[data-g="opr"]', function(c){ c.hidden = !Array.prototype.some.call(c.querySelectorAll("label[data-k]"), function(l){ return !l.hidden && !l.closest("[hidden]"); }); });   /* quem só edita os números e a operação não é de passageiros: nada a mostrar */
     cs('.fcard[data-g="hor"] .ct', function(t){ if(!t.dataset.orig) t.dataset.orig = t.textContent; t.textContent = P ? "Horários do embarque e desembarque" : t.dataset.orig; });
   }
   if(seg){
