@@ -338,7 +338,8 @@ var BCOL = {
   comp:[/^compr/], calado:[/^calado/], agencia:[/^agencia/], operador:[/^operador/], carga:[/^carga$/], mod:[/^modalidade/],
   origem:[/^proced|destino/], anterior:[/^porto anterior/], proximo:[/^proximo porto/],
   prev:[/^tonelagem prevista/], mov:[/^tonelagem movimentada/], final:[/^tonelagem final/],
-  paxD:[/^passageiros desembarcados/], paxE:[/^passageiros embarcados/], triD:[/^tripulantes desembarcados/], triE:[/^tripulantes embarcados/]
+  paxD:[/^passageiros desembarcados/], paxE:[/^passageiros embarcados/], triD:[/^tripulantes desembarcados/], triE:[/^tripulantes embarcados/],
+  paxT:[/^passageiros em transito/], triT:[/^tripulantes em transito/]
 };
 function bancoCols(rows){
   for(var i=0;i<Math.min(rows.length,6);i++){
@@ -406,7 +407,7 @@ function mapBanco(rows){
       comp: g("comp"), calado: g("calado"), agencia: g("agencia"), operador: g("operador"), carga: g("carga"),
       mod: g("mod").toUpperCase(), origem: g("origem"), anterior: g("anterior"), proximo: g("proximo"),
       prev: toNum(g("prev")), mov: toNum(desat ? g("final") : g("mov")), tipo: "",
-      pd: toNum(g("paxD")), pe: toNum(g("paxE")), td: toNum(g("triD")), te: toNum(g("triE"))   /* navio de passageiros: pessoas, não toneladas */
+      pd: toNum(g("paxD")), pe: toNum(g("paxE")), td: toNum(g("triD")), te: toNum(g("triE")), pt: toNum(g("paxT")), tt: toNum(g("triT"))   /* navio de passageiros: pessoas, não toneladas */
     };
     s.id = sit+"-"+(idx+1); s.row = idx+1; s.raw = r; s.modRaw = s.mod;
     if(s.mod!=="IMPORTAÇÃO" && s.mod!=="EXPORTAÇÃO" && !s.prev){
@@ -509,8 +510,8 @@ function dt(v){ return '<span class="dt">'+esc(fmt(v))+'</span>'; }   /* data in
 /* Navio de passageiros: no lugar das toneladas, mostra quantas pessoas desembarcaram e embarcaram */
 function paxEh(s){ return normH(s.modRaw) === "passageiros" || normH(s.tipo) === "passageiros"; }
 function paxHtml(s){
-  function linha(rot, d, e){ return (d || e) ? '<div style="margin-bottom:4px"><span class="meta">'+rot+'</span><div style="white-space:nowrap"><span class="sent d" title="Desembarque">↓</span><b>'+num(d)+'</b> <span class="sent e" title="Embarque">↑</span><b>'+num(e)+'</b></div></div>' : ""; }
-  return linha("Passageiros", s.pd, s.pe) + linha("Tripulantes", s.td, s.te) || '<span class="meta">Movimentação de passageiros</span>';
+  function linha(rot, d, e, t){ return (d || e || t) ? '<div style="margin-bottom:4px"><span class="meta">'+rot+'</span>'+((d || e) ? '<div style="white-space:nowrap"><span class="sent d" title="Desembarque">↓</span><b>'+num(d)+'</b> <span class="sent e" title="Embarque">↑</span><b>'+num(e)+'</b></div>' : "")+(t ? '<div class="meta">'+num(t)+' em trânsito</div>' : "")+'</div>' : ""; }
+  return linha("Passageiros", s.pd, s.pe, s.pt) + linha("Tripulantes", s.td, s.te, s.tt) || '<span class="meta">Movimentação de passageiros</span>';
 }
 function rowBase(s,lista){
   var prevList = lista==="rascunhos" || lista==="previstos" || lista==="fundeados", special = !!s.tipo;

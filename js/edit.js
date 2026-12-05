@@ -14,7 +14,8 @@ var G_REGISTRO = ["cbo"];   /* o "Nº no livro de registro" era o mesmo dado do 
 var G_DATAS = ["chegada","previsao_atracacao","saida","cais","contra_bordo_de"];
 var G_MANOBRA = ["hora_pratico","hora_amarracao","inicio_manobra","termino_manobra","bordo","calado_proa","calado_popa","cabecos","pratico","rebocadores"];
 var G_DMANOBRA = ["d_hora_pratico","d_hora_amarracao","d_inicio_manobra","d_termino_manobra","d_bordo","d_calado_proa","d_calado_popa","d_cabecos","d_pratico","d_rebocadores"];
-var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS), fundeio:G_IDENT.concat(G_DATAS), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes","pax_desemb","pax_emb","trip_desemb","trip_emb"], desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes","pax_desemb","pax_emb","trip_desemb","trip_emb"].concat(G_DMANOBRA)};
+var G_PAX = ["pax_desemb","pax_emb","pax_transito","trip_desemb","trip_emb","trip_transito"];   /* navio de passageiros: pessoas (previsto antes da chegada, real depois) */
+var CAMPOS_ETAPA = {previsao:G_IDENT.concat(G_DATAS, G_PAX), fundeio:G_IDENT.concat(G_DATAS, G_PAX), atracacao:G_IDENT.concat(G_REGISTRO, G_DATAS, G_MANOBRA, G_DMANOBRA, ["ton_movimentada"]), movimentacao:["ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_PAX), desatracacao:["saida","ton_movimentada","observacoes","inicio_operacao","fim_operacao","equipamento","passageiros","tripulantes"].concat(G_PAX).concat(G_DMANOBRA)};
 var OPS_SERV = ["DRAGAGEM","ABASTECIMENTO","OP. MILITAR","PESQUISA","REPARO"];
 var CONHECER_AGORA = null;   /* reexecuta a busca da embarcação quando o histórico completo termina de carregar */
 var SUG_CAMPOS = ["navio","nacionalidade","agencia","operador","carga","origem_destino","porto_anterior","proximo_porto","pratico","rebocadores","cliente"], SUG_CACHE = null;
@@ -83,7 +84,9 @@ function verRascunhos(){ return EDIT.on && (EDIT.admin || tem("previsao")); }
 /* ---- Regras de negócio usadas para ajudar e evitar erro ---- */
 function ehPass(op){ return normH(op) === "passageiros"; }   /* navio de passageiros: tem operador, não tem produtos nem toneladas; conta pessoas */
 function secPax(){
-  return {t:"Passageiros e tripulantes", g:"pass", nota:"Informe o número de pessoas, não toneladas. Pode ser 0.", c:[["pax_desemb","Desembarque de passageiros",{t:"num"}], ["pax_emb","Embarque de passageiros",{t:"num"}], ["trip_desemb","Desembarque de tripulantes",{t:"num"}], ["trip_emb","Embarque de tripulantes",{t:"num"}]]};
+  return {t:"Passageiros e tripulantes", g:"pass", nota:"Informe o número de pessoas, não toneladas. Antes da chegada é o previsto; depois, atualize com o número real. Pode ser 0.", c:[
+    ["pax_desemb","Desembarque de passageiros",{t:"num"}], ["pax_emb","Embarque de passageiros",{t:"num"}], ["pax_transito","Passageiros em trânsito (continuam a bordo)",{t:"num",w:1}],
+    ["trip_desemb","Desembarque de tripulantes",{t:"num"}], ["trip_emb","Embarque de tripulantes",{t:"num"}], ["trip_transito","Tripulantes em trânsito (continuam a bordo)",{t:"num",w:1}]]};
 }
 function comCarga(op){ return /^(importacao|exportacao)( \+ (importacao|exportacao))?$/.test(normH(op)); }   /* "importação + exportação": a mesma embarcação descarrega e embarca */
 function ehServico(op){ return !!String(op||"").trim() && !comCarga(op); }
@@ -486,6 +489,7 @@ function bloco(id, sit, opt){
     var c = [["navio","Nome da embarcação",{req:1,w:1}], ["imo","IMO",{t:"imo"}], ["nacionalidade","Bandeira (país)",{t:"pais"}], ["tipo_embarcacao","Tipo de embarcação",{t:"tipoemb",h:1}], ["agencia","Agência de navegação",{pub:1,h:1}], ["comprimento","Comprimento (m)",{t:"dec",h:1}], ["calado","Calado máximo (m)",{t:"dec",h:1}], ["dwt","Porte bruto – DWT (t)",{t:"num",h:1}], ["gt","Arqueação bruta – GT",{t:"num",h:1}], ["porto_anterior","Porto anterior",{}], ["proximo_porto","Próximo porto",{}]],
       c2 = [["operacao","Operação",{t:"op",w:1,pub:1}], ["cargas","Produtos",{t:"linhas",w:1,pub:1}], ["operador","Operador portuário",{w:1}]];   /* com carga, o operador é de cada produto; o campo só aparece em serviço */
     var secsD = [{t:"Identificação e características", c:c}, {t:"Operação e produtos", g:"opr", c:c2}];
+    if(pre || sit === "fundeados") secsD.push(secPax());   /* previsto antes de atracar; depois de atracado, o número vai na aba Operação */
     if(pre) secsD.push({t:"Chegada e berço previstos", c:[["chegada","Previsão de chegada",{t:"dt",pub:1}], ["cais","Berço previsto",{t:"cais",pub:1}]]});
     var mais = [];
     if(pre) mais.push(["previsao_atracacao","Previsão de atracação",{t:"dt"}], ["saida","Previsão de saída",{t:"dt"}], ["observacoes","Observações",{t:"ta",w:1}]);
@@ -1005,7 +1009,7 @@ function abrirForm(cfg){
       if(!/^\d{4}\/\d{2}$/.test(v.cbo)) marcar("cbo", "Use o formato 0000/26.", erros);
       else { var outro = todosRegistros().filter(function(r){ return r.id !== ctx.id && String(r.cbo||"").trim() === v.cbo; })[0]; if(outro) marcar("cbo", "O CBO " + v.cbo + " já é de " + outro.navio + ".", erros); }
     }
-    var faixa = {comprimento:[5,450], calado:[0.5,25], calado_proa:[0.5,25], calado_popa:[0.5,25], d_calado_proa:[0.5,25], d_calado_popa:[0.5,25], ton_prevista:[0,500000], ton_movimentada:[0,500000], passageiros:[0,10000], tripulantes:[0,3000]};
+    var faixa = {comprimento:[5,450], calado:[0.5,25], calado_proa:[0.5,25], calado_popa:[0.5,25], d_calado_proa:[0.5,25], d_calado_popa:[0.5,25], ton_prevista:[0,500000], ton_movimentada:[0,500000], passageiros:[0,10000], tripulantes:[0,3000], pax_desemb:[0,10000], pax_emb:[0,10000], pax_transito:[0,10000], trip_desemb:[0,3000], trip_emb:[0,3000], trip_transito:[0,3000]};
     Object.keys(faixa).forEach(function(k){
       if(!v[k]) return; var n = parseFloat(String(v[k]).replace(/\./g, "").replace(",", "."));
       if(isNaN(n) || n < faixa[k][0] || n > faixa[k][1]) marcar(k, "Valor fora do normal. Confira o número e a vírgula.", erros);
