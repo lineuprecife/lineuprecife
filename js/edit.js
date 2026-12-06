@@ -261,6 +261,7 @@ function refreshApi(){
   return ler.then(function(j){
     AVISO = j.aviso || ""; RESP = j.responsavel && j.responsavel.nome ? j.responsavel : null;
     if(typeof linksAplicar === "function") linksAplicar(j.links);   /* atalhos do rodapé (Acesso rápido) */
+    if(typeof catalogoAplicar === "function") catalogoAplicar(j.produtos);   /* lista fechada de produtos */
     var by = {rascunhos:[], previstos:[], fundeados:[], atracados:[], desatracados:[]}, lim = Date.now() - (CONFIG.diasDesatracados || 7) * 864e5;
     (j.navios || []).forEach(function(r){
       var sit = SITS.filter(function(x){ return x[1] === r.situacao; })[0]; if(!sit) return;
@@ -773,7 +774,7 @@ function abrirForm(cfg){
   var mvComp = campos.some(function(c){ return c.k === "ton_movimentada" && c.o.comp; }), podeEstr = !!(destPerm.todos || destPerm.set.cargas);
   var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, teu:l.teu || "", t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od}; });
   function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", teu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
-  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0 ? (c !== p.toUpperCase() ? "Será salvo como " + c + "." : "") : "Fora da lista padrão: nas estatísticas conta como outro produto. Use a lista sempre que der."; }
+  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou cadastre o produto novo (um de cada vez)."; }
   function lnValidas(){ return LIN.filter(function(l){ return l.p.trim(); }); }
   function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:l.op.trim(), od:l.od.trim()}; }
   function opLabel(L){ var dd = L.some(function(l){ return l.s === "D"; }), ee = L.some(function(l){ return l.s === "E"; }); return dd && ee ? "IMPORTAÇÃO + EXPORTAÇÃO" : dd ? "IMPORTAÇÃO" : ee ? "EXPORTAÇÃO" : ""; }
@@ -786,6 +787,22 @@ function abrirForm(cfg){
     if(calc) l.t = qtdFmt(String(Math.round(u * pu * 1000) / 1000).replace(".", ","));
     if(box){ box.readOnly = calc; if(calc) box.value = l.t; }
   }
+  function prodOpcoes(l){   /* lista fechada: só os produtos cadastrados; produto antigo fora da lista aparece marcado até ser trocado */
+    var cur = l.p.trim(), padrao = cur ? prodPadrao(cur) : "", dentro = !cur || PRODUTOS_PADRAO.indexOf(padrao) >= 0;
+    var op = '<option value=""'+(cur ? "" : " selected")+'>Escolha o produto…</option>';
+    PRODUTOS_PADRAO.slice().sort(function(a, b){ return a.localeCompare(b, "pt"); }).forEach(function(x){ op += '<option value="'+esc(x)+'"'+(x === padrao ? " selected" : "")+'>'+esc(x)+'</option>'; });
+    if(!dentro) op += '<option value="'+esc(cur)+'" selected>'+esc(cur)+' (fora da lista)</option>';
+    return op + '<option value="__novo__">＋ Cadastrar produto novo…</option>';
+  }
+  function novoPainel(l, i){
+    var tp = '<option value="">Tipo de carga (opcional)…</option>' + EMBS.map(function(m){ return '<option value="'+m[1]+'">'+esc(m[0]+" ("+m[1]+")")+'</option>'; }).join("");
+    return '<div class="ln-novo" data-i="'+i+'"><strong>Cadastrar produto novo na lista</strong>'+
+      '<input class="ln-nn" data-i="'+i+'" maxlength="40" autocomplete="off" placeholder="Nome do produto. Ex.: Clínquer" value="'+esc(l.nn || "")+'">'+
+      '<small>Um produto de cada vez. Para dois produtos na mesma embarcação, use "Adicionar produto". O tipo (sacos, granel, big bag) não entra no nome.</small>'+
+      '<select class="ln-nt" data-i="'+i+'" aria-label="Tipo de carga padrão">'+tp+'</select>'+
+      '<div class="ln-na"><button type="button" class="cg-add" data-nok="'+i+'">Cadastrar e usar</button><button type="button" class="ln-nc" data-nx="'+i+'">Cancelar</button></div>'+
+      '<small class="msg bad ln-nmsg" data-i="'+i+'"></small></div>';
+  }
   function lnDraw(foco){
     if(!lnBox) return;
     lnBox.innerHTML = LIN.map(function(l, i){
@@ -794,7 +811,7 @@ function abrirForm(cfg){
       if(l.e.length > 1) op += '<option value="'+cur+'" selected>'+esc(l.e.map(function(j){ return EMBS[j][0]; }).join(" + "))+'</option>';   /* registro antigo com duas embalagens: mantém como está */
       var od = l.s === "E" ? "Destino da carga" : l.s === "D" ? "Origem da carga" : "Origem / destino da carga";
       return '<div class="ln-r" data-i="'+i+'"><div class="ln-h"><div class="seg2 ln-s" role="group" aria-label="Descarga ou embarque"><button type="button" data-ls="D" aria-pressed="'+(l.s === "D")+'">↓ Descarga</button><button type="button" data-ls="E" aria-pressed="'+(l.s === "E")+'">↑ Embarque</button></div>'+(LIN.length > 1 ? '<button type="button" class="cg-x" data-lx="'+i+'" aria-label="Remover este produto">✕</button>' : "")+'</div>'+
-        '<input class="ln-p" data-i="'+i+'" list="dl_carga" autocomplete="off" placeholder="Produto. Ex.: Barrilha" value="'+esc(l.p)+'"><small class="ln-hint fh" data-i="'+i+'">'+esc(dicaProd(l.p))+'</small>'+
+        '<select class="ln-p" data-i="'+i+'" aria-label="Produto">'+prodOpcoes(l)+'</select><small class="ln-hint fh" data-i="'+i+'">'+esc(dicaProd(l.p))+'</small>'+(l.novo ? novoPainel(l, i) : "")+
         '<div class="cg-e"><select class="ln-e" data-i="'+i+'" aria-label="Tipo de carga">'+op+'</select></div>'+
         (un ? '<div class="cg-q"><label><span>'+(ct ? "Contêineres" : "Unidades")+' <small>'+(ct ? "(quantidade)" : "(contêineres, bobinas)")+'</small></span><input class="cg-u" data-i="'+i+'" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(l.u)+'"></label><label><span>Peso unitário (t)</span><input class="cg-pu" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.pu)+'"></label></div>' : "")+
         (ct ? '<div class="cg-q one"><label><span>TEU <small>(contêiner de 20 pés = 1, de 40 pés = 2)</small></span><input class="cg-teu" data-i="'+i+'" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(l.teu || "")+'"></label></div>' : "")+
@@ -827,7 +844,8 @@ function abrirForm(cfg){
   if(lnBox){
     lnBox.addEventListener("input", function(e){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
-      if(el.classList.contains("ln-p")) l.p = el.value;
+      if(el.classList.contains("ln-p")){ if(el.value !== "__novo__") l.p = el.value; }
+      else if(el.classList.contains("ln-nn")) l.nn = el.value;
       else if(el.classList.contains("ln-c")) l.cli = el.value;
       else if(el.classList.contains("ln-o")) l.op = el.value;
       else if(el.classList.contains("ln-d")){ l.od = el.value; var h = htmlPortos(el.value, "origem_destino"), dl = E("dl_origem_destino"); if(h !== null && dl) dl.innerHTML = h; }
@@ -842,17 +860,30 @@ function abrirForm(cfg){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
       if(el.classList.contains("ln-e")){ l.e = el.value ? el.value.split(",").map(Number) : []; lnDraw(); lnSync(); }   /* Carga Geral mostra unidades e peso unitário */
       else if(el.classList.contains("ln-p")){
-        var pp = prodPadrao(l.p); if(l.p.trim() && pp !== l.p){ el.value = l.p = pp; }   /* grafia antiga ou abreviada vira o nome padrão (MALTE → MALTE-CEVADA) */
+        if(el.value === "__novo__"){ l.novo = true; l.nn = ""; lnDraw(); sujo = true; var nn = lnBox.querySelector('.ln-nn[data-i="'+i+'"]'); if(nn) nn.focus(); return; }
+        var pp = prodPadrao(l.p); if(l.p.trim() && pp !== l.p){ el.value = l.p = pp; }
         var dh = lnBox.querySelector('.ln-hint[data-i="'+i+'"]'); if(dh) dh.textContent = dicaProd(l.p);
-        if(!l.e.length && ehCombustivel(l.p)){ l.e = [EMB_GL]; lnDraw(); lnSync(); } else if(!l.e.length && /^CONT[EÊ]INER/i.test(l.p)){ l.e = [EMB_CT]; lnDraw(); lnSync(); } else lnSync();
-      }   /* combustível é sempre granel líquido; contêiner é sempre a natureza Contêiner */   /* combustível é sempre granel líquido */
+        var sg = PROD_TIPO[l.p], ix = sg ? EMBS.map(function(m){ return m[1]; }).indexOf(sg) : -1;   /* o tipo padrão do produto já vem marcado (dá para trocar) */
+        if(!l.e.length && ix >= 0){ l.e = [ix]; lnDraw(); lnSync(); } else if(!l.e.length && ehCombustivel(l.p)){ l.e = [EMB_GL]; lnDraw(); lnSync(); } else if(!l.e.length && /^CONT[EÊ]INER/i.test(l.p)){ l.e = [EMB_CT]; lnDraw(); lnSync(); } else lnSync();
+      }   /* combustível é sempre granel líquido; contêiner é sempre a natureza Contêiner */
       else if(el.classList.contains("cg-u")){ el.value = l.u = qtdFmt(el.value); lnCalc(+i); lnSync(); }
       else if(el.classList.contains("cg-pu")){ el.value = l.pu = qtdFmt(el.value); lnCalc(+i); lnSync(); }
       else if(el.classList.contains("cg-t")){ el.value = l.t = qtdFmt(el.value); lnSync(); }
       else if(el.classList.contains("cg-teu")){ el.value = l.teu = qtdLimpa(el.value, false); lnSync(); }
     });
     lnBox.addEventListener("click", function(e){
-      var b = e.target.closest("[data-ls]"), x = e.target.closest("[data-lx]");
+      var b = e.target.closest("[data-ls]"), x = e.target.closest("[data-lx]"), nok = e.target.closest("[data-nok]"), nx = e.target.closest("[data-nx]");
+      if(nx){ var lc = LIN[+nx.getAttribute("data-nx")]; if(lc){ lc.novo = false; lnDraw(); } return; }
+      if(nok){
+        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], pn = lnBox.querySelector(".ln-novo"), nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", tipo = (lnBox.querySelector('.ln-nt[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
+        if(!lk) return; nok.disabled = true; if(mg) mg.textContent = "";
+        post({acao:"produto_novo", nome:nome, tipo:tipo}).then(function(j){
+          catalogoAplicar(j.produtos); lk.p = j.nome; lk.novo = false; lk.nn = "";
+          var ix2 = PROD_TIPO[j.nome] ? EMBS.map(function(m){ return m[1]; }).indexOf(PROD_TIPO[j.nome]) : -1; if(!lk.e.length && ix2 >= 0) lk.e = [ix2];
+          lnDraw(); lnSync(); sujo = true; toast("Produto " + j.nome + " cadastrado na lista.");
+        }, function(er){ nok.disabled = false; if(mg) mg.textContent = er.message; });
+        return;
+      }
       if(b){ LIN[+b.closest(".ln-r").getAttribute("data-i")].s = b.getAttribute("data-ls"); lnDraw(); lnSync(); }
       else if(x){ LIN.splice(+x.getAttribute("data-lx"), 1); lnDraw(); lnSync(); }
       else return;
@@ -1003,6 +1034,8 @@ function abrirForm(cfg){
       if(!Lv.length && dest === "previstos") marcar("_linhas", "Adicione ao menos um produto (descarga ou embarque).", erros);
       Lv.forEach(function(l){
         var nm = rotLinha(l);
+        if(l.novo) marcar("_linhas", "Termine de cadastrar o produto novo ou cancele.", erros);
+        else if(!prodNaLista(l.p) && !(s && s.linhas && s.linhas.some(function(o){ return prodPadrao(o.p) === prodPadrao(l.p); }))) marcar("_linhas", "\"" + l.p.trim().toUpperCase() + "\" não está na lista de produtos. Escolha um da lista ou cadastre o produto novo.", erros);
         if(!l.s) marcar("_linhas", "Escolha descarga ou embarque em " + nm + ".", erros);
         if(dest === "previstos" && !(qtdNum(l.t) > 0)) marcar("_linhas", "Informe as toneladas previstas de " + nm + ".", erros);
         var kd = l.s + "|" + nm; if(vis[kd]) avs.push(nm + " aparece duas vezes com o mesmo sentido. Se for engano, remova uma das linhas."); vis[kd] = 1;

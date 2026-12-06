@@ -96,8 +96,8 @@ var EMB_CG = 4, EMB_GL = 1, EMB_CT = 5;   /* posição de Carga Geral e de Grane
 function ehCombustivel(p){ return /diesel|gasolina|combustiv|querosene|\bqav\b|bunker|nafta|\bmgo\b|\bvlsfo\b|\bifo\b/.test(embNorm(p).toLowerCase()); }
 /* ---- Etapa 2 das estatísticas: produtos padronizados (igual ao Code.gs; o servidor também padroniza ao salvar e ao ler) ----
    PRODUTOS_PADRAO é a lista oficial. ALIAS_PROD recolhe grafias antigas e abreviadas (chave: sem acento, maiúsculas, só letras e números). */
-var PRODUTOS_PADRAO = ["AÇÚCAR","BARRILHA","BOBINAS DE AÇO","CLÍNQUER","COMBUSTÍVEL","CONTÊINERES","DIVERSOS","ETANOL","FERTILIZANTE","MALTE-CEVADA","MILHO","PRODUTOS SIDERÚRGICOS","SULFATO","TRIGO","TRILHOS"];
-var ALIAS_PROD = {"ACUCAR":"AÇÚCAR","MALTE":"MALTE-CEVADA","MALTE CEVADA":"MALTE-CEVADA","MALTE DE CEVADA":"MALTE-CEVADA","FERTILIZANTES":"FERTILIZANTE","FERTILIZ":"FERTILIZANTE","BOB ACO":"BOBINAS DE AÇO","BOBINA DE ACO":"BOBINAS DE AÇO","BOBINAS ACO":"BOBINAS DE AÇO","BOBINAS":"BOBINAS DE AÇO","COMBUSTIVEIS":"COMBUSTÍVEL","COMBUST":"COMBUSTÍVEL","CLINQUER":"CLÍNQUER","TRILHO":"TRILHOS","CONTEINER":"CONTÊINERES","CONTAINER":"CONTÊINERES","CONTAINERS":"CONTÊINERES","PRODUTO SIDERURGICO":"PRODUTOS SIDERÚRGICOS","ALCOOL":"ETANOL"};
+var PRODUTOS_PADRAO = ["AÇÚCAR","BARRILHA","BOBINAS DE AÇO","CLÍNQUER","COMBUSTÍVEL","CONTÊINERES","DIVERSOS","ETANOL","FERTILIZANTE","MALTE-CEVADA","MILHO","PRODUTOS SIDERÚRGICOS","RESÍDUOS SÓLIDOS","SULFATO","TRIGO","TRILHOS"];
+var ALIAS_PROD = {"ACUCAR":"AÇÚCAR","MALTE":"MALTE-CEVADA","MALTE CEVADA":"MALTE-CEVADA","MALTE DE CEVADA":"MALTE-CEVADA","FERTILIZANTES":"FERTILIZANTE","FERTILIZ":"FERTILIZANTE","BOB ACO":"BOBINAS DE AÇO","BOBINA DE ACO":"BOBINAS DE AÇO","BOBINAS ACO":"BOBINAS DE AÇO","BOBINAS":"BOBINAS DE AÇO","COMBUSTIVEIS":"COMBUSTÍVEL","COMBUST":"COMBUSTÍVEL","CLINQUER":"CLÍNQUER","TRILHO":"TRILHOS","CONTEINER":"CONTÊINERES","CONTAINER":"CONTÊINERES","CONTAINERS":"CONTÊINERES","PRODUTO SIDERURGICO":"PRODUTOS SIDERÚRGICOS","ALCOOL":"ETANOL","RESIDUOS":"RESÍDUOS SÓLIDOS","RESIDUO SOLIDO":"RESÍDUOS SÓLIDOS","LIXO":"RESÍDUOS SÓLIDOS"};
 function chaveProd(s){ return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim(); }
 function prodPadrao(p){
   var k = chaveProd(p); if(!k) return String(p == null ? "" : p).trim();
@@ -106,6 +106,12 @@ function prodPadrao(p){
   return String(p).trim().toUpperCase();
 }
 function prodNaLista(p){ var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0; }
+var PROD_TIPO = {};   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
+function catalogoAplicar(lista){   /* a lista fechada de produtos vem do servidor a cada leitura de quem entrou; sem ela vale a lista acima */
+  if(!lista || !lista.length) return;
+  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {};
+  lista.forEach(function(x){ if(x.tipo) PROD_TIPO[x.nome] = x.tipo; });
+}
 function embNorm(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
 function embStem(s){ return embNorm(s).replace(/(ES|S)$/, ""); }
 function embIdx(t){   /* "BIG BAGS" -> 0; "gr" -> 4; desconhecido -> -1 */
