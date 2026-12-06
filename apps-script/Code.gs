@@ -12,7 +12,7 @@
    Instalação: veja o passo a passo enviado junto (Extensões > Apps Script > colar este arquivo).
    ===================================================================== */
 
-var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_PARAL = 'PARALISACOES';
+var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_PARAL = 'PARALISACOES', ABA_PROD = 'PRODUTOS';
 var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
@@ -127,16 +127,66 @@ var EMBS_ = [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'
 
 /* Etapa 2 das estatísticas: produtos padronizados. PRODUTOS_PADRAO é a lista oficial; ALIAS_PROD_ recolhe as grafias antigas e abreviadas
    (a chave é o texto sem acento, em maiúsculas, só letras e números). Produto fora da lista continua valendo, só que como "outro produto". */
-var PRODUTOS_PADRAO = ['AÇÚCAR', 'BARRILHA', 'BOBINAS DE AÇO', 'CLÍNQUER', 'COMBUSTÍVEL', 'CONTÊINERES', 'DIVERSOS', 'ETANOL', 'FERTILIZANTE', 'MALTE-CEVADA', 'MILHO', 'PRODUTOS SIDERÚRGICOS', 'SULFATO', 'TRIGO', 'TRILHOS'];
+var PRODUTOS_PADRAO = ['AÇÚCAR', 'BARRILHA', 'BOBINAS DE AÇO', 'CLÍNQUER', 'COMBUSTÍVEL', 'CONTÊINERES', 'DIVERSOS', 'ETANOL', 'FERTILIZANTE', 'MALTE-CEVADA', 'MILHO', 'PRODUTOS SIDERÚRGICOS', 'RESÍDUOS SÓLIDOS', 'SULFATO', 'TRIGO', 'TRILHOS'];
 var ALIAS_PROD_ = {'ACUCAR': 'AÇÚCAR', 'MALTE': 'MALTE-CEVADA', 'MALTE CEVADA': 'MALTE-CEVADA', 'MALTE DE CEVADA': 'MALTE-CEVADA', 'FERTILIZANTES': 'FERTILIZANTE', 'FERTILIZ': 'FERTILIZANTE',
   'BOB ACO': 'BOBINAS DE AÇO', 'BOBINA DE ACO': 'BOBINAS DE AÇO', 'BOBINAS ACO': 'BOBINAS DE AÇO', 'BOBINAS': 'BOBINAS DE AÇO', 'COMBUSTIVEIS': 'COMBUSTÍVEL', 'COMBUST': 'COMBUSTÍVEL',
-  'CLINQUER': 'CLÍNQUER', 'TRILHO': 'TRILHOS', 'CONTEINER': 'CONTÊINERES', 'CONTAINER': 'CONTÊINERES', 'CONTAINERS': 'CONTÊINERES', 'PRODUTO SIDERURGICO': 'PRODUTOS SIDERÚRGICOS', 'ALCOOL': 'ETANOL'};
+  'CLINQUER': 'CLÍNQUER', 'TRILHO': 'TRILHOS', 'CONTEINER': 'CONTÊINERES', 'CONTAINER': 'CONTÊINERES', 'CONTAINERS': 'CONTÊINERES', 'PRODUTO SIDERURGICO': 'PRODUTOS SIDERÚRGICOS', 'ALCOOL': 'ETANOL', 'RESIDUOS': 'RESÍDUOS SÓLIDOS', 'RESIDUO SOLIDO': 'RESÍDUOS SÓLIDOS', 'LIXO': 'RESÍDUOS SÓLIDOS'};
 function chaveProd_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
 function produtoPadrao_(p) {
   var k = chaveProd_(p); if (!k) return String(p == null ? '' : p);
   if (ALIAS_PROD_[k]) return ALIAS_PROD_[k];
-  for (var i = 0; i < PRODUTOS_PADRAO.length; i++) if (chaveProd_(PRODUTOS_PADRAO[i]) === k) return PRODUTOS_PADRAO[i];
+  var cat = catalogo_(false);
+  for (var i = 0; i < cat.length; i++) if (chaveProd_(cat[i].nome) === k) return cat[i].nome;
   return String(p);
+}
+/* ---------- catálogo de produtos: LISTA FECHADA ----------
+   Fica na aba PRODUTOS (Produto | Tipo padrão | Ativo). Só entra na embarcação produto que está aqui.
+   Produto novo é cadastrado um de cada vez (botão da página ou direto na aba); nunca dois produtos no mesmo nome.
+   Ativo = não tira o produto das novas escolhas, mas os registros antigos continuam valendo. */
+var TIPO_PADRAO_ = {'COMBUSTÍVEL': 'GL', 'ETANOL': 'GL', 'DIVERSOS': 'CG', 'BOBINAS DE AÇO': 'CG', 'TRILHOS': 'CG', 'PRODUTOS SIDERÚRGICOS': 'CG', 'CONTÊINERES': 'CT'};
+var CAT_ = null;   /* guardado só durante esta execução */
+function abaProd_(criar) {
+  var ss = ss_(), s = ss.getSheetByName(ABA_PROD);
+  if (!s && criar) {
+    s = ss.insertSheet(ABA_PROD); s.appendRow(['Produto', 'Tipo padrão', 'Ativo']);
+    PRODUTOS_PADRAO.forEach(function (p) { s.appendRow([p, TIPO_PADRAO_[p] || '', 'sim']); });
+    s.setFrozenRows(1); s.setColumnWidth(1, 260); CAT_ = null;
+  }
+  return s;
+}
+function catalogo_(criar) {   /* [{nome, tipo}] dos produtos ativos; sem a aba, vale a lista padrão (e a aba só é criada por quem edita) */
+  if (CAT_) return CAT_;
+  var s = abaProd_(!!criar), out = [];
+  if (s) {
+    var v = s.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][2]) !== 'nao') out.push({nome: nome, tipo: embSigla_(v[i][1])}); }
+  }
+  if (!out.length) out = PRODUTOS_PADRAO.map(function (p) { return {nome: p, tipo: TIPO_PADRAO_[p] || ''}; });
+  CAT_ = out;
+  return out;
+}
+function noCatalogo_(nome) { return catalogo_(false).some(function (c) { return c.nome === nome; }); }
+/* Nome de produto: um produto só, sem embalagem no nome. Devolve o motivo da recusa ou '' se estiver bom. */
+function nomeProdutoOk_(nome) {
+  if (!nome) return 'Escreva o nome do produto.';
+  if (nome.length > 40) return 'Nome muito longo (máximo 40 letras).';
+  if (/[\/+,;&|]/.test(nome) || /(^|\s)(E|OU)(\s|$)/.test(nome)) return 'Cadastre um produto de cada vez. Para uma embarcação com dois produtos, use "Adicionar produto" no cadastro dela.';
+  if (/[^A-ZÀ-ÖØ-Þ0-9 .\-]/.test(nome)) return 'Use só letras, números, espaço e hífen. O tipo de carga (sacos, granel, big bag) não vai no nome: escolha no campo "Tipo de carga".';
+  return '';
+}
+function produtoNovo_(u, b) {
+  if (!(u.admin || u.etapas.indexOf('previsao') >= 0)) throw erro('Só o administrador ou quem cadastra a previsão pode cadastrar produtos novos.');
+  var nome = txt_(b.nome, 60).toUpperCase(), m = nomeProdutoOk_(nome); if (m) throw erro(m);
+  var tipo = b.tipo ? embSigla_(b.tipo) : '';
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CAT_ = null;
+    var s = abaProd_(true), v = s.getDataRange().getValues(), k = chaveProd_(produtoPadrao_(nome));
+    for (var i = 1; i < v.length; i++) if (chaveProd_(v[i][0]) === k) throw erro(norm(v[i][2]) === 'nao' ? 'O produto "' + txt_(v[i][0], 80) + '" já existe na lista, mas está desativado (aba PRODUTOS, coluna Ativo).' : 'Este produto já existe na lista como "' + txt_(v[i][0], 80) + '".');
+    s.appendRow([nome, tipo, 'sim']); CAT_ = null; cacheLimpa_();
+    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : ''));
+    return {ok: true, nome: nome, produtos: catalogo_(true)};
+  } finally { lock.releaseLock(); }
 }
 function embSigla_(t) {
   var n = norm(t).toUpperCase().replace(/\s+/g, ' '), st = n.replace(/(ES|S)$/, '');
@@ -353,7 +403,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_()};
+  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true)};
 }
 /* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
 function responsavel_(ult) {
@@ -570,6 +620,11 @@ function salvar_(u, reg) {
   var Ln = null, Lo = o ? linhasDe_(o) : [];
   if (Object.prototype.hasOwnProperty.call(reg, 'cargas')) {   /* produtos: quem só tem "movimentação" mexe nas toneladas movimentadas, não na estrutura (produto, cliente, operador...) */
     Ln = normLinhas_(reg.cargas, sitNova === 'desatracados');
+    Ln.forEach(function (l) {   /* lista fechada: produto fora do catálogo só passa se já era daquela embarcação (registro antigo) */
+      if (noCatalogo_(l.p) || Lo.some(function (x) { return x.p === l.p; })) return;
+      var m = nomeProdutoOk_(l.p);
+      throw erro(/Cadastre um produto de cada vez/.test(m) ? '"' + l.p + '" junta mais de um produto. Use "Adicionar produto": cada produto fica em uma linha, com seu operador e seu cliente.' : 'O produto "' + l.p + '" não está na lista. Escolha um da lista ou cadastre o produto novo (um de cada vez).');
+    });
     if (sigEstr_(Ln) !== sigEstr_(Lo) && !perm.todos && !perm.set.cargas) throw erro('Você não tem permissão para alterar "Produtos" nesta etapa.');
     if (sigMov_(Ln) !== sigMov_(Lo) && !perm.todos && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Toneladas movimentadas" nesta etapa.');
   }
@@ -907,6 +962,7 @@ function doPost(e) {
       case 'usuario_senha': return json(senhaUsuario_(u, b));
       case 'usuario_ativo': return json(ativoUsuario_(u, b));
       case 'links_salvar': return json(salvarLinks_(u, b));
+      case 'produto_novo': return json(produtoNovo_(u, b));
       case 'historico': return json(historico_(b));
       case 'paral_lista': return json(listarParal_(u, b));
       case 'paral_salvar': return json(salvarParal_(u, b));
@@ -931,6 +987,7 @@ function preparar() {
   if (!ss.getSheetByName(ABA_USU)) { var u = ss.insertSheet(ABA_USU); u.appendRow(['Usuário', 'Nome', 'Cargo', 'E-mail', 'Etapas', 'Administrador', 'Ativo', 'Senha (criptografada)', 'Telefone']); u.setFrozenRows(1); }
   if (!ss.getSheetByName(ABA_LOG)) { var l = ss.insertSheet(ABA_LOG); l.appendRow(['Data/hora', 'Usuário', 'Ação', 'ID', 'Embarcação', 'Situação', 'O que mudou']); l.setFrozenRows(1); }
   abaParal_();
+  abaProd_(true);   /* catálogo de produtos (lista fechada) */
   instalarGatilho_();   /* data de atualização também para edições feitas direto na planilha */
   var d = ler_();
   var n = Object.keys(usuarios_()).length;
