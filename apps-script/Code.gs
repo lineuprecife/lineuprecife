@@ -144,12 +144,15 @@ function produtoPadrao_(p) {
    Produto novo é cadastrado um de cada vez (botão da página ou direto na aba); nunca dois produtos no mesmo nome.
    Ativo = não tira o produto das novas escolhas, mas os registros antigos continuam valendo. */
 var TIPO_PADRAO_ = {'COMBUSTÍVEL': 'GL', 'ETANOL': 'GL', 'DIVERSOS': 'CG', 'BOBINAS DE AÇO': 'CG', 'TRILHOS': 'CG', 'PRODUTOS SIDERÚRGICOS': 'CG', 'CONTÊINERES': 'CT'};
+/* Prefixos de NCM (só dígitos) de cada produto: o que a Receita classifica como aquele produto. Sugestão inicial; quem manda é a coluna NCM da aba PRODUTOS. */
+var NCM_PADRAO_ = {'AÇÚCAR': '1701', 'BARRILHA': '2836.20', 'BOBINAS DE AÇO': '7208, 7209, 7210, 7211, 7212, 7225, 7226', 'CLÍNQUER': '2523.10', 'COMBUSTÍVEL': '2710', 'CONTÊINERES': '8609', 'ETANOL': '2207', 'FERTILIZANTE': '31', 'MALTE-CEVADA': '1003, 1107', 'MILHO': '1005', 'PRODUTOS SIDERÚRGICOS': '72', 'RESÍDUOS SÓLIDOS': '3825', 'SULFATO': '2833', 'TRIGO': '1001', 'TRILHOS': '7302'};
+function ncmPrefixos_(cel) { return String(cel == null ? '' : cel).split(/[\s,;]+/).map(function (x) { return x.replace(/\D/g, ''); }).filter(function (x) { return x.length >= 2 && x.length <= 8; }); }
 var CAT_ = null;   /* guardado só durante esta execução */
 function abaProd_(criar) {
   var ss = ss_(), s = ss.getSheetByName(ABA_PROD);
   if (!s && criar) {
-    s = ss.insertSheet(ABA_PROD); s.appendRow(['Produto', 'Tipo padrão', 'Ativo']);
-    PRODUTOS_PADRAO.forEach(function (p) { s.appendRow([p, TIPO_PADRAO_[p] || '', 'sim']); });
+    s = ss.insertSheet(ABA_PROD); s.appendRow(['Produto', 'Tipo padrão', 'Ativo', 'NCM (começo do código)']);
+    PRODUTOS_PADRAO.forEach(function (p) { s.appendRow([p, TIPO_PADRAO_[p] || '', 'sim', NCM_PADRAO_[p] || '']); });
     s.setFrozenRows(1); s.setColumnWidth(1, 260); CAT_ = null;
   }
   return s;
@@ -159,9 +162,14 @@ function catalogo_(criar) {   /* [{nome, tipo}] dos produtos ativos; sem a aba, 
   var s = abaProd_(!!criar), out = [];
   if (s) {
     var v = s.getDataRange().getValues();
-    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][2]) !== 'nao') out.push({nome: nome, tipo: embSigla_(v[i][1])}); }
+    if (criar && String(v[0][3] == null ? '' : v[0][3]).trim() === '') {   /* aba criada antes do NCM: acrescenta a coluna e preenche o que for dos produtos padrão */
+      s.getRange(1, 4).setValue('NCM (começo do código)');
+      var col = []; for (var k = 1; k < v.length; k++) { var nm = txt_(v[k][0], 80).toUpperCase(); col.push([NCM_PADRAO_[nm] || '']); v[k][3] = col[k - 1][0]; }
+      if (col.length) s.getRange(2, 4, col.length, 1).setValues(col);
+    }
+    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][2]) !== 'nao') out.push({nome: nome, tipo: embSigla_(v[i][1]), ncm: ncmPrefixos_(v[i][3])}); }
   }
-  if (!out.length) out = PRODUTOS_PADRAO.map(function (p) { return {nome: p, tipo: TIPO_PADRAO_[p] || ''}; });
+  if (!out.length) out = PRODUTOS_PADRAO.map(function (p) { return {nome: p, tipo: TIPO_PADRAO_[p] || '', ncm: ncmPrefixos_(NCM_PADRAO_[p])}; });
   CAT_ = out;
   return out;
 }
@@ -183,8 +191,9 @@ function produtoNovo_(u, b) {
     CAT_ = null;
     var s = abaProd_(true), v = s.getDataRange().getValues(), k = chaveProd_(produtoPadrao_(nome));
     for (var i = 1; i < v.length; i++) if (chaveProd_(v[i][0]) === k) throw erro(norm(v[i][2]) === 'nao' ? 'O produto "' + txt_(v[i][0], 80) + '" já existe na lista, mas está desativado (aba PRODUTOS, coluna Ativo).' : 'Este produto já existe na lista como "' + txt_(v[i][0], 80) + '".');
-    s.appendRow([nome, tipo, 'sim']); CAT_ = null; cacheLimpa_();
-    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : ''));
+    var ncm = ncmPrefixos_(b.ncm).join(', ');
+    s.appendRow([nome, tipo, 'sim', ncm]); CAT_ = null; cacheLimpa_();
+    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : '') + (ncm ? ' · NCM ' + ncm : ''));
     return {ok: true, nome: nome, produtos: catalogo_(true)};
   } finally { lock.releaseLock(); }
 }
@@ -213,8 +222,9 @@ function normLinha_(l) {
   l = l || {};
   var n = function (v) { var x = toNum(v); return x === '' ? '' : Math.round(x * 1000) / 1000; };
   var e = (Array.isArray(l.e) ? l.e : []).map(embSigla_).filter(function (x, j, a) { return x && a.indexOf(x) === j; }).sort(function (a, b) { return embOrdem_(a) - embOrdem_(b); });
-  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: produtoPadrao_(txt_(l.p, 80).toUpperCase()), e: e, u: n(l.u), pu: n(l.pu), teu: n(l.teu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80)};
+  return {id: String(l.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), s: sentDe_(l.s), p: produtoPadrao_(txt_(l.p, 80).toUpperCase()), e: e, u: n(l.u), pu: n(l.pu), teu: n(l.teu), t: n(l.t), m: n(l.m), cli: txt_(l.cli, 80), op: txt_(l.op, 80), od: txt_(l.od, 80), n: ncm8_(l.n)};
 }
+function ncm8_(v) { var d = String(v == null ? '' : v).replace(/\D/g, ''); return d.length === 8 ? d : ''; }   /* NCM de 8 dígitos (Receita Federal); vazio se não for válido */
 function normLinhas_(arr, desat) {
   var L = (Array.isArray(arr) ? arr : []).map(normLinha_).filter(function (l) { return l.p; }), usados = {};
   L.forEach(function (l) {
@@ -262,7 +272,7 @@ function derivarCarga_(L, atual) {
 }
 function compactaLinha_(l, publico) {
   var c = {id: l.id, s: l.s, p: l.p};
-  ['e', 'u', 'pu', 'teu', 't', 'm', 'cli', 'op', 'od'].forEach(function (k) {
+  ['e', 'u', 'pu', 'teu', 't', 'm', 'cli', 'op', 'od', 'n'].forEach(function (k) {
     var v = l[k]; if (k === 'cli' && publico) return;   /* o cliente só vai para quem entrou */
     if (v === '' || v == null || (Array.isArray(v) && !v.length)) return; c[k] = v;
   });
