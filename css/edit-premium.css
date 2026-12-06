@@ -351,3 +351,23 @@ dialog:not(.wide) p{color:#4F6379}
 .ln-na{display:flex;gap:8px;flex-wrap:wrap}
 .ln-na .cg-add{flex:1 1 180px;margin-top:0;width:auto}
 .ln-nc{min-height:46px;padding:0 16px;border:1.5px solid #C3D3E4;border-radius:14px;background:#fff;color:#42586E;font:600 14px var(--f-body);cursor:pointer}
+
+/* NCM (Receita Federal) dentro da linha de produto */
+.ncm-w{display:grid;gap:6px;margin-top:2px}
+.ncm-lab{font:600 13px var(--f-body);color:#42586E}
+.ncm-lab small{font-weight:500;color:#5A7189}
+.ncm-w>.ncm-in{width:100%;min-height:44px;border:1.5px solid #C3D3E4;border-radius:12px;padding:0 12px;font:500 15px var(--f-body);background:#fff}
+.ncm-w>.ncm-in:focus{outline:2px solid var(--tone,#1F5A94);outline-offset:1px}
+.ncm-res{display:grid;max-height:340px;overflow:auto;border:1.5px solid #C3D3E4;border-radius:12px;background:#fff;box-shadow:0 10px 24px rgba(15,42,68,.14)}
+.ncm-op{display:grid;gap:2px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #E3ECF5;background:#fff;cursor:pointer;font-family:var(--f-body)}
+.ncm-op:last-of-type{border-bottom:0}
+.ncm-op:hover,.ncm-op:focus{background:#EEF4FB;outline:none}
+.ncm-op b{font:700 14px var(--f-body);color:#0F2A44;letter-spacing:.2px}
+.ncm-op em{justify-self:start;font:600 11px var(--f-body);font-style:normal;color:#0B6B3A;background:#E3F5EA;border-radius:999px;padding:1px 8px}
+.ncm-op span{font:500 14px/1.35 var(--f-body);color:#1B3A57}
+.ncm-op small{font:400 12px/1.35 var(--f-body);color:#6A8197}
+.ncm-msg{padding:10px 12px;font:500 13px var(--f-body);color:#5A7189}
+.ncm-chip{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid #C3D3E4;border-radius:12px;background:#F4F8FC}
+.ncm-chip b{font:700 14px var(--f-body);color:#0F2A44;white-space:nowrap}
+.ncm-chip span{flex:1;font:500 13px/1.35 var(--f-body);color:#42586E}
+.ncm-x{min-height:34px;padding:0 12px;border:1.5px solid #C3D3E4;border-radius:10px;background:#fff;color:#1F5A94;font:600 13px var(--f-body);cursor:pointer}
