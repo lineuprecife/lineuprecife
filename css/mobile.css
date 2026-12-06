@@ -296,3 +296,8 @@
   .list>.row .acts .btn{font-size:13px}
   dialog.wide .btns .btn{font-size:13px}
 }
+
+/* ---------- Separação mais marcada entre os cartões de embarcação (celular) ---------- */
+@media (max-width:700px){
+  .folder .list>.row:not(.head),.list>.row:not(.head),.list>.row:first-of-type:not(.head){border:1.5px solid #B9C8D8;box-shadow:0 1px 2px rgba(17,45,75,.10),0 12px 26px -16px rgba(17,45,75,.38)}
+}
