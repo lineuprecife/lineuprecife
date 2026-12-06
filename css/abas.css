@@ -178,3 +178,7 @@
   .ft-s{display:none}
   .ft-t{font-size:19px}
 }
+
+/* ---------- Separação mais marcada entre embarcações (modo cartões, computador) ---------- */
+.list>.row:not(.head){border-top:2px solid #B9C8D8}
+.list>.row.head+.row:not(.head){border-top:1px solid #B9C8D8}
