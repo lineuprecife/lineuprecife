@@ -106,11 +106,11 @@ function prodPadrao(p){
   return String(p).trim().toUpperCase();
 }
 function prodNaLista(p){ var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0; }
-var PROD_TIPO = {};   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
+var PROD_TIPO = {}, PROD_NCM = {};   /* PROD_NCM: começo do código NCM de cada produto da lista */   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
 function catalogoAplicar(lista){   /* a lista fechada de produtos vem do servidor a cada leitura de quem entrou; sem ela vale a lista acima */
   if(!lista || !lista.length) return;
-  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {};
-  lista.forEach(function(x){ if(x.tipo) PROD_TIPO[x.nome] = x.tipo; });
+  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {}; PROD_NCM = {};
+  lista.forEach(function(x){ if(x.tipo) PROD_TIPO[x.nome] = x.tipo; if(x.ncm && x.ncm.length) PROD_NCM[x.nome] = x.ncm; });
 }
 function embNorm(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
 function embStem(s){ return embNorm(s).replace(/(ES|S)$/, ""); }
@@ -163,7 +163,7 @@ function cargaHtml(txt){   /* cartão: um produto por linha; passar o mouse na s
    só para quem está logado, cliente. O servidor (Code.gs) manda a lista em "cargas"; a embarcação só passa a ter "linhas" depois do toItem (edit.js). */
 function numStr(x){ return (x === "" || x == null) ? "" : qtdFmt(String(x).replace(".", ",")); }
 function linhaFront(l){   /* formato da API (embalagens em siglas, números) -> formato da tela (índices, textos formatados) */
-  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), teu:numStr(l.teu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || ""};
+  return {id:l.id, s:l.s || "", p:l.p || "", e:(l.e || []).map(embIdx).filter(function(i){ return i >= 0; }), u:numStr(l.u), pu:numStr(l.pu), teu:numStr(l.teu), t:numStr(l.t), m:numStr(l.m), cli:l.cli || "", op:l.op || "", od:l.od || "", n:l.n || ""};
 }
 function linhasDe(s){   /* sem lista vinda da API (leitura direta da planilha), monta a partir do texto da carga */
   if(s.linhas) return s.linhas;
