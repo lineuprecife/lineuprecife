@@ -339,3 +339,15 @@ dialog:not(.wide) p{color:#4F6379}
   dialog.wide .btns .btn.ghost{min-height:30px;border-radius:8px;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
   .btn.esc{padding:12px 14px}
 }
+
+/* Produto: lista fechada + cadastro de produto novo */
+.ln-r>select.ln-p{width:100%;min-height:46px;border:1.5px solid #C3D3E4;border-radius:12px;background:#fff;padding:0 12px;font:600 15px var(--f-body);color:#0F2A44}
+.ln-r>select.ln-p:focus{outline:2px solid var(--tone,#1F5A94);outline-offset:1px}
+.ln-novo{display:grid;gap:8px;padding:12px;border:1.5px dashed var(--tone,#1F5A94);border-radius:14px;background:#fff}
+.ln-novo>strong{font:700 14px var(--f-body);color:var(--tone,#1F5A94)}
+.ln-novo input,.ln-novo select{width:100%;min-height:44px;border:1.5px solid #C3D3E4;border-radius:12px;padding:0 12px;font:500 15px var(--f-body);background:#fff}
+.ln-novo small{color:#5A7189;font-size:12.5px;line-height:1.4}
+.ln-novo small.msg.bad:empty{display:none}
+.ln-na{display:flex;gap:8px;flex-wrap:wrap}
+.ln-na .cg-add{flex:1 1 180px;margin-top:0;width:auto}
+.ln-nc{min-height:46px;padding:0 16px;border:1.5px solid #C3D3E4;border-radius:14px;background:#fff;color:#42586E;font:600 14px var(--f-body);cursor:pointer}
