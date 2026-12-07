@@ -325,12 +325,8 @@ function row(s, lista){
   return h.replace(/<\/div>$/, '<div class="acts">'+c+(b ? '<div class="abtns">'+b+'</div>' : "")+'</div></div>');
 }
 function setMode(){
-  E("editbar").hidden = !EDIT.on; E("btn-login").hidden = EDIT.on;
-  if(E("modo-ed")) E("modo-ed").hidden = !EDIT.on;   /* faixa "MODO EDIÇÃO" no cabeçalho */
-  document.body.classList.toggle("modo-edicao", !!EDIT.on);
-  var et = EDIT.admin ? "Administrador" : EDIT.etapas.map(function(e){ return ETAPA_NOME[e]; }).join(", ");
-  E("who").textContent = EDIT.on ? EDIT.nome + (EDIT.cargo ? " · " + EDIT.cargo : "") + " — " + (et || "sem etapa") : "";
-  E("btn-new").hidden = !opcoesNovo().length; E("btn-aviso").hidden = !podeAviso(); E("btn-usu").hidden = !(EDIT.on && EDIT.admin);
+  E("btn-login").hidden = EDIT.on;
+  document.body.classList.toggle("modo-edicao", !!EDIT.on);   /* o modo edição inteiro vive dentro do Menu do sistema (js/sistema.js) */
   if(!verRascunhos() && state.tab === "rascunhos") state.tab = TELA_INICIAL;
   if(typeof linksModo === "function") linksModo();   /* só o administrador vê os botões de editar atalhos */
   renderAll();
@@ -1616,11 +1612,6 @@ window.addEventListener("load", function(){
   if(!CONFIG.api) return;
   E("btn-login").hidden = false;
   E("btn-login").onclick = openLogin;
-  E("btn-new").onclick = abrirNovo;
-  E("btn-aviso").onclick = openAviso;
-  E("btn-pw").onclick = openSenha;
-  E("btn-usu").onclick = openUsuarios;
-  E("btn-out").onclick = function(){ sair(); };
   E("panel").addEventListener("click", function(e){
     var b = e.target.closest("[data-act]"); if(!b) return;
     var s = findItem(b.getAttribute("data-id")); if(!s) return;
