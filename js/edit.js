@@ -196,15 +196,11 @@ function montarSug(regs){
   }); });
   return m;
 }
-/* Sugestões de portos ao digitar: o que a equipe já usou + a base mundial (data/portos.json). null = ainda não tem letras suficientes. */
+/* Sugestões de portos ao digitar: primeiro os cadastrados, depois a lista oficial (data/portos.json). null = ainda não tem letras suficientes. */
 function htmlPortos(txt, k){
   var parte = String(txt).split("/").pop().trim(), kk = _portoKey(parte), vistos = {}, h = "";
   if(kk.length < 2) return null;                              /* só filtra depois de 2 letras: a lista é grande */
-  function add(v, rot){ var c = _portoKey(v); if(vistos[c]) return; vistos[c] = 1; h += '<option value="'+esc(v)+'"'+(rot ? ' label="'+esc(rot)+'"' : "")+'>'; }
-  var hist = montarSug(todosRegistros())[k];                  /* 1º o que a equipe já digitou (mais usados primeiro) */
-  Object.keys(hist).map(function(c){ return hist[c]; }).filter(function(o){ return _portoKey(o.v).indexOf(kk) >= 0; })
-    .sort(function(a, b){ return b.n - a.n; }).slice(0, 15).forEach(function(o){ add(o.v); });
-  buscarPortos(parte, 40).forEach(function(o){ add(o.nome, o.pais + (o.estado && o.estado !== o.pais ? " — " + o.estado : "")); });
+  buscarPortos(parte, 40).forEach(function(o){ if(vistos[o.nome]) return; vistos[o.nome] = 1; h += '<option value="'+esc(o.nome)+'"'+(o.pais ? ' label="'+esc(o.pais + (o.cad ? "" : " · lista oficial"))+'"' : "")+'>'; });
   return h;
 }
 function pintarSug(m){
@@ -212,6 +208,9 @@ function pintarSug(m){
     var dl = E("dl_"+k); if(!dl) return;
     var arr = Object.keys(m[k]).map(function(c){ return m[k][c]; });
     arr.sort(function(a, b){ return b.n - a.n || a.v.localeCompare(b.v, "pt-BR"); });
+    if(k === "origem_destino" || k === "porto_anterior" || k === "proximo_porto"){   /* portos: lista fechada, só os cadastrados (a lista oficial aparece ao digitar) */
+      arr = PORTOS_DB.cad.map(function(c){ return {v:c.nome, n:0}; });
+    }
     if(k === "carga"){   /* produtos */
       var pad = PRODUTOS_PADRAO.map(function(x){ return {v:x, n:0}; });
       arr = pad;   /* lista fechada: só os produtos cadastrados. Serviço (passageiros, pesquisa...) e grafias antigas nunca entram aqui */
@@ -229,7 +228,7 @@ function carregarSug(){
   pintarSug(montarSug(todosRegistros()));          /* já mostra o que a página tem na tela */
   if(SUG_CACHE) return;
   post({acao:"lista", dias:3650}).then(function(j){     /* depois completa com o banco inteiro, inclusive o histórico antigo */
-    SUG_CACHE = j.navios || []; pintarSug(montarSug(SUG_CACHE)); if(CONHECER_AGORA){ try{ CONHECER_AGORA(); }catch(e){} } if(NOVO_DL){ try{ NOVO_DL(); }catch(e){} }
+    SUG_CACHE = j.navios || []; if(j.portos) catalogoPortosAplicar(j.portos); pintarSug(montarSug(SUG_CACHE)); if(CONHECER_AGORA){ try{ CONHECER_AGORA(); }catch(e){} } if(NOVO_DL){ try{ NOVO_DL(); }catch(e){} }
     setTimeout(function(){ SUG_CACHE = null; }, 120000);
   }, function(){});
 }
@@ -262,6 +261,7 @@ function refreshApi(){
     AVISO = j.aviso || ""; RESP = j.responsavel && j.responsavel.nome ? j.responsavel : null;
     if(typeof linksAplicar === "function") linksAplicar(j.links);   /* atalhos do rodapé (Acesso rápido) */
     if(typeof catalogoAplicar === "function") catalogoAplicar(j.produtos);   /* lista fechada de produtos */
+    if(typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(j.portos);   /* lista fechada de portos */
     var by = {rascunhos:[], previstos:[], fundeados:[], atracados:[], desatracados:[]}, lim = Date.now() - (CONFIG.diasDesatracados || 7) * 864e5;
     (j.navios || []).forEach(function(r){
       var sit = SITS.filter(function(x){ return x[1] === r.situacao; })[0]; if(!sit) return;
@@ -774,7 +774,7 @@ function abrirForm(cfg){
   var mvComp = campos.some(function(c){ return c.k === "ton_movimentada" && c.o.comp; }), podeEstr = !!(destPerm.todos || destPerm.set.cargas);
   var LIN = (s && s.linhas ? s.linhas : []).map(function(l){ return {id:l.id, s:l.s, p:l.p, e:l.e.slice(), u:l.u, pu:l.pu, teu:l.teu || "", t:l.t, m:l.m, cli:l.cli, op:l.op, od:l.od, n:l.n || ""}; });
   function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", teu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:"", n:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
-  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou cadastre o produto novo (um de cada vez)."; }
+  function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou busque o produto pelo NCM, logo abaixo."; }
   function lnValidas(){ return LIN.filter(function(l){ return l.p.trim(); }); }
   function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:l.op.trim(), od:l.od.trim(), n:l.n || ""}; }
   function opLabel(L){ var dd = L.some(function(l){ return l.s === "D"; }), ee = L.some(function(l){ return l.s === "E"; }); return dd && ee ? "IMPORTAÇÃO + EXPORTAÇÃO" : dd ? "IMPORTAÇÃO" : ee ? "EXPORTAÇÃO" : ""; }
@@ -837,21 +837,80 @@ function abrirForm(cfg){
     lnDraw(); lnSync(); sujo = true; ack = ""; limparAvisos();
     if(l.novo){ var nn = lnBox.querySelector('.ln-nn[data-i="'+i+'"]'); if(nn) nn.focus(); }
   }
-  function prodOpcoes(l){   /* lista fechada: só os produtos cadastrados; produto antigo fora da lista aparece marcado até ser trocado */
+  function prodOpcoes(l){   /* lista fechada: só os produtos cadastrados (agrupados, quando têm grupo). Produto novo só nasce de um NCM, no campo abaixo. */
     var cur = l.p.trim(), padrao = cur ? prodPadrao(cur) : "", dentro = !cur || PRODUTOS_PADRAO.indexOf(padrao) >= 0;
-    var op = '<option value=""'+(cur ? "" : " selected")+'>Escolha o produto…</option>';
-    PRODUTOS_PADRAO.slice().sort(function(a, b){ return a.localeCompare(b, "pt"); }).forEach(function(x){ op += '<option value="'+esc(x)+'"'+(x === padrao ? " selected" : "")+'>'+esc(x)+'</option>'; });
-    if(!dentro) op += '<option value="'+esc(cur)+'" selected>'+esc(cur)+' (fora da lista)</option>';
-    return op + '<option value="__novo__">＋ Cadastrar produto novo…</option>';
+    function op1(x){ return '<option value="'+esc(x)+'"'+(x === padrao ? " selected" : "")+'>'+esc(x)+'</option>'; }
+    var ord = PRODUTOS_PADRAO.slice().sort(function(a, b){ return a.localeCompare(b, "pt"); }), grupos = {}, soltos = [], h = '<option value=""'+(cur ? "" : " selected")+'>Escolha o produto…</option>';
+    ord.forEach(function(x){ var g = PROD_GRUPO[x]; if(g){ (grupos[g] = grupos[g] || []).push(x); } else soltos.push(x); });
+    h += soltos.map(op1).join("");
+    Object.keys(grupos).sort().forEach(function(g){ h += '<optgroup label="'+esc(g)+'">'+grupos[g].map(op1).join("")+'</optgroup>'; });
+    if(!dentro) h += '<option value="'+esc(cur)+'" selected>'+esc(cur)+' (fora da lista)</option>';
+    return h;
   }
-  function novoPainel(l, i){
-    var tp = '<option value="">Tipo de carga (opcional)…</option>' + EMBS.map(function(m){ return '<option value="'+m[1]+'">'+esc(m[0]+" ("+m[1]+")")+'</option>'; }).join("");
-    return '<div class="ln-novo" data-i="'+i+'"><strong>Cadastrar produto novo na lista</strong>'+
-      '<input class="ln-nn" data-i="'+i+'" maxlength="40" autocomplete="off" placeholder="Nome do produto. Ex.: Clínquer" value="'+esc(l.nn || "")+'">'+
-      '<small>Um produto de cada vez. Para dois produtos na mesma embarcação, use "Adicionar produto". O tipo (sacos, granel, big bag) não entra no nome.</small>'+(l.nnNcm ? '<small>O NCM <b>'+esc(NCM.fmt(l.nnNcm))+'</b> fica ligado a este produto novo.</small>' : "")+
+  function novoPainel(l, i){   /* NCM que ainda não tem nome no line-up: dá um nome curto (é o que o público vê); o NCM e a descrição oficial ficam guardados */
+    var it = NCM.item(l.nnNcm), tp = '<option value="">Tipo de carga (opcional)…</option>' + EMBS.map(function(m){ return '<option value="'+m[1]+'">'+esc(m[0]+" ("+m[1]+")")+'</option>'; }).join("");
+    var gs = {}; Object.keys(PROD_GRUPO).forEach(function(k){ gs[PROD_GRUPO[k]] = 1; });
+    var gp = '<option value="">Sem grupo</option>' + Object.keys(gs).sort().map(function(g){ return '<option value="'+esc(g)+'">'+esc(g)+'</option>'; }).join("");
+    return '<div class="ln-novo" data-i="'+i+'"><strong>Nome deste NCM no line-up</strong>'+
+      '<div class="ncm-chip"><b>'+esc(NCM.fmt(l.nnNcm))+'</b><span>'+esc(it ? NCM.rotulo(it) : "")+'</span></div>'+
+      '<label class="ln-nl"><span>Nome curto <small>(é o que o público vê)</small></span><input class="ln-nn" data-i="'+i+'" maxlength="40" autocomplete="off" placeholder="Ex.: Sulfato de amônio" value="'+esc(l.nn || "")+'"></label>'+
+      '<small>Um produto de cada vez. Sem sacos, granel ou big bag no nome: isso vai no tipo de carga.</small>'+
       '<select class="ln-nt" data-i="'+i+'" aria-label="Tipo de carga padrão">'+tp+'</select>'+
+      '<select class="ln-ng" data-i="'+i+'" aria-label="Grupo">'+gp+'</select>'+
       '<div class="ln-na"><button type="button" class="cg-add" data-nok="'+i+'">Cadastrar e usar</button><button type="button" class="ln-nc" data-nx="'+i+'">Cancelar</button></div>'+
       '<small class="msg bad ln-nmsg" data-i="'+i+'"></small></div>';
+  }
+  /* ---- Porto: lista fechada ----
+     Conferir = trocar pelo nome padrão; porto da lista oficial ainda não cadastrado é cadastrado na hora (qualquer editor);
+     porto que não está em lugar nenhum abre um painel para cadastrar (administrador ou previsão, com país). */
+  function portoPainelFora(el){ var w = el.closest("label") || el.parentNode; var pn = w && w.nextElementSibling; return pn && pn.classList && pn.classList.contains("pt-novo") ? pn : null; }
+  function portoLimpaPainel(el){ var pn = portoPainelFora(el); if(pn) pn.remove(); }
+  function portoSetValor(el, v){
+    if(el.value !== v){ el.value = v; el.dispatchEvent(new Event("input", {bubbles:true})); }
+    var i = el.getAttribute("data-i"); if(i != null && LIN[+i] && (el.classList.contains("ln-d") || el.classList.contains("mv-d"))) LIN[+i].od = v;   /* o modelo da linha acompanha, mesmo se o campo já saiu da tela */
+  }
+  function portoPainel(el, nome, resto){
+    portoLimpaPainel(el);
+    var paises = PAISES.slice().sort(function(a, b){ return a.pais.localeCompare(b.pais, "pt-BR"); }).map(function(p){ return '<option value="'+esc(p.pais)+'">'+esc(p.pais)+'</option>'; }).join("");
+    var pn = document.createElement("div"); pn.className = "ln-novo pt-novo";
+    pn.innerHTML = '<strong>Porto fora da lista</strong><small>Este porto não está na lista. Confira a grafia, ou cadastre como porto novo.</small>'+
+      '<label class="ln-nl"><span>Nome do porto</span><input class="pt-nome" maxlength="60" autocomplete="off" value="'+esc(nome)+'"></label>'+
+      '<label class="ln-nl"><span>País</span><select class="pt-pais"><option value="">Escolha o país…</option>'+paises+'</select></label>'+
+      '<div class="ln-na"><button type="button" class="cg-add pt-ok">Cadastrar e usar</button><button type="button" class="ln-nc pt-x">Cancelar</button></div><small class="msg bad pt-msg"></small>';
+    var w = el.closest("label") || el.parentNode; if(!w || !w.parentNode) return; w.parentNode.insertBefore(pn, w.nextSibling);
+    pn.querySelector(".pt-x").addEventListener("click", function(){ pn.remove(); });
+    pn.querySelector(".pt-ok").addEventListener("click", function(ev){
+      var bt = ev.currentTarget, msg = pn.querySelector(".pt-msg"), nm = pn.querySelector(".pt-nome").value, ps = pn.querySelector(".pt-pais").value;
+      bt.disabled = true; msg.textContent = "";
+      post({acao:"porto_novo", nome:nm, pais:ps}).then(function(j){
+        catalogoPortosAplicar(j.portos); pn.remove();
+        var partes = String(el.value).split("/").map(function(x){ return x.trim(); }), kn = _portoKey(nome);
+        portoSetValor(el, partes.map(function(x){ return _portoKey(x) === kn ? j.nome : x; }).join(" / "));
+        toast("Porto " + j.nome + " cadastrado na lista."); portoConferir(el);
+      }, function(er){ bt.disabled = false; msg.textContent = er.message; });
+    });
+    var f = pn.querySelector(".pt-nome"); if(f) f.focus();
+  }
+  function portoConferir(el){
+    var v = String(el.value || "").trim(); portoLimpaPainel(el); if(!v) return;
+    carregarPortos(function(){
+      if(!document.body.contains(el)){   /* o campo foi redesenhado: segue no campo da linha de produto */
+        var ii = el.getAttribute("data-i"), novo = lnBox && ii != null ? lnBox.querySelector('.ln-d[data-i="'+ii+'"]') : null;
+        if(!novo){ portoSetValor(el, v); return; } el = novo;
+      }
+      var partes = v.split("/").map(function(x){ return x.trim(); }).filter(Boolean), fora = "", adotar = [], saida = [];
+      partes.forEach(function(p){
+        var r = acharPorto(p);
+        if(!r){ saida.push(p); if(!fora) fora = p; return; }
+        saida.push(r.nome); if(!r.cad) adotar.push(r);
+      });
+      portoSetValor(el, saida.join(" / "));
+      (function proximo(i){
+        if(i >= adotar.length){ if(fora) portoPainel(el, fora); return; }
+        var r = adotar[i];
+        post({acao:"porto_novo", nome:r.nome, locode:r.loc, pais:r.pais}).then(function(j){ catalogoPortosAplicar(j.portos); proximo(i + 1); }, function(){ proximo(i + 1); });
+      })(0);
+    });
   }
   function lnDraw(foco){
     if(!lnBox) return;
@@ -915,6 +974,7 @@ function abrirForm(cfg){
     lnBox.addEventListener("change", function(e){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
       if(el.classList.contains("ln-e")){ l.e = el.value ? el.value.split(",").map(Number) : []; lnDraw(); lnSync(); }   /* Carga Geral mostra unidades e peso unitário */
+      else if(el.classList.contains("ln-d") || el.classList.contains("mv-d")){ portoConferir(el); }
       else if(el.classList.contains("ln-p")){
         if(el.value === "__novo__"){ l.novo = true; l.nn = ""; l.nnNcm = ""; lnDraw(); sujo = true; var nn = lnBox.querySelector('.ln-nn[data-i="'+i+'"]'); if(nn) nn.focus(); return; }
         var pp = prodPadrao(l.p); if(l.p.trim() && pp !== l.p){ el.value = l.p = pp; }
@@ -934,9 +994,9 @@ function abrirForm(cfg){
       if(ncmX){ var lx = LIN[+ncmX.getAttribute("data-ncmx")]; if(lx){ lx.n = ""; lx.nq = ""; lnDraw(); lnSync(); sujo = true; var ni = lnBox.querySelector('.ncm-in[data-i="'+ncmX.getAttribute("data-ncmx")+'"]'); if(ni) ni.focus(); } return; }
       if(nx){ var lc = LIN[+nx.getAttribute("data-nx")]; if(lc){ lc.novo = false; lnDraw(); } return; }
       if(nok){
-        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], pn = lnBox.querySelector(".ln-novo"), nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", tipo = (lnBox.querySelector('.ln-nt[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
+        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], pn = lnBox.querySelector(".ln-novo"), nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", tipo = (lnBox.querySelector('.ln-nt[data-i="'+ik+'"]') || {}).value || "", grupo = (lnBox.querySelector('.ln-ng[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
         if(!lk) return; nok.disabled = true; if(mg) mg.textContent = "";
-        post({acao:"produto_novo", nome:nome, tipo:tipo, ncm:lk.nnNcm || ""}).then(function(j){
+        post({acao:"produto_novo", nome:nome, tipo:tipo, grupo:grupo, ncm:lk.nnNcm || ""}).then(function(j){
           catalogoAplicar(j.produtos); lk.p = j.nome; lk.novo = false; lk.nn = ""; lk.nnNcm = "";
           var ix2 = PROD_TIPO[j.nome] ? EMBS.map(function(m){ return m[1]; }).indexOf(PROD_TIPO[j.nome]) : -1; if(!lk.e.length && ix2 >= 0) lk.e = [ix2];
           lnDraw(); lnSync(); sujo = true; toast("Produto " + j.nome + " cadastrado na lista.");
@@ -972,7 +1032,7 @@ function abrirForm(cfg){
     mvBox.addEventListener("change", function(e){
       var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; var l = LIN[+i]; if(!l) return;
       if(el.classList.contains("mv-m")){ el.value = l.m = qtdFmt(el.value); mvSync(); }
-      else if(el.classList.contains("mv-o") || el.classList.contains("mv-d")){ lnDraw(); }
+      else if(el.classList.contains("mv-o") || el.classList.contains("mv-d")){ if(el.classList.contains("mv-d")) portoConferir(el); lnDraw(); }
     });
   }
   if(lnBox){ if(modo === "CARGA" && !LIN.length) LIN.push(novaLinha()); lnDraw(); }
@@ -1052,12 +1112,13 @@ function abrirForm(cfg){
   ["comprimento", "nacionalidade"].forEach(function(k){ var el = F(k); if(el){ el.addEventListener("input", aplicarPorte); el.addEventListener("change", aplicarPorte); el.addEventListener("blur", aplicarPorte); } });
   aplicarPorte();
 
-  /* --- portos: ao digitar, sugere o que já está no banco + a base mundial de portos (data/portos.json) --- */
+  /* --- portos: lista fechada. Ao digitar, sugere os cadastrados e a lista oficial; ao sair do campo, confere o porto --- */
   ["porto_anterior", "proximo_porto"].forEach(function(k){
     var el = F(k), dl = E("dl_" + k); if(!el || !dl) return;
     function atualizar(){ var h = htmlPortos(el.value, k); if(h !== null) dl.innerHTML = h; }
     el.addEventListener("input", atualizar);
     el.addEventListener("focus", function(){ carregarPortos(atualizar); });
+    el.addEventListener("change", function(){ portoConferir(el); });
   });
   carregarPortos();
 
@@ -1105,7 +1166,7 @@ function abrirForm(cfg){
       Lv.forEach(function(l){
         var nm = rotLinha(l);
         if(l.novo) marcar("_linhas", "Termine de cadastrar o produto novo ou cancele.", erros);
-        else if(!prodNaLista(l.p) && !(s && s.linhas && s.linhas.some(function(o){ return prodPadrao(o.p) === prodPadrao(l.p); }))) marcar("_linhas", "\"" + l.p.trim().toUpperCase() + "\" não está na lista de produtos. Escolha um da lista ou cadastre o produto novo.", erros);
+        else if(!prodNaLista(l.p) && !(s && s.linhas && s.linhas.some(function(o){ return prodPadrao(o.p) === prodPadrao(l.p); }))) marcar("_linhas", "\"" + l.p.trim().toUpperCase() + "\" não está na lista de produtos. Escolha um da lista ou busque pelo NCM.", erros);
         if(!l.s) marcar("_linhas", "Escolha descarga ou embarque em " + nm + ".", erros);
         if(dest === "previstos" && !(qtdNum(l.t) > 0)) marcar("_linhas", "Informe as toneladas previstas de " + nm + ".", erros);
         var kd = l.s + "|" + nm; if(vis[kd]) avs.push(nm + " aparece duas vezes com o mesmo sentido. Se for engano, remova uma das linhas."); vis[kd] = 1;

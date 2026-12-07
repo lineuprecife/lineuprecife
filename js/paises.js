@@ -264,41 +264,67 @@ var PORTOS_EXT = ("ABIDJAN,ANTUERPIA,ARGEL,BALBOA,BALTIMORE,BANJUL,BATUMI,CARTAG
 function _portoKey(t){
   return String(t == null ? "" : t).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
-/* ---- Base de portos do mundo (data/portos.json, NGA World Port Index em pt-BR) ----
-   Carregada sob demanda (arquivo grande) na primeira vez que alguém abre um formulário.
+/* ---- Lista de portos (data/portos.json: portos com UN/LOCODE) + portos cadastrados na planilha (aba PORTOS) ----
+   Lista fechada: o campo só aceita porto da lista ou cadastrado. A lista oficial é baixada sob demanda; os cadastrados vêm do servidor.
    Serve para: (1) sugerir portos nos campos Porto anterior / Próximo porto / Origem-destino;
-               (2) deduzir o tipo de navegação pelo país do porto quando ele não está nas listas abaixo.
-   Os nomes dos portos ficam como no original (inglês/local), em maiúsculas. */
-var PORTOS_DB = {lista:null, idx:null, estado:"", espera:[]};
+               (2) deduzir o tipo de navegação pelo país do porto quando ele não está nas listas abaixo. */
+var PORTOS_DB = {lista:null, idx:{}, estado:"", espera:[], cad:[]};
+var PORTOS_URL = "data/portos.json?v=20261207a";
+function _paisPt(a2){ var p = acharPais(a2); return p ? p.pais : ""; }
+function _portosReindexar(){
+  var idx = {};
+  function add(k, o){ if(k){ (idx[k] = idx[k] || []).push(o); } }
+  (PORTOS_DB.lista || []).forEach(function(o){ o.ks.forEach(function(k){ add(k, o); }); });
+  PORTOS_DB.cad.forEach(function(c){
+    var ms = (PORTOS_DB.lista || []).filter(function(o){ return (c.loc && o.loc === c.loc) || o.ks.indexOf(c.key) >= 0; });
+    var unico = ms.length && ms.every(function(o){ return o.pais === ms[0].pais; });   /* mesmo nome em países diferentes (Portland): não adivinha */
+    if(unico){
+      if(!c.pais) c.pais = ms[0].pais; if(!c.loc) c.loc = ms[0].loc;
+      ms.forEach(function(o){ o.ks.forEach(function(k){ if(c.ks.indexOf(k) < 0) c.ks.push(k); }); });   /* o cadastrado também responde pelos outros nomes do porto (ANTUÉRPIA = ANTWERPEN) */
+    }
+    c.ks.forEach(function(k){ add(k, c); });
+  });
+  PORTOS_DB.idx = idx;
+}
+function catalogoPortosAplicar(lista){   /* aba PORTOS, vinda do servidor a cada leitura de quem entrou */
+  if(!lista) return;
+  PORTOS_DB.cad = lista.map(function(c){ var nome = String(c.nome || "").toUpperCase(); return {nome:nome, key:_portoKey(nome), ks:[_portoKey(nome)], pais:c.pais || "", loc:c.locode || "", cad:true}; });
+  _portosReindexar();
+}
 function carregarPortos(cb){
   if(cb){ if(PORTOS_DB.lista){ try{ cb(PORTOS_DB.lista); }catch(e){} return; } PORTOS_DB.espera.push(cb); }
   if(PORTOS_DB.estado) return;
   PORTOS_DB.estado = "carregando";
-  fetch("data/portos.json?v=20261105a").then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function(j){
-    var lista = [], idx = {}, vistos = {};
-    (j.ports || []).forEach(function(p){
-      var nome = String(p.wpi_port_name || p.point_of_interest || "").trim().toUpperCase(); if(!nome) return;
-      var k = _portoKey(nome); if(!k) return;
-      var dk = k + "|" + (p.country || ""); if(vistos[dk]) return; vistos[dk] = 1;
-      var o = {nome:nome, key:k, pais:p.country || "", estado:p.state || "", tam:p.port_size || ""};
-      lista.push(o); (idx[k] = idx[k] || []).push(o);
+  fetch(PORTOS_URL).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function(j){
+    PORTOS_DB.lista = (j.p || []).map(function(x){
+      var nome = String(x[1] || "").toUpperCase(), ks = [_portoKey(nome)].concat((x[2] || []).map(_portoKey)).filter(Boolean);
+      return {nome:nome, key:ks[0], ks:ks, pais:_paisPt(String(x[0]).slice(0, 2)), loc:x[0], cad:false};
     });
-    PORTOS_DB.lista = lista; PORTOS_DB.idx = idx; PORTOS_DB.estado = "pronto";
-    var e = PORTOS_DB.espera; PORTOS_DB.espera = []; e.forEach(function(f){ try{ f(lista); }catch(x){} });
-  }).catch(function(){ PORTOS_DB.estado = ""; PORTOS_DB.espera = []; });   /* sem o arquivo (ou abrindo direto do disco) o sistema segue só com as listas internas */
+    _portosReindexar(); PORTOS_DB.estado = "pronto";
+    var e = PORTOS_DB.espera; PORTOS_DB.espera = []; e.forEach(function(f){ try{ f(PORTOS_DB.lista); }catch(x){} });
+  }).catch(function(){ PORTOS_DB.estado = ""; var e = PORTOS_DB.espera; PORTOS_DB.espera = []; e.forEach(function(f){ try{ f(null); }catch(x){} }); });   /* sem o arquivo (ou abrindo direto do disco) o sistema segue só com os portos cadastrados e as listas internas */
 }
-/* Portos que combinam com o texto digitado (sem acento, sem diferenciar maiúsculas): primeiro os que começam com ele. */
+/* Porto da lista oficial que já está cadastrado (mesmo código, ou o nome cadastrado é um nome dele) */
+function _jaCadastrado(o){ return PORTOS_DB.cad.some(function(c){ return (c.loc && c.loc === o.loc) || o.ks.indexOf(c.key) >= 0; }); }
+/* Portos que combinam com o texto digitado (sem acento, sem diferenciar maiúsculas): primeiro os cadastrados, depois a lista oficial; em cada grupo, os que começam com ele. */
 function buscarPortos(txt, max){
-  var k = _portoKey(txt); if(!PORTOS_DB.lista || k.length < 2) return [];
-  var ini = [], meio = [];
-  for(var i = 0; i < PORTOS_DB.lista.length; i++){
-    var o = PORTOS_DB.lista[i], at = o.key.indexOf(k);
-    if(at === 0) ini.push(o); else if(at > 0) meio.push(o);
-    if(ini.length >= (max || 40)) break;
-  }
-  return ini.concat(meio).slice(0, max || 40);
+  var k = _portoKey(txt); if(k.length < 2) return [];
+  var lim = max || 40, ini = [], meio = [], iniL = [], meioL = [];
+  function olha(o, a, b){ var at = -1; for(var i = 0; i < o.ks.length; i++){ var p = o.ks[i].indexOf(k); if(p === 0){ at = 0; break; } if(p > 0 && at < 0) at = p; } if(at === 0) a.push(o); else if(at > 0) b.push(o); }
+  PORTOS_DB.cad.forEach(function(o){ olha(o, ini, meio); });
+  (PORTOS_DB.lista || []).forEach(function(o){ if(!_jaCadastrado(o)) olha(o, iniL, meioL); });
+  return ini.concat(meio, iniL, meioL).slice(0, lim);
 }
-/* País (em pt-BR) de um porto da base, ou "" se não existir ou se o nome existir em países diferentes. */
+/* O porto exato (nome ou nome alternativo) na lista: o cadastrado primeiro; devolve null se não achar */
+function acharPorto(txt){
+  var k = _portoKey(txt); if(!k) return null;
+  var c = PORTOS_DB.cad.filter(function(o){ return o.key === k; })[0] || PORTOS_DB.cad.filter(function(o){ return o.ks.indexOf(k) >= 0; })[0]; if(c) return c;
+  var l = (PORTOS_DB.lista || []).filter(function(o){ return o.ks.indexOf(k) >= 0; });
+  if(!l.length) return null;
+  var cad = PORTOS_DB.cad.filter(function(o){ return l.some(function(x){ return (o.loc && o.loc === x.loc) || x.ks.indexOf(o.key) >= 0; }); })[0];
+  return cad || l[0];
+}
+/* País (em pt-BR) de um porto, ou "" se não existir ou se o nome existir em países diferentes. */
 function paisDoPorto(k){
   var a = PORTOS_DB.idx && PORTOS_DB.idx[k]; if(!a || !a.length) return "";
   var p = a[0].pais; for(var i = 1; i < a.length; i++) if(a[i].pais !== p) return "";
