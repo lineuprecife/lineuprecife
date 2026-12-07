@@ -12,7 +12,7 @@
    Instalação: veja o passo a passo enviado junto (Extensões > Apps Script > colar este arquivo).
    ===================================================================== */
 
-var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_PARAL = 'PARALISACOES', ABA_PROD = 'PRODUTOS';
+var ABA = 'BANCO', ABA_USU = 'USUARIOS', ABA_LOG = 'LOG', ABA_LINKS = 'LINKS', ABA_PARAL = 'PARALISACOES', ABA_PROD = 'PRODUTOS', ABA_PORTOS = 'PORTOS';
 var SIT = {rascunhos: 'Rascunho', previstos: 'Previsto', fundeados: 'Fundeado', atracados: 'Atracado', desatracados: 'Desatracado'};
 var SIT_ROT = {rascunhos: 'Rascunho', previstos: 'Prevista', fundeados: 'Fundeada', atracados: 'Atracada', desatracados: 'Desatracada'};   /* só para mensagens; o que vai para a planilha continua em SIT */
 var ETAPA_DA_SIT = {rascunhos: 'previsao', previstos: 'previsao', fundeados: 'fundeio', atracados: 'atracacao', desatracados: 'desatracacao'};
@@ -151,7 +151,7 @@ var CAT_ = null;   /* guardado só durante esta execução */
 function abaProd_(criar) {
   var ss = ss_(), s = ss.getSheetByName(ABA_PROD);
   if (!s && criar) {
-    s = ss.insertSheet(ABA_PROD); s.appendRow(['Produto', 'Tipo padrão', 'Ativo', 'NCM (começo do código)']);
+    s = ss.insertSheet(ABA_PROD); s.appendRow(['Produto', 'Tipo padrão', 'Ativo', 'NCM (começo do código)', 'Grupo']);
     PRODUTOS_PADRAO.forEach(function (p) { s.appendRow([p, TIPO_PADRAO_[p] || '', 'sim', NCM_PADRAO_[p] || '']); });
     s.setFrozenRows(1); s.setColumnWidth(1, 260); CAT_ = null;
   }
@@ -167,7 +167,8 @@ function catalogo_(criar) {   /* [{nome, tipo}] dos produtos ativos; sem a aba, 
       var col = []; for (var k = 1; k < v.length; k++) { var nm = txt_(v[k][0], 80).toUpperCase(); col.push([NCM_PADRAO_[nm] || '']); v[k][3] = col[k - 1][0]; }
       if (col.length) s.getRange(2, 4, col.length, 1).setValues(col);
     }
-    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][2]) !== 'nao') out.push({nome: nome, tipo: embSigla_(v[i][1]), ncm: ncmPrefixos_(v[i][3])}); }
+    if (criar && String(v[0][4] == null ? '' : v[0][4]).trim() === '') s.getRange(1, 5).setValue('Grupo');   /* grupo é opcional: junta produtos parecidos na lista (ex.: FERTILIZANTE) */
+    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][2]) !== 'nao') out.push({nome: nome, tipo: embSigla_(v[i][1]), ncm: ncmPrefixos_(v[i][3]), grupo: txt_(v[i][4], 40).toUpperCase()}); }
   }
   if (!out.length) out = PRODUTOS_PADRAO.map(function (p) { return {nome: p, tipo: TIPO_PADRAO_[p] || '', ncm: ncmPrefixos_(NCM_PADRAO_[p])}; });
   CAT_ = out;
@@ -182,18 +183,90 @@ function nomeProdutoOk_(nome) {
   if (/[^A-ZÀ-ÖØ-Þ0-9 .\-]/.test(nome)) return 'Use só letras, números, espaço e hífen. O tipo de carga (sacos, granel, big bag) não vai no nome: escolha no campo "Tipo de carga".';
   return '';
 }
+/* ---------- catálogo de portos: LISTA FECHADA ----------
+   Aba PORTOS (Porto | País | UN/LOCODE | Ativo). Na primeira vez, nasce com todos os portos que já estão no banco (nada se perde).
+   Porto novo entra de duas formas: escolhido da lista oficial (data/portos.json: qualquer editor) ou fora da lista (administrador ou previsão, com país). */
+var CAT_P_ = null;
+function chavePorto_(t) { return String(t == null ? '' : t).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function abaPortos_(criar) {
+  var ss = ss_(), s = ss.getSheetByName(ABA_PORTOS);
+  if (!s && criar) {
+    s = ss.insertSheet(ABA_PORTOS); s.appendRow(['Porto', 'País', 'UN/LOCODE', 'Ativo']);
+    var vistos = {}, nomes = [];
+    ler_().itens.forEach(function (o) {
+      [o.origem_destino, o.porto_anterior, o.proximo_porto].forEach(function (cel) {
+        String(cel == null ? '' : cel).split('/').forEach(function (p) { p = txt_(p, 80).toUpperCase(); var k = chavePorto_(p); if (k && !vistos[k]) { vistos[k] = 1; nomes.push(p); } });
+      });
+    });
+    nomes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    if (nomes.length) s.getRange(2, 1, nomes.length, 4).setValues(nomes.map(function (n) { return [n, '', '', 'sim']; }));
+    s.setFrozenRows(1); s.setColumnWidth(1, 260); s.setColumnWidth(2, 180); s.setColumnWidth(3, 110); CAT_P_ = null;
+  }
+  return s;
+}
+function portosCatalogo_(criar) {   /* [{nome, pais, locode}] dos portos ativos */
+  if (CAT_P_) return CAT_P_;
+  var s = abaPortos_(!!criar), out = [];
+  if (s) {
+    var v = s.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) { var nome = txt_(v[i][0], 80).toUpperCase(); if (nome && norm(v[i][3]) !== 'nao') out.push({nome: nome, pais: txt_(v[i][1], 60), locode: txt_(v[i][2], 8).toUpperCase()}); }
+  }
+  if (s) CAT_P_ = out;
+  return out;
+}
+/* Confere um texto de porto(s) ("A / B") com a lista: devolve o nome padrão de cada um. Porto que já estava na embarcação (registro antigo) passa como está. */
+function portosGarantir_(txt, antigos) {
+  var t = String(txt == null ? '' : txt).trim(); if (!t) return '';
+  var ok = {}, velhos = {};
+  portosCatalogo_(true).forEach(function (c) { ok[chavePorto_(c.nome)] = c.nome; });
+  (antigos || []).forEach(function (a) { String(a == null ? '' : a).split('/').forEach(function (p) { var k = chavePorto_(p); if (k) velhos[k] = 1; }); });
+  return t.split('/').map(function (p) {
+    var k = chavePorto_(p); if (!k) return '';
+    if (ok[k]) return ok[k];
+    if (velhos[k]) return p.trim();
+    throw erro('O porto "' + p.trim() + '" não está na lista de portos. Escolha um da lista ou cadastre o porto novo.');
+  }).filter(function (x) { return x; }).join(' / ');
+}
+function nomePortoOk_(nome) {
+  if (!nome) return 'Escreva o nome do porto.';
+  if (nome.length > 60) return 'Nome muito longo (máximo 60 letras).';
+  if (/[\/+;&|]/.test(nome)) return 'Cadastre um porto de cada vez, sem "/" ou "+" no nome.';
+  if (/[^A-ZÀ-ÖØ-Þ0-9 .\-'’]/.test(nome)) return 'Use só letras, números, espaço, ponto e hífen no nome do porto.';
+  return '';
+}
+function portoNovo_(u, b) {
+  var nome = txt_(b.nome, 80).toUpperCase().replace(/\s+/g, ' ').trim(), m = nomePortoOk_(nome); if (m) throw erro(m);
+  var locode = String(b.locode == null ? '' : b.locode).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (locode.length !== 5) locode = '';
+  var pais = txt_(b.pais, 60);
+  if (!locode) {   /* fora da lista oficial: só administrador ou previsão, e com país (a navegação depende dele) */
+    if (!(u.admin || u.etapas.indexOf('previsao') >= 0)) throw erro('Só o administrador ou quem cadastra a previsão pode cadastrar um porto que não está na lista oficial.');
+    if (!pais) throw erro('Informe o país do porto novo.');
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    CAT_P_ = null;
+    var s = abaPortos_(true), v = s.getDataRange().getValues(), k = chavePorto_(nome);
+    for (var i = 1; i < v.length; i++) if (chavePorto_(v[i][0]) === k) { var ex = txt_(v[i][0], 80).toUpperCase(); return {ok: true, nome: ex, portos: portosCatalogo_(true), jaExistia: true}; }
+    s.appendRow([nome, pais, locode, 'sim']); CAT_P_ = null; cacheLimpa_();
+    log_(u, 'cadastrou porto', '', nome, '', 'Porto novo na lista: ' + nome + (pais ? ' (' + pais + ')' : '') + (locode ? ' · ' + locode : ''));
+    return {ok: true, nome: nome, portos: portosCatalogo_(true)};
+  } finally { lock.releaseLock(); }
+}
 function produtoNovo_(u, b) {
   if (!(u.admin || u.etapas.indexOf('previsao') >= 0)) throw erro('Só o administrador ou quem cadastra a previsão pode cadastrar produtos novos.');
   var nome = txt_(b.nome, 60).toUpperCase(), m = nomeProdutoOk_(nome); if (m) throw erro(m);
+  var ncm8 = ncm8_(b.ncm); if (!ncm8) throw erro('Produto novo só pode ser criado a partir de um NCM da tabela da Receita Federal. Busque o NCM no campo da linha de produto.');
+  var grupo = txt_(b.grupo, 40).toUpperCase();
   var tipo = b.tipo ? embSigla_(b.tipo) : '';
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     CAT_ = null;
     var s = abaProd_(true), v = s.getDataRange().getValues(), k = chaveProd_(produtoPadrao_(nome));
+    for (var j = 1; j < v.length; j++) if (ncmPrefixos_(v[j][3]).indexOf(ncm8) >= 0) throw erro('Este NCM já está na lista como "' + txt_(v[j][0], 80) + '".');
     for (var i = 1; i < v.length; i++) if (chaveProd_(v[i][0]) === k) throw erro(norm(v[i][2]) === 'nao' ? 'O produto "' + txt_(v[i][0], 80) + '" já existe na lista, mas está desativado (aba PRODUTOS, coluna Ativo).' : 'Este produto já existe na lista como "' + txt_(v[i][0], 80) + '".');
-    var ncm = ncmPrefixos_(b.ncm).join(', ');
-    s.appendRow([nome, tipo, 'sim', ncm]); CAT_ = null; cacheLimpa_();
-    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : '') + (ncm ? ' · NCM ' + ncm : ''));
+    var ncm = ncm8;
+    s.appendRow([nome, tipo, 'sim', ncm, grupo]); CAT_ = null; cacheLimpa_();
+    log_(u, 'cadastrou produto', '', nome, '', 'Produto novo na lista: ' + nome + (tipo ? ' (' + tipo + ')' : '') + ' · NCM ' + ncm + (grupo ? ' · grupo ' + grupo : ''));
     return {ok: true, nome: nome, produtos: catalogo_(true)};
   } finally { lock.releaseLock(); }
 }
@@ -413,7 +486,7 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true)};
+  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true)};
 }
 /* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
 function responsavel_(ult) {
@@ -635,12 +708,15 @@ function salvar_(u, reg) {
       var m = nomeProdutoOk_(l.p);
       throw erro(/Cadastre um produto de cada vez/.test(m) ? '"' + l.p + '" junta mais de um produto. Use "Adicionar produto": cada produto fica em uma linha, com seu operador e seu cliente.' : 'O produto "' + l.p + '" não está na lista. Escolha um da lista ou cadastre o produto novo (um de cada vez).');
     });
+    var velhosP = [atual.porto_anterior, atual.proximo_porto, atual.origem_destino].concat(Lo.map(function (x) { return x.od; }));   /* lista fechada de portos: o que já era da embarcação continua valendo */
+    Ln.forEach(function (l) { l.od = portosGarantir_(l.od, velhosP); });
     if (sigEstr_(Ln) !== sigEstr_(Lo) && !perm.todos && !perm.set.cargas) throw erro('Você não tem permissão para alterar "Produtos" nesta etapa.');
     if (sigMov_(Ln) !== sigMov_(Lo) && !perm.todos && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Toneladas movimentadas" nesta etapa.');
   }
   TODOS.forEach(function (k) {
     if (k === 'cargas' || !Object.prototype.hasOwnProperty.call(reg, k)) return;
     var novo = normCampo_(k, reg[k]), velho = o ? normCampo_(k, atual[k]) : '';
+    if ((k === 'porto_anterior' || k === 'proximo_porto') && novo !== '' && novo !== velho) { reg[k] = portosGarantir_(novo, [velho]); novo = normCampo_(k, reg[k]); }
     var forcar = mudouSit && (k === 'chegada' || k === 'saida' || k === 'cais' || k === 'ton_movimentada') && novo !== '' && String(o[colDe_(k, sitNova)]) === '';
     if (novo === velho && !forcar) return;
     if (!perm.todos && !perm.set[k]) throw erro('Você não tem permissão para alterar "' + ROTULO[k] + '" nesta etapa.');
@@ -973,6 +1049,7 @@ function doPost(e) {
       case 'usuario_ativo': return json(ativoUsuario_(u, b));
       case 'links_salvar': return json(salvarLinks_(u, b));
       case 'produto_novo': return json(produtoNovo_(u, b));
+      case 'porto_novo': return json(portoNovo_(u, b));
       case 'historico': return json(historico_(b));
       case 'paral_lista': return json(listarParal_(u, b));
       case 'paral_salvar': return json(salvarParal_(u, b));
@@ -998,6 +1075,7 @@ function preparar() {
   if (!ss.getSheetByName(ABA_LOG)) { var l = ss.insertSheet(ABA_LOG); l.appendRow(['Data/hora', 'Usuário', 'Ação', 'ID', 'Embarcação', 'Situação', 'O que mudou']); l.setFrozenRows(1); }
   abaParal_();
   abaProd_(true);   /* catálogo de produtos (lista fechada) */
+  abaPortos_(true);   /* catálogo de portos (lista fechada) */
   instalarGatilho_();   /* data de atualização também para edições feitas direto na planilha */
   var d = ler_();
   var n = Object.keys(usuarios_()).length;
