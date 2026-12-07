@@ -339,10 +339,12 @@ function entrou(j){
   EDIT.on = true; EDIT.token = j.token || EDIT.token; EDIT.usuario = j.usuario; EDIT.nome = j.nome; EDIT.cargo = j.cargo || ""; EDIT.etapas = j.etapas || []; EDIT.admin = !!j.admin;
   try{ sessionStorage.setItem("lu_t", EDIT.token); }catch(x){}
   setMode(); refresh();
+  if(window.SIS) SIS.entrou();   /* abre o menu do sistema (Cadastros, Operacional...) */
 }
 function sair(silencioso){
   if(EDIT.token && !silencioso) post({acao:"sair"}).catch(function(){});
   EDIT = {on:false, token:"", usuario:"", nome:"", cargo:"", etapas:[], admin:false};
+  if(window.SIS) SIS.sair();
   state.f = {};   /* filtros por cliente só existem logado */
   try{ sessionStorage.removeItem("lu_t"); }catch(x){}
   setMode(); refresh();
