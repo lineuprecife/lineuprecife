@@ -144,7 +144,20 @@ var SIS = (function(){
 
   /* ---------- cadastros ---------- */
   function fmtNum(v){ return v === "" || v == null ? "" : Number(v).toLocaleString("pt-BR", {maximumFractionDigits:3}); }
-  function celula(c, o){ var v = o[c.k]; return c.t === "num" ? fmtNum(v) : esc(v); }
+  function dIso(br){ var m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(br || ""); return m ? m[3]+"-"+m[2]+"-"+m[1] : ""; }
+  function validade(br){   /* situação do certificado: vencido, vence em até 60 dias, ou em dia */
+    var iso = dIso(br); if(!iso) return {t:"Sem data", c:"off"};
+    var h = new Date(); h = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+    var dias = Math.round((new Date(iso + "T00:00:00") - h) / 864e5);
+    return dias < 0 ? {t:"Vencido", c:"bad"} : dias <= 60 ? {t:"Vence em " + dias + (dias === 1 ? " dia" : " dias"), c:"warn"} : {t:"Em dia", c:"ok"};
+  }
+  function celula(c, o){
+    var v = o[c.k];
+    if(c.t === "num") return fmtNum(v);
+    if(c.t === "data"){ if(!v) return '<span class="cd-chip off">Sem data</span>'; var x = validade(v); return '<span class="cd-val">'+esc(v)+' <span class="cd-chip '+x.c+'">'+esc(x.t)+'</span></span>'; }
+    if(c.t === "multi") return v ? '<span class="cd-tags">'+String(v).split(";").map(function(t){ return '<span class="cd-tag">'+esc(t.trim())+'</span>'; }).join("")+'</span>' : "—";
+    return esc(v);
+  }
   function cadastro(ent){
     var x = sec("cadastros"); titulo("Cadastros · " + itemNome(x, ent), true);
     el.in.innerHTML = '<div class="cd-vazio">Carregando…</div>';
@@ -175,16 +188,22 @@ var SIS = (function(){
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
     var ro = !j.podeEditar, rec0 = rec || {ativo:"sim"};
-    var campos = d.cols.map(function(c){
+    var campos = d.cols.filter(function(c){ return c.t !== "ativo"; }).concat(d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" ? " w" : "";
-      var inp = c.t === "sel" ? '<select data-k="'+c.k+'"'+(ro ? " disabled" : "")+'><option value="">—</option>'+c.o.map(function(o){ return '<option'+(o === v ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' :
+      if(c.t === "multi"){
+        var sel = String(v).split(";").map(function(t){ return t.trim(); });
+        return '<fieldset class="w cd-multi" data-km="'+c.k+'"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="checkbox" value="'+esc(op)+'"'+(sel.indexOf(op) >= 0 ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
+      }
+      var inp = c.t === "data" ? '<input type="date" data-k="'+c.k+'" value="'+esc(dIso(v))+'"'+(ro ? " disabled" : "")+'>' : c.t === "sel" ? '<select data-k="'+c.k+'"'+(ro ? " disabled" : "")+'><option value="">—</option>'+c.o.map(function(o){ return '<option'+(o === v ? " selected" : "")+'>'+esc(o)+'</option>'; }).join("")+'</select>' :
         c.t === "area" ? '<textarea class="cd-ta" data-k="'+c.k+'" maxlength="'+c.max+'"'+(ro ? " disabled" : "")+'>'+esc(v)+'</textarea>' :
         '<input data-k="'+c.k+'" maxlength="'+c.max+'" '+(c.t === "num" ? 'inputmode="decimal" value="'+esc(fmtNum(v))+'"' : 'value="'+esc(v)+'"')+(ro ? " disabled" : "")+' autocomplete="off">';
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
-    function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; }); return o; }
+    function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
+      Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
+      return o; }
     function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var o = ler(), falta = d.cols.filter(function(c){ return c.req && !String(o[c.k] || "").trim(); })[0];
@@ -197,7 +216,7 @@ var SIS = (function(){
       $("cd-del").disabled = true;
       post({acao:"cad_excluir", ent:ent, id:rec.id}).then(function(r){ fim(r); toast("Excluído."); }, function(e){ $("cd-del").disabled = false; say("cd-msg", e.message, true); });
     };
-    var f1 = dg.querySelector("input:not([type=checkbox]),select"); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
+    var f1 = dg.querySelector("input:not([type=checkbox]):not([type=date]),select"); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }
 
   /* ---------- abrir / fechar ---------- */
@@ -213,7 +232,7 @@ var SIS = (function(){
     var v = ""; try{ v = sessionStorage.getItem("lu_sis") || ""; }catch(x){}
     if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);
-    if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || ""); else abrir();
+    if(x && (!p[1] || x.itens.some(function(it){ return it[0] === p[1]; }))) abrir(p[0], p[1] || ""); else abrir("operacional", "lineup");   /* depois do login abre direto o Line-up em modo edição */
   }
   function saiu(){
     lineupDevolve();
