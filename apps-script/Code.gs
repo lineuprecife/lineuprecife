@@ -1022,6 +1022,169 @@ function instalarGatilho_() {
 }
 
 /* ---------- endereços da página (web app) ---------- */
+/* ---------- CADASTROS (menu do sistema) ----------
+   Cada cadastro é uma aba da planilha (CAD_AREAS, CAD_CLIENTES...), criada na primeira vez que alguém abre o cadastro.
+   Exceção: Produtos usa a aba PRODUTOS que o Line-up já lê (nada duplicado). As colunas de cada cadastro estão aqui, em CAD_:
+   a tela do site se monta sozinha a partir desta lista (para criar um cadastro novo, basta acrescentar um item).
+   Campos: k = chave, h = cabeçalho na planilha, r = rótulo na tela, t = 'num' | 'sel' | 'area' | 'ativo' | 'sis' (coluna interna, não aparece no formulário), o = opções, l = aparece na lista, req = obrigatório. */
+var SEL_SIT_ = ['Operando', 'Em manutenção', 'Inativo'];
+function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
+function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
+var CAD_ = {
+  areas: {aba: 'CAD_AREAS', rot: 'Áreas', un: 'área', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome da área', req: 1, l: 1, max: 60},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Cais', 'Pátio', 'Armazém', 'Tanque', 'Via de acesso', 'Outra'], l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num', l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  equipamentos: {aba: 'CAD_EQUIPAMENTOS', rot: 'Equipamentos', un: 'equipamento', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome do equipamento', req: 1, l: 1, max: 60},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Guindaste', 'Portal', 'Empilhadeira', 'Moega', 'Esteira', 'Pá carregadeira', 'Balança', 'Outro'], l: 1},
+    {k: 'codigo', h: 'Patrimônio / código', r: 'Patrimônio / código', max: 40, l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
+    {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  bercos: {aba: 'CAD_BERCOS', rot: 'Berços', un: 'berço', cols: sisCols_().concat([
+    {k: 'nome', h: 'Berço', r: 'Berço (ex.: 05 ou 00-TA)', req: 1, l: 1, max: 20},
+    {k: 'comp', h: 'Comprimento (m)', r: 'Comprimento (m)', t: 'num', l: 1},
+    {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
+    {k: 'area', h: 'Área', r: 'Área / armazém vizinho', max: 60},
+    {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
+    {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
+    {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  embalagens: {aba: 'CAD_EMBALAGENS', rot: 'Embalagens', un: 'embalagem', semente: [['Granel sólido', 'GS'], ['Granel líquido', 'GL'], ['Sacos', 'SC'], ['Big Bags', 'BB'], ['Carga Geral', 'CG'], ['Contêiner', 'CT']], cols: sisCols_().concat([
+    {k: 'nome', h: 'Embalagem', r: 'Nome da embalagem', req: 1, l: 1, max: 40},
+    {k: 'sigla', h: 'Sigla', r: 'Sigla (2 letras)', max: 4, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  produtos: {aba: ABA_PROD, rot: 'Produtos', un: 'produto', semId: 1, semExcluir: 1, cols: [   /* a aba PRODUTOS do Line-up: o nome é a chave */
+    {k: 'nome', h: 'Produto', r: 'Nome do produto', req: 1, l: 1, max: 40},
+    {k: 'tipo', h: 'Tipo padrão', r: 'Tipo de carga padrão', t: 'sel', o: ['GS', 'GL', 'SC', 'BB', 'CG', 'CT'], l: 1},
+    {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'},
+    {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (8 dígitos; mais de um, separe com vírgula)', max: 80, l: 1},
+    {k: 'grupo', h: 'Grupo', r: 'Grupo (opcional, ex.: FERTILIZANTE)', max: 40, l: 1}]},
+  motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Nome completo', req: 1, l: 1, max: 80},
+    {k: 'cpf', h: 'CPF', r: 'CPF', max: 20, l: 1},
+    {k: 'cnh', h: 'CNH', r: 'CNH', max: 20},
+    {k: 'cat', h: 'Categoria CNH', r: 'Categoria da CNH', t: 'sel', o: ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE']},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 80, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  veiculos: {aba: 'CAD_VEICULOS', rot: 'Veículos', un: 'veículo', cols: sisCols_().concat([
+    {k: 'nome', h: 'Placa', r: 'Placa (cavalo)', req: 1, l: 1, max: 12},
+    {k: 'carreta', h: 'Placa da carreta', r: 'Placa da carreta', max: 12, l: 1},
+    {k: 'tipo', h: 'Tipo', r: 'Tipo', t: 'sel', o: ['Caminhão truck', 'Carreta', 'Bitrem', 'Graneleiro', 'Tanque', 'Caçamba', 'Outro'], l: 1},
+    {k: 'cap', h: 'Capacidade (t)', r: 'Capacidade (t)', t: 'num'},
+    {k: 'empresa', h: 'Empresa', r: 'Empresa / transportadora', max: 80, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  agencias: {aba: 'CAD_AGENCIAS', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Agência de navegação', req: 1, l: 1, max: 80},
+    {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60, l: 1},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+  operadores: {aba: 'CAD_OPERADORES', rot: 'Operadores', un: 'operador', cols: sisCols_().concat([
+    {k: 'nome', h: 'Nome', r: 'Operador portuário', req: 1, l: 1, max: 80},
+    {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20, l: 1},
+    {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60},
+    {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())}
+};
+function cadDef_(ent) { var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
+function cadAba_(ent) {
+  var d = cadDef_(ent), ss = ss_(), s = ss.getSheetByName(d.aba);
+  if (s) return s;
+  if (ent === 'produtos') return abaProd_(true);
+  s = ss.insertSheet(d.aba);
+  s.appendRow(d.cols.map(function (c) { return c.h; })); s.setFrozenRows(1); s.setColumnWidth(d.cols.length > 2 ? 3 : 1, 220);
+  if (d.semente) d.semente.forEach(function (x) { s.appendRow(['c' + Utilities.getUuid().slice(0, 8), x[0], x[1], '', 'sim', 'sistema', agora_()]); });
+  return s;
+}
+function cadPodeEditar_(u) { if (!(u.admin || (u.etapas && u.etapas.length))) throw erro('Seu usuário não tem permissão para alterar cadastros. Peça ao administrador.'); }
+function cadValor_(c, v) {
+  if (c.t === 'num') { var n = toNum(v); return n === '' ? '' : Math.round(n * 1000) / 1000; }
+  if (c.t === 'ativo') return norm(v) === 'nao' ? 'nao' : 'sim';
+  var t = txt_(v, c.max || 80);
+  if (c.t === 'sel' && t && c.o.indexOf(t) < 0) throw erro('Opção inválida em "' + c.r + '".');
+  return t;
+}
+function cadItens_(ent) {
+  var d = cadDef_(ent), s = cadAba_(ent), n = s.getLastRow(), out = [];
+  if (n < 2) return out;
+  s.getRange(2, 1, n - 1, d.cols.length).getValues().forEach(function (row, i) {
+    var o = {}; d.cols.forEach(function (c, j) { var v = row[j]; o[c.k] = (c.t === 'num') ? (v === '' ? '' : toNum(v)) : (v instanceof Date ? Utilities.formatDate(v, 'America/Recife', 'dd/MM/yyyy HH:mm') : (v == null ? '' : String(v))); });
+    if (d.semId) { if (!o.nome) return; o.id = chavePorto_(o.nome); o.nome = o.nome.toUpperCase(); }
+    else if (!o.id) return;
+    if (o.em && /^\d{4}-\d\d-\d\dT/.test(o.em)) o.em = Utilities.formatDate(new Date(o.em), 'America/Recife', 'dd/MM/yyyy HH:mm');
+    o.ativo = norm(o.ativo) === 'nao' ? 'nao' : 'sim';
+    if (ent === 'produtos') o.tipo = embSigla_(o.tipo);   /* a planilha pode ter "Sacos"; a tela trabalha com a sigla */
+    out.push(o);
+  });
+  out.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR', {numeric: true}); });
+  return out;
+}
+function cadDefApi_(ent) {
+  var d = cadDef_(ent);
+  return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80}; })};
+}
+function cadLista_(u, b) { return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
+function cadSalvar_(u, b) {
+  cadPodeEditar_(u);
+  var ent = b.ent, d = cadDef_(ent), r = b.registro || {}, novo = {};
+  d.cols.forEach(function (c) { if (c.t !== 'sis') { novo[c.k] = cadValor_(c, r[c.k]); if (c.req && novo[c.k] === '') throw erro('Preencha: ' + c.r + '.'); } });
+  if (ent === 'produtos') {
+    novo.nome = novo.nome.toUpperCase();
+    var m = nomeProdutoOk_(novo.nome); if (m) throw erro(m);
+    if (novo.ncm && !ncmPrefixos_(novo.ncm).length) throw erro('NCM inválido. Use só números (8 dígitos); vários, separados por vírgula.');
+    novo.grupo = novo.grupo.toUpperCase();
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = cadAba_(ent), n = s.getLastRow(), vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [], pos = d.cols.map(function (c) { return c.k; });
+    var iId = pos.indexOf('id'), iNome = pos.indexOf('nome'), alvo = -1, chaveNova = chavePorto_(novo.nome);
+    vals.forEach(function (row, i) {
+      var mesmo = d.semId ? chavePorto_(row[iNome]) === String(r.id || '') : (String(row[iId]) === String(r.id || '') && r.id);
+      if (mesmo) alvo = i;
+    });
+    if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
+    vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
+    var linha = d.cols.map(function (c, j) {
+      if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
+      if (c.k === 'por') return u.nome;
+      if (c.k === 'em') return agora_();
+      return novo[c.k];
+    });
+    if (alvo >= 0) s.getRange(alvo + 2, 1, 1, linha.length).setValues([linha]);
+    else { s.appendRow(linha); }
+    var ult = alvo >= 0 ? alvo + 2 : s.getLastRow();
+    d.cols.forEach(function (c, j) { if (c.t !== 'num') s.getRange(ult, j + 1).setNumberFormat('@'); });   /* texto puro: nada que comece com = vira fórmula */
+    s.getRange(ult, 1, 1, linha.length).setValues([linha]);
+    if (ent === 'produtos') { CAT_ = null; }
+    cacheLimpa_();
+    log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
+  } finally { lock.releaseLock(); }
+  return cadLista_(u, {ent: ent});
+}
+function cadExcluir_(u, b) {
+  if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
+  var ent = b.ent, d = cadDef_(ent); if (d.semExcluir) throw erro('Produtos não são apagados (o histórico usa os nomes). Desmarque "Cadastro ativo".');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var s = cadAba_(ent), n = s.getLastRow(), iId = d.cols.map(function (c) { return c.k; }).indexOf('id'), iNome = iId + 1;
+    var vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [], achou = -1;
+    vals.forEach(function (row, i) { if (String(row[iId]) === String(b.id || '')) achou = i; });
+    if (achou < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
+    var nome = vals[achou][iNome]; s.deleteRow(achou + 2); cacheLimpa_();
+    log_(u, 'excluiu ' + d.un, '', nome, '', d.rot);
+  } finally { lock.releaseLock(); }
+  return cadLista_(u, {ent: ent});
+}
+
 function doGet(e) {
   try {
     var dias = Math.min(3650, +(e && e.parameter && e.parameter.dias) || 3650), ch = cacheChave_(dias), c = cacheGet_(ch);
@@ -1050,6 +1213,9 @@ function doPost(e) {
       case 'links_salvar': return json(salvarLinks_(u, b));
       case 'produto_novo': return json(produtoNovo_(u, b));
       case 'porto_novo': return json(portoNovo_(u, b));
+      case 'cad_lista': return json(cadLista_(u, b));
+      case 'cad_salvar': return json(cadSalvar_(u, b));
+      case 'cad_excluir': return json(cadExcluir_(u, b));
       case 'historico': return json(historico_(b));
       case 'paral_lista': return json(listarParal_(u, b));
       case 'paral_salvar': return json(salvarParal_(u, b));
