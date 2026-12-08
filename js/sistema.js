@@ -2,7 +2,7 @@
    MENU DO SISTEMA (js/sistema.js)
    Depois do login (cadeado) abre esta tela: Cadastros, Operacional, Armazenagem, Relatórios e Sobre.
    · Tudo do modo edição vive aqui dentro. Operacional > Line-up de embarcações mostra a própria página do Line-up (movida para dentro desta tela);
-     "Nova embarcação" e "Comunicado Geral" são itens do mesmo menu; Minha senha, Usuários e Sair ficam no pé do menu lateral.
+     "Nova embarcação" e "Comunicado Importante" são itens do mesmo menu; Minha senha, Usuários e Sair ficam no pé do menu lateral.
    · Cadastros: uma tela só serve para todos; os campos de cada cadastro vêm do servidor (apps-script/Code.gs, lista CAD_).
    Depende de edit.js (EDIT, post, dlg, toast, say, sair, openSenha, openUsuarios, abrirNovo, openAviso, opcoesNovo, podeAviso) e de app.js (esc).
    ===================================================================================== */
@@ -18,7 +18,7 @@ var SIS = (function(){
     {id:"operacional", nome:"Operacional", desc:"O dia a dia do porto: movimentação de embarcações.", ic:ic('<path d="M12 3v11"/><circle cx="12" cy="5" r="1.6"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M8.5 9h7"/>'), itens:[
       ["lineup","Line-up de embarcações","Previstos, fundeados, atracados e desatracados"],
       ["nova","+ Nova embarcação","Cadastrar uma escala (rascunho ou previsão)", function(){ return opcoesNovo().length > 0; }],
-      ["aviso","Comunicado Geral","Faixa amarela de aviso no topo do Line-up", function(){ return podeAviso(); }]]},
+      ["aviso","Comunicado Importante","Janela de destaque que abre para quem acessa o Line-up", function(){ return podeAviso(); }]]},
     {id:"armazenagem", nome:"Armazenagem", desc:"Controle de estoque em pátios e armazéns.", ic:ic('<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'), itens:[], breve:"O controle de armazenagem ainda será construído. Os cadastros de Áreas, Produtos e Embalagens já servem de base para ele."},
     {id:"relatorios", nome:"Relatórios", desc:"Consultas e impressões.", ic:ic('<path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/>'), itens:[
       ["filtros","Filtrar / Imprimir o Line-up","Abre o Line-up já com o painel de filtros"]], breve:"Os relatórios do sistema ainda serão construídos. Por enquanto, a impressão e o filtro por período ficam no Line-up."},
@@ -312,7 +312,7 @@ var SIS = (function(){
   function fechar(){ abrir("operacional", "lineup"); }
   /* chamados por edit.js */
   function entrou(){
-    if(window.Comunicado) Comunicado.reabrir();   /* o Comunicado Geral volta a aparecer ao entrar no sistema */
+    if(window.Comunicado) Comunicado.reabrir();   /* o Comunicado Importante volta a aparecer ao entrar no sistema */
     var v = ""; try{ v = sessionStorage.getItem("lu_sis") || ""; }catch(x){}
     if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);

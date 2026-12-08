@@ -215,10 +215,9 @@ function pintarSug(m){
       var pad = PRODUTOS_PADRAO.map(function(x){ return {v:x, n:0}; });
       arr = pad;   /* lista fechada: só os produtos cadastrados. Serviço (passageiros, pesquisa...) e grafias antigas nunca entram aqui */
     }
-    if(k === "operador" && OPQ.lista){   /* os operadores cadastrados vêm primeiro, com o nome oficial */
-      var cad = OPQ.lista.filter(function(o){ return String(o.ativo).toLowerCase() !== "nao"; }).map(function(o){ return {v:o.nome, n:1e6}; });
-      var ja = {}; cad.forEach(function(o){ ja[o.v.toLowerCase()] = 1; });
-      arr = cad.concat(arr.filter(function(o){ return !ja[o.v.toLowerCase()]; }));
+    if(k === "operador"){   /* lista fechada: só os operadores do cadastro (CAD_OPERADORES), ativos, em ordem alfabética */
+      arr = (OPQ.lista || []).filter(function(o){ return String(o.ativo).toLowerCase() !== "nao"; }).map(function(o){ return {v:o.nome, n:0}; })
+        .sort(function(a, b){ return a.v.localeCompare(b.v, "pt-BR"); });
     }
     dl.innerHTML = arr.slice(0, 400).map(function(o){ return '<option value="'+esc(o.v)+'">'; }).join("");
   });
@@ -837,7 +836,13 @@ function abrirForm(cfg){
   function novaLinha(ant){ return {id:"n" + Math.random().toString(36).slice(2, 8), s:ant ? ant.s : "", p:"", e:[], u:"", pu:"", teu:"", t:"", m:"", cli:"", op:ant ? ant.op : "", od:"", n:""}; }   /* produto novo já vem com o sentido e o operador do anterior */
   function dicaProd(p){ p = String(p || "").trim(); if(!p) return ""; return PRODUTOS_PADRAO.indexOf(prodPadrao(p)) >= 0 ? "" : "Este produto não está na lista. Escolha um da lista ou busque o produto pelo NCM, logo abaixo."; }
   function lnValidas(){ return LIN.filter(function(l){ return l.p.trim(); }); }
-  function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:l.op.trim(), od:l.od.trim(), n:l.n || ""}; }
+  /* Operador: lista fechada (cadastro Operadores). Grafia aproximada vira o nome oficial; o que não está no cadastro é barrado,
+     exceto o que já era desta embarcação (registro antigo), para não travar quem só quer mudar outra coisa. */
+  var opsVelhos = null;
+  function opVelho(txt){ if(!opsVelhos){ opsVelhos = {}; ((s && s.linhas) || []).forEach(function(l){ opsVelhos[opqNorm(l.op)] = 1; }); String(rec.operador || "").split(" / ").forEach(function(x){ opsVelhos[opqNorm(x)] = 1; }); } return !!opsVelhos[opqNorm(txt)]; }
+  function opOficial(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length) return t; var a = opqAcha(t); return a ? a.nome : t; }
+  function opForaCad(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length || opVelho(t)) return false; var a = opqAcha(t); return !a || String(a.ativo).toLowerCase() === "nao"; }   /* fora do cadastro ou inativo (o que já era da embarcação passa) */
+  function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:opOficial(l.op), od:l.od.trim(), n:l.n || ""}; }
   function opLabel(L){ var dd = L.some(function(l){ return l.s === "D"; }), ee = L.some(function(l){ return l.s === "E"; }); return dd && ee ? "IMPORTAÇÃO + EXPORTAÇÃO" : dd ? "IMPORTAÇÃO" : ee ? "EXPORTAÇÃO" : ""; }
   function opVal(){ return modo === "PASS" ? "PASSAGEIROS" : modo === "SERV" ? F("servico").value.trim().toUpperCase() : (lnBox ? opLabel(lnValidas()) : (rec.operacao || "")); }
   function somaL(sent, campo){ var t = 0; lnValidas().forEach(function(l){ if(!sent || l.s === sent) t += qtdNum(l[campo || "t"]); }); return Math.round(t * 1000) / 1000; }
@@ -1215,6 +1220,7 @@ function abrirForm(cfg){
     });
     ["cabecos", "d_cabecos"].forEach(function(k){ if(Object.prototype.hasOwnProperty.call(v, k)) v[k] = cpLer("cabs", v[k]).join(", "); });
     if(F("operacao")){ if(modo === "PASS") v.operacao = "PASSAGEIROS"; else if(modo === "SERV") v.operacao = F("servico").value.trim().toUpperCase(); else if(lnValidas().length) delete v.operacao; else v.operacao = ""; }   /* com produtos, o servidor calcula a operação (importação, exportação ou as duas) */
+    if(v.operador) v.operador = opOficial(v.operador);
     if(lnBox || (mvBox && LIN.length)) v.cargas = (modo === "SERV" || modo === "PASS") ? [] : lnValidas().map(lnWire);
     return v;
   }
@@ -1253,6 +1259,10 @@ function abrirForm(cfg){
         [qtdNum(l.t), qtdNum(l.m)].forEach(function(n){ if(n > 500000) marcar("_linhas", "Toneladas de " + nm + " fora do normal. Confira o número e a vírgula.", erros); });
       });
     }
+    /* operadores: só os do cadastro (Cadastros > Operadores) */
+    var MSG_OP = " não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Operadores.";
+    if(modo === "CARGA"){ if(lnBox || mvBox) lnValidas().forEach(function(l){ if(opForaCad(l.op)) marcar("_linhas", "O operador \"" + l.op.trim() + "\" de " + rotLinha(l) + MSG_OP, erros); }); }
+    else if(F("operador") && opForaCad(v.operador)) marcar("operador", "O operador \"" + v.operador + "\"" + MSG_OP, erros);
     /* formatos */
     var sem = [];   /* exigências por regra: marca o campo se ele está na janela; senão vira aviso geral */
     function pedir(k, nome, msg){
@@ -1683,10 +1693,10 @@ function askDel(s){
   };
 }
 function openAviso(){
-  var d = dlg('<h2>Comunicado Geral</h2><p>Aparece em faixa amarela no topo da página para quem abrir. Deixe vazio para tirar.</p><textarea id="atx" aria-label="Comunicado Geral">'+esc(AVISO)+'</textarea><div class="msg" id="amsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="ago" type="button">Salvar comunicado</button></div>');
+  var d = dlg('<h2>Comunicado Importante</h2><p>Aparece em uma janela de destaque para quem abrir a página. Deixe vazio para tirar.</p><textarea id="atx" aria-label="Comunicado Importante">'+esc(AVISO)+'</textarea><div class="msg" id="amsg"></div><div class="btns"><button class="btn" data-x type="button">Cancelar</button><button class="btn pri" id="ago" type="button">Salvar comunicado</button></div>');
   E("ago").onclick = function(){
     E("ago").disabled = true; say("amsg", "Salvando…");
-    post({acao:"aviso", texto:E("atx").value}).then(function(){ d.close(); toast("Comunicado Geral atualizado."); refresh(); },
+    post({acao:"aviso", texto:E("atx").value}).then(function(){ d.close(); toast("Comunicado Importante atualizado."); refresh(); },
       function(e){ E("ago").disabled = false; say("amsg", e.message, true); });
   };
 }
