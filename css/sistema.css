@@ -145,5 +145,11 @@ textarea.cd-ta{width:100%;border:1px solid var(--line);background:var(--bg);colo
 @media (max-width:700px){
   /* o menu de situações deixa de ser fixo no cabeçalho da página pública e passa a grudar no topo da área rolável */
   .sis-in>main.wrap{padding-top:0}
-  .sis-in .folder .tabs,.sis-in .folder .tabs.t5{position:sticky;top:-16px;left:auto;right:auto;z-index:1;margin:-16px -14px 12px;border-radius:0 0 22px 22px}
+  /* Sem margem negativa: o menu encosta no topo porque a área do Line-up não tem recuo em cima (.sis.lu).
+     Assim, qualquer coisa que venha ANTES do menu (aviso de erro, faixa de comunicado) ocupa o seu próprio espaço
+     em vez de ficar por baixo das abas. */
+  .sis.lu .sis-body{padding-top:0}
+  .sis-in .folder .tabs,.sis-in .folder .tabs.t5{position:sticky;top:0;left:auto;right:auto;z-index:5;margin:0 -14px 12px;border-radius:0 0 22px 22px}
+  .sis-in>.warn{margin:14px 0}
+  .sis-in>main .avisos:first-child{margin:14px 0 12px}
 }
