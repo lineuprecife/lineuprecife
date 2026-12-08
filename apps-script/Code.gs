@@ -1054,7 +1054,10 @@ var CAD_ = {
     {k: 'calado', h: 'Calado máximo (m)', r: 'Calado máximo (m)', t: 'num', l: 1},
     {k: 'area', h: 'Área', r: 'Área / armazém vizinho', max: 60},
     {k: 'sit', h: 'Situação', r: 'Situação', t: 'sel', o: SEL_SIT_, l: 1},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
+    {k: 'cabecos', h: 'Cabeços (ordem no cais)', r: 'Cabeços', t: 'cabecos', l: 1},
+    {k: 'defensas', h: 'Defensas', r: 'Defensas', t: 'defensas', l: 1}])},
   clientes: {aba: 'CAD_CLIENTES', rot: 'Clientes', un: 'cliente', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome / razão social', req: 1, l: 1, max: 80},
     {k: 'doc', h: 'CNPJ / CPF', r: 'CNPJ / CPF', max: 20, l: 1},
@@ -1149,6 +1152,25 @@ function cadValor_(c, v) {
     lista.forEach(function (x) { if (c.o.indexOf(x) < 0) throw erro('Opção inválida em "' + c.r + '": ' + x + '.'); });
     return lista.join('; ');
   }
+  if (c.t === 'cabecos') {   /* números dos cabeços, NA ORDEM em que ficam no cais (da esquerda para a direita), sem repetir */
+    var L = String(v == null ? '' : v).split(/[\s,;]+/).filter(Boolean), vistos = {};
+    if (L.length > 60) throw erro('Cabeços demais: o máximo é 60 por berço.');
+    return L.map(function (x) {
+      if (!/^\d{1,3}$/.test(x) || +x < 1) throw erro('Cabeço inválido: "' + x + '". Use só números (1, 2, 3...).');
+      var n = String(+x); if (vistos[n]) throw erro('O cabeço ' + n + ' aparece duas vezes na lista.'); vistos[n] = 1; return n;
+    }).join(', ');
+  }
+  if (c.t === 'defensas') {   /* [{t: tipo/modelo, c: F (fixa) ou M (móvel), p: posição ("5" junto ao cabeço 5, "5-6" entre os cabeços 5 e 6, "<1" antes do 1, ">9" depois do 9), o: observação}] */
+    var arr; try { arr = JSON.parse(String(v == null || v === '' ? '[]' : v)); } catch (e) { throw erro('Defensas: formato inválido.'); }
+    if (!Array.isArray(arr)) throw erro('Defensas: formato inválido.');
+    if (arr.length > 40) throw erro('Defensas demais: o máximo é 40 por berço.');
+    var saida = arr.map(function (x) {
+      var t = txt_(x && x.t, 40); if (!t) throw erro('Toda defensa precisa de um tipo ou modelo (ex.: Yokohama).');
+      var pos = String(x && x.p || '').trim(); if (pos && !/^([<>]?\d{1,3}|\d{1,3}-\d{1,3})$/.test(pos)) throw erro('Posição inválida na defensa "' + t + '".');
+      return {t: t, c: x.c === 'M' ? 'M' : 'F', p: pos, o: txt_(x.o, 120)};
+    });
+    return saida.length ? JSON.stringify(saida) : '';
+  }
   var t = txt_(v, c.max || 80);
   if (c.t === 'sel' && t && c.o.indexOf(t) < 0) throw erro('Opção inválida em "' + c.r + '".');
   return t;
@@ -1208,6 +1230,13 @@ function cadSalvar_(u, b) {
     }
     if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
     novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
+  }
+  if (ent === 'bercos') {   /* a posição de cada defensa se refere a cabeços que existem na lista deste berço (e "entre" só vale para cabeços vizinhos) */
+    var cabs = String(novo.cabecos || '').split(/[\s,;]+/).filter(Boolean), defs = novo.defensas ? JSON.parse(novo.defensas) : [];
+    defs.forEach(function (x) {
+      (String(x.p).match(/\d+/g) || []).forEach(function (n) { if (cabs.indexOf(String(+n)) < 0) throw erro('A defensa "' + x.t + '" está posicionada pelo cabeço ' + n + ', que não está na lista de cabeços deste berço.'); });
+      var m = /^(\d+)-(\d+)$/.exec(x.p); if (m && cabs.indexOf(String(+m[1])) + 1 !== cabs.indexOf(String(+m[2]))) throw erro('A defensa "' + x.t + '" está "entre" os cabeços ' + m[1] + ' e ' + m[2] + ', mas eles não são vizinhos na ordem da lista.');
+    });
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
