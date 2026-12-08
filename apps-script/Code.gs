@@ -1112,7 +1112,8 @@ var CAD_ = {
     {k: 'licenca', h: 'Vencimento da licença ambiental', r: 'Vencimento da licença ambiental', t: 'data'},
     {k: 'siscomex', h: 'Credenciado no Siscomex', r: 'Credenciado no Siscomex', t: 'sel', o: ['Sim', 'Não']},
     {k: 'seguro', h: 'Vencimento do seguro', r: 'Vencimento do seguro (apólice)', t: 'data', l: 1},
-    {k: 'ativ', h: 'Atividades portuárias', r: 'Qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_}])}
+    {k: 'ativ', h: 'Atividades portuárias', r: 'Qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_},
+    {k: 'curto', h: 'Nome curto', r: 'Nome curto (é o que aparece nos cards e na tela pública)', max: 30, l: 1}])}
 };
 function cadDef_(ent) { var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
 function cadAba_(ent) {
@@ -1178,7 +1179,10 @@ var OPM_ = null;
 function opMapa_() {
   if (OPM_) return OPM_;
   OPM_ = {n: 0, m: {}};
-  cadItens_('operadores').forEach(function (o) { OPM_.n++; if (String(o.ativo || 'sim').toLowerCase() !== 'nao') OPM_.m[opChave_(o.nome)] = o.nome; });
+  cadItens_('operadores').forEach(function (o) {   /* vale o nome oficial ou o nome curto; o que fica gravado na embarcação é o nome curto (se houver), para os cards ficarem enxutos */
+    OPM_.n++; if (String(o.ativo || 'sim').toLowerCase() === 'nao') return;
+    var uso = String(o.curto || '').trim() || o.nome; OPM_.m[opChave_(o.nome)] = uso; if (o.curto) OPM_.m[opChave_(o.curto)] = uso;
+  });
   return OPM_;
 }
 function operadorGarantir_(nome, velhos) {
@@ -1215,6 +1219,10 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
+    if (ent === 'operadores' && novo.curto) {   /* o nome curto não pode ser igual ao nome (ou nome curto) de outro operador */
+      var iCurto = pos.indexOf('curto'), mc = opChave_(novo.curto);
+      vals.forEach(function (row, i) { if (i === alvo) return; if (opChave_(row[iNome]) === mc || (iCurto >= 0 && opChave_(row[iCurto]) === mc)) throw erro('O nome curto "' + novo.curto + '" já é usado por "' + txt_(row[iNome], 80) + '". Use outro.'); });
+    }
     if (ent === 'produtos' && novo.ncm) {   /* um NCM pertence a um produto só */
       var iNcm = pos.indexOf('ncm'), meus = ncmPrefixos_(novo.ncm);
       vals.forEach(function (row, i) { if (i === alvo) return; var out = ncmPrefixos_(row[iNcm]); meus.forEach(function (c) { if (out.indexOf(c) >= 0) throw erro('O NCM ' + c + ' já pertence ao produto "' + txt_(row[iNome], 80).toUpperCase() + '".'); }); });
