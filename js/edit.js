@@ -215,6 +215,11 @@ function pintarSug(m){
       var pad = PRODUTOS_PADRAO.map(function(x){ return {v:x, n:0}; });
       arr = pad;   /* lista fechada: só os produtos cadastrados. Serviço (passageiros, pesquisa...) e grafias antigas nunca entram aqui */
     }
+    if(k === "operador" && OPQ.lista){   /* os operadores cadastrados vêm primeiro, com o nome oficial */
+      var cad = OPQ.lista.filter(function(o){ return String(o.ativo).toLowerCase() !== "nao"; }).map(function(o){ return {v:o.nome, n:1e6}; });
+      var ja = {}; cad.forEach(function(o){ ja[o.v.toLowerCase()] = 1; });
+      arr = cad.concat(arr.filter(function(o){ return !ja[o.v.toLowerCase()]; }));
+    }
     dl.innerHTML = arr.slice(0, 400).map(function(o){ return '<option value="'+esc(o.v)+'">'; }).join("");
   });
   var ds = E("dl_servico");
@@ -224,6 +229,61 @@ function pintarSug(m){
     ds.innerHTML = Object.keys(ex).sort().map(function(x){ return '<option value="'+esc(x)+'">'; }).join("");
   }
 }
+/* ---- Qualificação dos operadores portuários (cadastro Operadores x produtos da embarcação) ----
+   O operador digitado na janela da embarcação é conferido com o cadastro: ativo, tipos de carga para os quais é qualificado,
+   e vencimento do certificado, do seguro e da licença ambiental (vencido, ou vence em até 60 dias). Só avisa; quem decide é quem salva. */
+var OPQ = {lista:null, em:0, pend:null, erro:false};
+var OPQ_TIPO = {GS:"Granel sólido", GL:"Granel líquido", SC:"Carga geral", BB:"Carga geral", CG:"Carga geral", CT:"Contêiner"};   /* tipo do produto (EMBS) -> tipo de carga do operador */
+function opqCarregar(){
+  if(OPQ.lista && Date.now() - OPQ.em < 120000) return Promise.resolve(OPQ.lista);
+  if(OPQ.pend) return OPQ.pend;
+  OPQ.erro = false;
+  OPQ.pend = post({acao:"cad_lista", ent:"operadores"}).then(function(j){ OPQ.lista = j.itens || []; OPQ.em = Date.now(); OPQ.pend = null; return OPQ.lista; },
+    function(){ OPQ.pend = null; OPQ.erro = !OPQ.lista; return OPQ.lista || []; });   /* sem permissão ou sem rede: não mostra aviso nenhum */
+  return OPQ.pend;
+}
+function opqInvalida(){ OPQ.em = 0; }
+function opqNorm(t){ return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); }
+function opqToks(t){ return opqNorm(t).split(" ").filter(function(x){ return x && !/^(ltda|eireli|s|a|sa|me|epp|e|de|do|da|dos|das)$/.test(x); }); }
+function opqAcha(txt){   /* acha o operador do cadastro pelo nome digitado: igual, ou todas as palavras digitadas dentro do nome (se for um só) */
+  var L = OPQ.lista || [], n = opqNorm(txt); if(!n || !L.length) return null;
+  var ig = L.filter(function(o){ return opqNorm(o.nome) === n; }); if(ig.length === 1) return ig[0];
+  var tk = opqToks(txt).filter(function(x){ return x.length >= 3; }); if(!tk.length) return null;
+  var ac = L.filter(function(o){ var t2 = opqToks(o.nome); return tk.every(function(x){ return t2.some(function(y){ return y.indexOf(x) === 0; }); }); });
+  return ac.length === 1 ? ac[0] : null;
+}
+function opqDias(br){ var m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(br || ""); if(!m) return null; var h = new Date(); h = new Date(h.getFullYear(), h.getMonth(), h.getDate()); return Math.round((new Date(+m[3], +m[2] - 1, +m[1]) - h) / 864e5); }
+function opqVenc(rot, br, sem){   /* "bad" vencido · "warn" vence em até 60 dias · null em dia */
+  var d = opqDias(br);
+  if(d === null) return sem ? {n:"warn", t:sem} : null;
+  if(d < 0) return {n:"bad", t:rot + " vencido em " + br + "."};
+  if(d <= 60) return {n:"warn", t:rot + " vence em " + d + (d === 1 ? " dia" : " dias") + " (" + br + ")."};
+  return null;
+}
+/* tipos: lista de tipos de carga exigidos (ex.: ["Granel sólido"]). Devolve {op, ger:[...avisos do operador], tipos:[...avisos por tipo], ok:texto} */
+function opqAvalia(txt, tipos){
+  txt = String(txt || "").trim(); if(!txt) return null;
+  if(!OPQ.lista) return OPQ.erro ? null : {op:null, ger:[], tipos:[], info:"Conferindo o cadastro de operadores…"};
+  var o = opqAcha(txt);
+  if(!o) return {op:null, ger:[], tipos:[], info:"Operador não encontrado no cadastro de Operadores: a qualificação não foi conferida."};
+  var ger = [], tp = [];
+  if(String(o.ativo).toLowerCase() === "nao") ger.push({n:"bad", t:"Operador inativo no cadastro."});
+  [opqVenc("Certificado", o.validade, "Sem validade de certificado cadastrada."), opqVenc("Seguro", o.seguro), opqVenc("Licença ambiental", o.licenca)].forEach(function(x){ if(x) ger.push(x); });
+  var q = String(o.tipos || "").split(";").map(function(x){ return x.trim(); }).filter(Boolean);
+  (tipos || []).filter(function(x, i, a){ return x && a.indexOf(x) === i; }).forEach(function(t){
+    if(!q.length) tp.push({n:"warn", t:"O cadastro deste operador não tem tipos de carga definidos (conferir " + t + ")."});
+    else if(q.indexOf(t) < 0) tp.push({n:"bad", t:"Não qualificado para " + t + ". Qualificado para: " + q.join(", ") + "."});
+  });
+  return {op:o, ger:ger, tipos:tp, ok:"Qualificado" + (q.length ? " (" + q.join(", ") + ")" : "") + (o.validade ? " · certificado até " + o.validade : "")};
+}
+function opqHtml(a){   /* avisos de um operador, para mostrar sob o campo */
+  if(!a) return "";
+  var itens = a.ger.concat(a.tipos);
+  if(itens.length) return itens.map(function(x){ return '<span class="oq '+x.n+'">'+esc(x.t)+'</span>'; }).join("");
+  return a.info ? '<span class="oq info">'+esc(a.info)+'</span>' : '<span class="oq ok">'+esc(a.ok)+'</span>';
+}
+function opqTiposDe(L){ return L.map(function(l){ return l.e.map(function(i){ return OPQ_TIPO[EMBS[i][1]]; }); }).reduce(function(a, b){ return a.concat(b); }, []).filter(Boolean); }
+
 function carregarSug(){
   pintarSug(montarSug(todosRegistros()));          /* já mostra o que a página tem na tela */
   if(SUG_CACHE) return;
@@ -739,6 +799,7 @@ function abrirForm(cfg){
     F("servico").hidden = modo !== "SERV";
     var pr = d.querySelector('[data-k="cargas"]'); if(pr) pr.hidden = modo !== "CARGA";
     var ol = F("operador"); if(ol && ol.closest("label")) ol.closest("label").hidden = modo === "CARGA";   /* com carga, o operador é de cada produto; serviço e passageiros têm um operador só */
+    opqPintaVes();
     aplicarModo();
   }
   /* passageiros: mostra o cartão de embarque/desembarque (pessoas) e esconde o que é de carga */
@@ -767,6 +828,8 @@ function abrirForm(cfg){
   }
   aplicarModo();
 
+  (function(){ var ol = F("operador"), lb = ol && ol.closest("label"); if(!lb) return; opqVes = document.createElement("div"); opqVes.className = "op-q"; lb.parentNode.insertBefore(opqVes, lb.nextSibling); ol.addEventListener("input", opqPintaVes); })();
+  opqCarregar().then(function(){ if(document.body.contains(d)){ pintarSug(montarSug(SUG_CACHE || todosRegistros())); opqPintaTudo(); } });
   /* --- produtos: uma linha por produto (sentido, tipo, toneladas, cliente, operador, origem/destino) --- */
   var lnBox = q("#ln"), lnTot = q("#ln_tot"), mvBox = q("#mv"), mvTot = q("#mv_tot");
   var mvComp = campos.some(function(c){ return c.k === "ton_movimentada" && c.o.comp; }), podeEstr = !!(destPerm.todos || destPerm.set.cargas);
@@ -910,6 +973,24 @@ function abrirForm(cfg){
       })(0);
     });
   }
+  /* --- qualificação do operador: avisos sob o campo (por produto, ou do operador único de serviço/passageiros) --- */
+  var opqVes;
+  function opqPintaLinha(i){ var l = LIN[i], bx = lnBox && lnBox.querySelector('.op-q[data-i="'+i+'"]'); if(l && bx) bx.innerHTML = opqHtml(opqAvalia(l.op, opqTiposDe([l]))); }
+  function opqTiposVes(){ return modo === "PASS" ? ["Passageiros"] : []; }
+  function opqPintaVes(){ if(!opqVes) return; var ol = F("operador"); opqVes.hidden = modo === "CARGA"; opqVes.innerHTML = modo === "CARGA" || !ol ? "" : opqHtml(opqAvalia(ol.value, opqTiposVes())); }
+  function opqPintaTudo(){ LIN.forEach(function(l, i){ opqPintaLinha(i); }); opqPintaVes(); }
+  function opqAvisosSalvar(){   /* os avisos que entram na confirmação "Salvar mesmo assim" */
+    var out = [], vistos = {};
+    function junta(nome, a, rotulo){
+      if(!a || !a.op) return;
+      var ch = opqNorm(a.op.nome);
+      if(!vistos[ch]){ vistos[ch] = 1; a.ger.forEach(function(x){ out.push("Operador " + a.op.nome + ": " + x.t.replace(/\.$/, "") + "."); }); }
+      a.tipos.forEach(function(x){ out.push("Operador " + a.op.nome + (rotulo ? " (" + rotulo + ")" : "") + ": " + x.t); });
+    }
+    if(modo === "CARGA") lnValidas().forEach(function(l){ junta(l.op, opqAvalia(l.op, opqTiposDe([l])), rotLinha(l)); });
+    else { var ol = F("operador"); if(ol) junta(ol.value, opqAvalia(ol.value, opqTiposVes()), ""); }
+    return out;
+  }
   function lnDraw(foco){
     if(!lnBox) return;
     lnBox.innerHTML = LIN.map(function(l, i){
@@ -924,6 +1005,7 @@ function abrirForm(cfg){
         (ct ? '<div class="cg-q one"><label><span>TEU <small>(contêiner de 20 pés = 1, de 40 pés = 2)</small></span><input class="cg-teu" data-i="'+i+'" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(l.teu || "")+'"></label></div>' : "")+
         '<div class="cg-q one"><label><span>Toneladas previstas'+(un ? ' <small>(unidades × peso unitário)</small>' : "")+'</span><input class="cg-t" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(l.t)+'"'+(calc ? " readonly" : "")+'></label></div>'+
         '<div class="cg-q"><label><span>Cliente <small>(só aparece para quem edita)</small></span><input class="ln-c" data-i="'+i+'" list="dl_cliente" autocomplete="off" maxlength="80" value="'+esc(l.cli)+'"></label><label><span>Operador</span><input class="ln-o" data-i="'+i+'" list="dl_operador" autocomplete="off" maxlength="80" value="'+esc(l.op)+'"></label></div>'+
+        '<div class="op-q" data-i="'+i+'">'+opqHtml(opqAvalia(l.op, opqTiposDe([l])))+'</div>'+
         '<div class="cg-q one"><label><span>'+od+' <small>(opcional)</small></span><input class="ln-d" data-i="'+i+'" list="dl_origem_destino" autocomplete="off" maxlength="80" value="'+esc(l.od)+'"></label></div></div>';
     }).join("");
     if(foco){ var ins = lnBox.querySelectorAll(".ln-p"); if(ins.length) ins[ins.length - 1].focus(); }
@@ -960,7 +1042,7 @@ function abrirForm(cfg){
       else if(el.classList.contains("ln-nn")) l.nn = el.value;
       else if(el.classList.contains("ncm-in")){ l.nq = el.value; ncmMostrar(+i, el.value); return; }
       else if(el.classList.contains("ln-c")) l.cli = el.value;
-      else if(el.classList.contains("ln-o")) l.op = el.value;
+      else if(el.classList.contains("ln-o")){ l.op = el.value; opqPintaLinha(+i); }
       else if(el.classList.contains("ln-d")){ l.od = el.value; var h = htmlPortos(el.value, "origem_destino"), dl = E("dl_origem_destino"); if(h !== null && dl) dl.innerHTML = h; }
       else if(el.classList.contains("cg-u")){ var u = qtdLimpa(el.value, false); if(u !== el.value) el.value = u; l.u = u; lnCalc(+i); }
       else if(el.classList.contains("cg-pu")){ var pu = qtdLimpa(el.value, true); if(pu !== el.value) el.value = pu; l.pu = pu; lnCalc(+i); }
@@ -1239,6 +1321,7 @@ function abrirForm(cfg){
         if(m !== null && ant && s && sitKey(s) === "atracados" && qtdNum(ant.m) > 0 && m < qtdNum(ant.m)) avs.push("O valor de " + nm + " é menor que o último registrado (" + num(qtdNum(ant.m)) + " t). Confira.");
       });
     }
+    if(dest !== "rascunhos") opqAvisosSalvar().forEach(function(x){ avs.push(x); });
     if(sem.length) marcar("_faltam", "Ainda faltam dados da embarcação: " + sem.join(", ") + ". Você não tem permissão para preencher isso nesta etapa; peça a quem faz a atracação (ou a um administrador).", erros);
     return {erros:erros, avs:avs};
   }

@@ -209,12 +209,12 @@ var SIS = (function(){
       var o = ler(), falta = d.cols.filter(function(c){ return c.req && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
       $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
-      post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
+      post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
     };
     if($("cd-del")) $("cd-del").onclick = function(){
       if(!confirm("Excluir “" + rec.nome + "” de " + d.rot.toLowerCase() + "? Isso não pode ser desfeito.")) return;
       $("cd-del").disabled = true;
-      post({acao:"cad_excluir", ent:ent, id:rec.id}).then(function(r){ fim(r); toast("Excluído."); }, function(e){ $("cd-del").disabled = false; say("cd-msg", e.message, true); });
+      post({acao:"cad_excluir", ent:ent, id:rec.id}).then(function(r){ fim(r); toast("Excluído."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-del").disabled = false; say("cd-msg", e.message, true); });
     };
     var f1 = dg.querySelector("input:not([type=checkbox]):not([type=date]),select"); if(f1 && !ro && !rec && window.matchMedia("(min-width:861px)").matches) f1.focus();
   }

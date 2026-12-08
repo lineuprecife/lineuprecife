@@ -106,11 +106,11 @@ function prodPadrao(p){
   return String(p).trim().toUpperCase();
 }
 function prodNaLista(p){ var c = prodPadrao(p); return PRODUTOS_PADRAO.indexOf(c) >= 0; }
-var PROD_TIPO = {}, PROD_NCM = {};   /* PROD_NCM: começo do código NCM de cada produto da lista */   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
+var PROD_TIPO = {}, PROD_NCM = {}, PROD_GRUPO = {};   /* PROD_GRUPO: grupo (opcional) de cada produto, que junta produtos parecidos na lista */   /* PROD_NCM: começo do código NCM de cada produto da lista */   /* tipo de carga padrão de cada produto da lista (GS, GL, CG...), vindo da aba PRODUTOS */
 function catalogoAplicar(lista){   /* a lista fechada de produtos vem do servidor a cada leitura de quem entrou; sem ela vale a lista acima */
   if(!lista || !lista.length) return;
-  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {}; PROD_NCM = {};
-  lista.forEach(function(x){ if(x.tipo) PROD_TIPO[x.nome] = x.tipo; if(x.ncm && x.ncm.length) PROD_NCM[x.nome] = x.ncm; });
+  PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {}; PROD_NCM = {}; PROD_GRUPO = {};
+  lista.forEach(function(x){ if(x.grupo) PROD_GRUPO[x.nome] = x.grupo; if(x.tipo) PROD_TIPO[x.nome] = x.tipo; if(x.ncm && x.ncm.length) PROD_NCM[x.nome] = x.ncm; });
 }
 function embNorm(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
 function embStem(s){ return embNorm(s).replace(/(ES|S)$/, ""); }
