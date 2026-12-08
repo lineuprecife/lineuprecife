@@ -1320,3 +1320,10 @@ function alternarUsuario() {
   ss_().getSheetByName(ABA_USU).getRange(u.r, 7).setValue(u.ativo ? 'não' : 'sim');
   ui.alert(u.nome + (u.ativo ? ' foi DESATIVADO(A) e não consegue mais entrar.' : ' foi ATIVADO(A).'));
 }
+
+/* Cria/atualiza os cabeçalhos de todas as abas de cadastro (inclusive as colunas novas de Operadores e Agências).
+   Uso: no editor do Apps Script escolha prepararCadastros e clique em Executar. Não apaga nem altera dados. */
+function prepararCadastros() {
+  var feitos = Object.keys(CAD_).map(function (k) { var s = cadAba_(k); return CAD_[k].aba + ' (' + s.getLastColumn() + ' colunas)'; });
+  Logger.log(feitos.join('\n')); return feitos.join('; ');
+}
