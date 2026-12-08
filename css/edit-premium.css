@@ -371,3 +371,12 @@ dialog:not(.wide) p{color:#4F6379}
 .ncm-chip b{font:700 14px var(--f-body);color:#0F2A44;white-space:nowrap}
 .ncm-chip span{flex:1;font:500 13px/1.35 var(--f-body);color:#42586E}
 .ncm-x{min-height:34px;padding:0 12px;border:1.5px solid #C3D3E4;border-radius:10px;background:#fff;color:#1F5A94;font:600 13px var(--f-body);cursor:pointer}
+
+/* ---------- Qualificação do operador (aviso sob o campo Operador) ---------- */
+.op-q{display:grid;gap:5px;margin:2px 0 8px}
+.op-q:empty,.op-q[hidden]{display:none}
+.oq{display:block;padding:7px 11px;border-radius:9px;font-size:12.5px;font-weight:600;line-height:1.35;border:1px solid transparent;border-left-width:4px}
+.oq.bad{background:#FDE9E7;color:#8F1F17;border-color:#F4C2BD;border-left-color:#D9362B}
+.oq.warn{background:#FFF3D6;color:#6B4300;border-color:#F1D690;border-left-color:#E0A100}
+.oq.ok{background:#E6F5EC;color:#14693A;border-color:#BFE3CD;border-left-color:#2E9E5B}
+.oq.info{background:#EEF2F6;color:#51606F;border-color:#D8E0E8;border-left-color:#9AA9B8;font-weight:500}
