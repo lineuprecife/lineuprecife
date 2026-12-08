@@ -12,7 +12,7 @@
   var ICO = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="17.4" r=".7" fill="currentColor" stroke="none"/></svg>';
   /* ---------- Som: buzina de navio (sintetizada na hora, não usa arquivo) ----------
      Três notas graves somadas, com filtro que tira o chiado e um volume baixo (pico ~0,1). Dura uns 2 segundos e para ao fechar.
-     O navegador só libera som depois de um toque na página; se ainda não houve toque, a buzina toca no primeiro toque (fora do botão "Entendi"). */
+     O navegador só libera som depois de um toque na página (touchend/click/tecla; touchstart NÃO conta). Se ainda não houve toque, a buzina toca no primeiro toque (fora do botão "Entendi"); qualquer toque anterior na página já libera o som para os próximos comunicados. */
   var audioCtx = null, buzinaAtual = null, espera = null;
   function desenhaBuzina(c, t0){
     var master = c.createGain(), lp = c.createBiquadFilter();
@@ -30,8 +30,8 @@
     lp.connect(master); master.connect(c.destination);
     return master;
   }
-  function toca(){ try{ buzinaAtual = desenhaBuzina(audioCtx, audioCtx.currentTime + 0.05); }catch(e){} }
-  function limpaEspera(){ if(!espera) return; ["pointerdown", "touchstart", "keydown"].forEach(function(ev){ document.removeEventListener(ev, espera, true); }); espera = null; }
+  function toca(){ try{ tocadas++; buzinaAtual = desenhaBuzina(audioCtx, audioCtx.currentTime + 0.05); }catch(e){} }
+  function limpaEspera(){ if(!espera) return; ["pointerup", "touchend", "click", "keydown", "mousedown"].forEach(function(ev){ document.removeEventListener(ev, espera, true); }); espera = null; }
   function buzina(){
     try{
       var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
@@ -46,7 +46,7 @@
         limpaEspera();
         audioCtx.resume().then(function(){ if(aberto && audioCtx.state === "running") toca(); }, function(){});
       };
-      ["pointerdown", "touchstart", "keydown"].forEach(function(ev){ document.addEventListener(ev, espera, true); });
+      ["pointerup", "touchend", "click", "keydown", "mousedown"].forEach(function(ev){ document.addEventListener(ev, espera, true); });
     }catch(e){}
   }
   function calaBuzina(){
@@ -54,6 +54,15 @@
     try{ if(buzinaAtual && audioCtx){ var t = audioCtx.currentTime; buzinaAtual.gain.cancelScheduledValues(t); buzinaAtual.gain.setValueAtTime(buzinaAtual.gain.value, t); buzinaAtual.gain.linearRampToValueAtTime(0.0001, t + 0.12); } }catch(e){}
     buzinaAtual = null;
   }
+  var tocadas = 0;
+  function destrava(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+      if(!audioCtx) audioCtx = new AC();
+      audioCtx.resume().then(function(){ if(audioCtx.state === "running") ["pointerup", "touchend", "click", "keydown", "mousedown"].forEach(function(ev){ document.removeEventListener(ev, destrava, true); }); }, function(){});
+    }catch(e){}
+  }
+  ["pointerup", "touchend", "click", "keydown", "mousedown"].forEach(function(ev){ document.addEventListener(ev, destrava, true); });
   function monta(){
     if(el) return;
     el = document.createElement("div"); el.id = "comu"; el.hidden = true; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "comu-t"); el.setAttribute("aria-describedby", "comu-x");
@@ -91,7 +100,7 @@
       if(aberto){ if(txt !== textoAtual) abre(txt); return; }
       if(lido() !== txt) abre(txt);
     },
-    _horn: desenhaBuzina,   /* só para teste do volume */
+    _horn: desenhaBuzina, _estado: function(){ return {ctx: audioCtx && audioCtx.state, tocadas: tocadas}; },   /* só para teste do volume */
     reabrir: function(){ marca(""); }   /* ao entrar no sistema o comunicado volta a aparecer, uma vez */
   };
 })();
