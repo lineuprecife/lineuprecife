@@ -673,6 +673,7 @@ function renderAvisos(){
   var ger = AVISOS ? AVISOS.geral : (data.atracados && data.atracados.aviso ? [data.atracados.aviso] : []);
   var g = $("notice"); g.hidden = !ger.length;
   g.innerHTML = ger.map(function(t){ return avisoHtml("Comunicado Geral", t); }).join("");
+  if(window.Comunicado) Comunicado.mostrar(ger);   /* janela de destaque (js/comunicado.js) */
   var lista = AVISOS && AVISOS[state.tab] ? AVISOS[state.tab] : [];
   var nome = TABS.filter(function(t){ return t.id===state.tab; })[0];
   var ta = $("tabnotice"); ta.hidden = !lista.length;
