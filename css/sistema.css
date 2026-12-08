@@ -153,3 +153,16 @@ textarea.cd-ta{width:100%;border:1px solid var(--line);background:var(--bg);colo
   .sis-in>.warn{margin:14px 0}
   .sis-in>main .avisos:first-child{margin:14px 0 12px}
 }
+
+/* ---------- Cadastro de Produtos (formulário com NCM da Receita) ---------- */
+dialog .fg [hidden]{display:none!important}
+dialog .fg>.pr-w,dialog .fg>.pr-dica{grid-column:1/-1}
+.pr-dica{margin:-4px 0 0;color:var(--muted);font-size:12.5px;line-height:1.4}
+.pr-chips{display:grid;gap:6px}
+.pr-w .ncm-chip .ncm-x{flex:none;appearance:none;border:0;background:transparent;color:#A3231B;font:600 12.5px var(--f-body);cursor:pointer;min-height:36px;padding:0 6px}
+.pr-w .ncm-res{margin-top:2px}
+.ncm-op.off{opacity:.55;cursor:not-allowed}
+.ncm-op.off em{background:#FDE4E2;color:#A3231B}
+.ncm-op em.in{background:#EEF1F4;color:#566577}
+.cd-chk{flex-direction:row!important;justify-content:flex-start!important;text-align:left!important}
+dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
