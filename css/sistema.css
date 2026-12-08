@@ -166,3 +166,22 @@ dialog .fg>.pr-w,dialog .fg>.pr-dica{grid-column:1/-1}
 .ncm-op em.in{background:#EEF1F4;color:#566577}
 .cd-chk{flex-direction:row!important;justify-content:flex-start!important;text-align:left!important}
 dialog .fg input:disabled{background:#F1F4F8;color:#566577;cursor:not-allowed}
+
+/* ---------- Cadastro de Berços: cabeços em ordem + defensas ---------- */
+.ber-w{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#DCE3EC);border-radius:16px;background:#F7F9FC}
+.ber-t{font:800 14px var(--f-body,inherit);color:#0E3A5F}.ber-t small{font-weight:600;color:var(--muted,#566577);margin-left:6px}
+.ber-r{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px 4px 10px;background:#fff;border:1px solid #DCE3EC;border-radius:12px}
+.ber-o{flex:none;min-width:30px;font:700 12px var(--f-body,inherit);color:#566577}.ber-r b{flex:1;font-size:15px}
+.ber-a{display:flex;gap:4px}
+.ber-a button,.ber-d .x{appearance:none;min-width:40px;min-height:40px;border:1px solid #DCE3EC;border-radius:10px;background:#fff;color:#0E3A5F;font:700 16px var(--f-body,inherit);cursor:pointer}
+.ber-a button:disabled{opacity:.35;cursor:default}.ber-a .x,.ber-d .x{color:#A3231B}
+.ber-v{padding:10px 4px;color:#566577;font-size:14px}
+.ber-add{display:flex;gap:8px}.ber-add input{flex:1;min-width:0}.ber-add .btn{flex:none}
+.ber-h{font-size:12.5px;line-height:1.4;color:#566577}
+.ber-d{display:grid;gap:8px;padding:12px;background:#fff;border:1px solid #DCE3EC;border-left:4px solid #0E3A5F;border-radius:14px}
+.ber-d.mv{border-left-color:#D98200}
+.ber-d1{display:flex;gap:8px}.ber-d1 input{flex:1;min-width:0}
+.ber-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ber-seg button{appearance:none;min-height:42px;border:1px solid #C9D4E1;border-radius:12px;background:#fff;color:#33475C;font:700 14px var(--f-body,inherit);cursor:pointer}
+.ber-seg button.on{background:#0E3A5F;border-color:#0E3A5F;color:#fff}.ber-d.mv .ber-seg button.on{background:#D98200;border-color:#D98200}
+.ber-nova{justify-self:start}
