@@ -51,7 +51,7 @@ var SIS = (function(){
         '<nav class="sis-menu" id="sis-menu"></nav>'+
         '<div class="sis-user"><b id="sis-un"></b><small id="sis-uc"></small><div class="sis-bt"><button type="button" data-a="senha">Minha senha</button><button type="button" data-a="usuarios" id="sis-bu" hidden>Usuários</button><button type="button" data-a="sair">Sair</button></div></div>'+
       '</aside><div class="sis-bg" id="sis-bg"></div>'+
-      '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><span class="sis-mode" title="Você está editando: o que for salvo vale para todos"><i aria-hidden="true"></i><span class="sm-t">Modo </span>edição</span><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
+      '<section class="sis-main"><header class="sis-bar"><button class="mn" id="sis-mn" type="button" aria-label="Abrir menu" aria-controls="sis-nav">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>').replace('<svg','<svg width="22" height="22"')+'</button><h1 id="sis-h"></h1><button class="go" id="sis-go" type="button">Abrir o Line-up</button></header><div class="sis-body" id="sis-body"><div class="sis-in" id="sis-in"></div></div></section>';
     document.body.appendChild(d);
     el.root = d; el.menu = $("sis-menu"); el.in = $("sis-in"); el.h = $("sis-h"); el.body = $("sis-body");
     $("sis-mn").onclick = function(){ d.classList.toggle("open"); };
