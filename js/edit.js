@@ -216,10 +216,10 @@ function pintarSug(m){
       arr = pad;   /* lista fechada: só os produtos cadastrados. Serviço (passageiros, pesquisa...) e grafias antigas nunca entram aqui */
     }
     if(k === "operador"){   /* lista fechada: só os operadores do cadastro (CAD_OPERADORES), ativos, em ordem alfabética */
-      arr = (OPQ.lista || []).filter(function(o){ return String(o.ativo).toLowerCase() !== "nao"; }).map(function(o){ return {v:o.nome, n:0}; })
+      arr = (OPQ.lista || []).filter(function(o){ return String(o.ativo).toLowerCase() !== "nao"; }).map(function(o){ return {v:opDisp(o), l:(o.curto ? o.nome : ""), n:0}; })
         .sort(function(a, b){ return a.v.localeCompare(b.v, "pt-BR"); });
     }
-    dl.innerHTML = arr.slice(0, 400).map(function(o){ return '<option value="'+esc(o.v)+'">'; }).join("");
+    dl.innerHTML = arr.slice(0, 400).map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.l ? ' label="'+esc(o.l)+'"' : "")+'>'; }).join("");
   });
   var ds = E("dl_servico");
   if(ds){
@@ -232,6 +232,7 @@ function pintarSug(m){
    O operador digitado na janela da embarcação é conferido com o cadastro: ativo, tipos de carga para os quais é qualificado,
    e vencimento do certificado, do seguro e da licença ambiental (vencido, ou vence em até 60 dias). Só avisa; quem decide é quem salva. */
 var OPQ = {lista:null, em:0, pend:null, erro:false};
+function opDisp(o){ return (o && (String(o.curto || "").trim() || o.nome)) || ""; }   /* nome que aparece nos cards: o curto, se houver */
 var OPQ_TIPO = {GS:"Granel sólido", GL:"Granel líquido", SC:"Carga geral", BB:"Carga geral", CG:"Carga geral", CT:"Contêiner"};   /* tipo do produto (EMBS) -> tipo de carga do operador */
 function opqCarregar(){
   if(OPQ.lista && Date.now() - OPQ.em < 120000) return Promise.resolve(OPQ.lista);
@@ -246,9 +247,9 @@ function opqNorm(t){ return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g,
 function opqToks(t){ return opqNorm(t).split(" ").filter(function(x){ return x && !/^(ltda|eireli|s|a|sa|me|epp|e|de|do|da|dos|das)$/.test(x); }); }
 function opqAcha(txt){   /* acha o operador do cadastro pelo nome digitado: igual, ou todas as palavras digitadas dentro do nome (se for um só) */
   var L = OPQ.lista || [], n = opqNorm(txt); if(!n || !L.length) return null;
-  var ig = L.filter(function(o){ return opqNorm(o.nome) === n; }); if(ig.length === 1) return ig[0];
+  var ig = L.filter(function(o){ return opqNorm(o.nome) === n || (o.curto && opqNorm(o.curto) === n); }); if(ig.length === 1) return ig[0];
   var tk = opqToks(txt).filter(function(x){ return x.length >= 3; }); if(!tk.length) return null;
-  var ac = L.filter(function(o){ var t2 = opqToks(o.nome); return tk.every(function(x){ return t2.some(function(y){ return y.indexOf(x) === 0; }); }); });
+  var ac = L.filter(function(o){ var t2 = opqToks(o.nome).concat(opqToks(o.curto)); return tk.every(function(x){ return t2.some(function(y){ return y.indexOf(x) === 0; }); }); });
   return ac.length === 1 ? ac[0] : null;
 }
 function opqDias(br){ var m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(br || ""); if(!m) return null; var h = new Date(); h = new Date(h.getFullYear(), h.getMonth(), h.getDate()); return Math.round((new Date(+m[3], +m[2] - 1, +m[1]) - h) / 864e5); }
@@ -840,7 +841,7 @@ function abrirForm(cfg){
      exceto o que já era desta embarcação (registro antigo), para não travar quem só quer mudar outra coisa. */
   var opsVelhos = null;
   function opVelho(txt){ if(!opsVelhos){ opsVelhos = {}; ((s && s.linhas) || []).forEach(function(l){ opsVelhos[opqNorm(l.op)] = 1; }); String(rec.operador || "").split(" / ").forEach(function(x){ opsVelhos[opqNorm(x)] = 1; }); } return !!opsVelhos[opqNorm(txt)]; }
-  function opOficial(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length) return t; var a = opqAcha(t); return a ? a.nome : t; }
+  function opOficial(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length) return t; var a = opqAcha(t); return a ? opDisp(a) : t; }
   function opForaCad(txt){ var t = String(txt || "").trim(); if(!t || !OPQ.lista || !OPQ.lista.length || opVelho(t)) return false; var a = opqAcha(t); return !a || String(a.ativo).toLowerCase() === "nao"; }   /* fora do cadastro ou inativo (o que já era da embarcação passa) */
   function lnWire(l){ var n = function(x){ return x === "" ? "" : qtdNum(x); }; return {id:l.id, s:l.s, p:prodPadrao(l.p), e:l.e.map(function(i){ return EMBS[i][1]; }), u:n(l.u), pu:n(l.pu), teu:n(l.teu), t:n(l.t), m:n(l.m), cli:l.cli.trim(), op:opOficial(l.op), od:l.od.trim(), n:l.n || ""}; }
   function opLabel(L){ var dd = L.some(function(l){ return l.s === "D"; }), ee = L.some(function(l){ return l.s === "E"; }); return dd && ee ? "IMPORTAÇÃO + EXPORTAÇÃO" : dd ? "IMPORTAÇÃO" : ee ? "EXPORTAÇÃO" : ""; }
@@ -989,8 +990,8 @@ function abrirForm(cfg){
     function junta(nome, a, rotulo){
       if(!a || !a.op) return;
       var ch = opqNorm(a.op.nome);
-      if(!vistos[ch]){ vistos[ch] = 1; a.ger.forEach(function(x){ out.push("Operador " + a.op.nome + ": " + x.t.replace(/\.$/, "") + "."); }); }
-      a.tipos.forEach(function(x){ out.push("Operador " + a.op.nome + (rotulo ? " (" + rotulo + ")" : "") + ": " + x.t); });
+      if(!vistos[ch]){ vistos[ch] = 1; a.ger.forEach(function(x){ out.push("Operador " + opDisp(a.op) + ": " + x.t.replace(/\.$/, "") + "."); }); }
+      a.tipos.forEach(function(x){ out.push("Operador " + opDisp(a.op) + (rotulo ? " (" + rotulo + ")" : "") + ": " + x.t); });
     }
     if(modo === "CARGA") lnValidas().forEach(function(l){ junta(l.op, opqAvalia(l.op, opqTiposDe([l])), rotLinha(l)); });
     else { var ol = F("operador"); if(ol) junta(ol.value, opqAvalia(ol.value, opqTiposVes()), ""); }

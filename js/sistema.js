@@ -266,6 +266,17 @@ var SIS = (function(){
     };
     if(!rec && !ro && nomeIn && window.matchMedia("(min-width:861px)").matches) (q || nomeIn).focus();
   }
+  /* sugestão de nome curto: tira "LTDA/S.A./EIRELI" e "SERVIÇOS PORTUÁRIOS" do fim (BROOKFIELD SERVIÇOS PORTUÁRIOS LTDA -> BROOKFIELD) */
+  function sugCurto(nome){
+    var w = String(nome || "").trim().toUpperCase().replace(/[.,]/g, " ").split(/\s+/).filter(Boolean), N = function(x){ return opqNorm(x); },
+        FIM = /^(ltda|eireli|sa|me|epp|cia|s|a)$/, FRASE = /^(servicos portuarios|operacoes portuarias|operador portuario|operadora portuaria)$/, mudou = true;
+    while(mudou && w.length > 1){
+      mudou = false;
+      if(FIM.test(N(w[w.length - 1]))){ w.pop(); mudou = true; }
+      else if(w.length > 2 && FRASE.test(N(w[w.length - 2]) + " " + N(w[w.length - 1]))){ w.length -= 2; mudou = true; }
+    }
+    var r = w.join(" "); return r.length > 30 ? r.slice(0, 30).replace(/\s+\S*$/, "") || r.slice(0, 30) : r;
+  }
   function form(ent, id){
     if(ent === "produtos") return formProduto(ent, id);
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
@@ -284,6 +295,13 @@ var SIS = (function(){
       return '<label class="'+w.trim()+'"><span>'+esc(c.r)+(c.req ? " *" : "")+'</span>'+inp+'</label>';
     }).join("");
     var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' '+esc(d.un)+'</h2><div class="fg">'+campos+'</div><div class="msg" id="cd-msg"></div><div class="btns">'+(rec && j.podeExcluir && !d.semExcluir ? '<button class="btn dng" type="button" id="cd-del" style="margin-right:auto">Excluir</button>' : "")+'<button class="btn" data-x type="button">'+(ro ? "Fechar" : "Cancelar")+'</button>'+(ro ? "" : '<button class="btn pri" type="button" id="cd-ok">Salvar</button>')+'</div>');
+    if(ent === "operadores"){   /* nome curto sugerido a partir do nome oficial (editável) */
+      var ni = dg.querySelector('[data-k="nome"]'), ci = dg.querySelector('[data-k="curto"]');
+      if(ni && ci && !ci.disabled){
+        var ult = ""; if(!ci.value && ni.value){ ci.value = ult = sugCurto(ni.value); }
+        ni.addEventListener("blur", function(){ if(ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
+      }
+    }
     function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
       return o; }
