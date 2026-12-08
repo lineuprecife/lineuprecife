@@ -710,12 +710,15 @@ function salvar_(u, reg) {
     });
     var velhosP = [atual.porto_anterior, atual.proximo_porto, atual.origem_destino].concat(Lo.map(function (x) { return x.od; }));   /* lista fechada de portos: o que já era da embarcação continua valendo */
     Ln.forEach(function (l) { l.od = portosGarantir_(l.od, velhosP); });
+    var velhosO = Lo.map(function (x) { return x.op; }).concat(String(atual.operador || '').split(' / '));   /* lista fechada de operadores: o que já era da embarcação continua valendo */
+    Ln.forEach(function (l) { l.op = operadorGarantir_(l.op, velhosO); });
     if (sigEstr_(Ln) !== sigEstr_(Lo) && !perm.todos && !perm.set.cargas) throw erro('Você não tem permissão para alterar "Produtos" nesta etapa.');
     if (sigMov_(Ln) !== sigMov_(Lo) && !perm.todos && !perm.set.ton_movimentada) throw erro('Você não tem permissão para alterar "Toneladas movimentadas" nesta etapa.');
   }
   TODOS.forEach(function (k) {
     if (k === 'cargas' || !Object.prototype.hasOwnProperty.call(reg, k)) return;
     var novo = normCampo_(k, reg[k]), velho = o ? normCampo_(k, atual[k]) : '';
+    if (k === 'operador' && novo !== '' && novo !== velho) { reg[k] = operadorGarantir_(novo, String(atual.operador || '').split(' / ')); novo = normCampo_(k, reg[k]); }
     if ((k === 'porto_anterior' || k === 'proximo_porto') && novo !== '' && novo !== velho) { reg[k] = portosGarantir_(novo, [velho]); novo = normCampo_(k, reg[k]); }
     var forcar = mudouSit && (k === 'chegada' || k === 'saida' || k === 'cais' || k === 'ton_movimentada') && novo !== '' && String(o[colDe_(k, sitNova)]) === '';
     if (novo === velho && !forcar) return;
@@ -782,14 +785,14 @@ function excluir_(u, b) {
   return {ok: true};
 }
 function salvarAviso_(u, b) {
-  if (!(u.admin || u.etapas.indexOf('previsao') >= 0 || u.etapas.indexOf('atracacao') >= 0)) throw erro('Você não tem permissão para alterar o Comunicado Geral.');
+  if (!(u.admin || u.etapas.indexOf('previsao') >= 0 || u.etapas.indexOf('atracacao') >= 0)) throw erro('Você não tem permissão para alterar o Comunicado Importante.');
   var d = ler_(), s = d.sheet, txt = String(b.texto || '').trim(), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (d.aviso.r) s.getRange(d.aviso.r, d.idx.situacao + 2).setValue(txt);
     else { var arr = []; for (var i = 0; i < d.n; i++) arr.push(''); arr[d.idx.situacao] = 'AVISO'; arr[d.idx.situacao + 1] = txt; s.appendRow(arr); }
-    marcarAtualizacao_(u);   /* o Comunicado Geral também atualiza a data */
+    marcarAtualizacao_(u);   /* o Comunicado Importante também atualiza a data */
     cacheLimpa_();
-    log_(u, 'alterou o Comunicado Geral', '', '', '', txt.slice(0, 300));
+    log_(u, 'alterou o Comunicado Importante', '', '', '', txt.slice(0, 300));
   } finally { lock.releaseLock(); }
   return {ok: true};
 }
@@ -1167,6 +1170,23 @@ function cadItens_(ent) {
 function cadDefApi_(ent) {
   var d = cadDef_(ent);
   return {ent: ent, rot: d.rot, un: d.un, semExcluir: !!d.semExcluir, cols: d.cols.filter(function (c) { return c.t !== 'sis'; }).map(function (c) { return {k: c.k, r: c.r, t: c.t || '', o: c.o || null, l: !!c.l, req: !!c.req, max: c.max || 80}; })};
+}
+/* Operador: lista fechada = aba CAD_OPERADORES. Devolve o nome oficial; o que não está no cadastro só passa se já era da embarcação.
+   Cadastro de operadores vazio = não barra (não haveria o que escolher). */
+function opChave_(t) { return norm(t).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+var OPM_ = null;
+function opMapa_() {
+  if (OPM_) return OPM_;
+  OPM_ = {n: 0, m: {}};
+  cadItens_('operadores').forEach(function (o) { OPM_.n++; if (String(o.ativo || 'sim').toLowerCase() !== 'nao') OPM_.m[opChave_(o.nome)] = o.nome; });
+  return OPM_;
+}
+function operadorGarantir_(nome, velhos) {
+  var t = String(nome || '').trim(); if (!t) return t;
+  var M = opMapa_(); if (!M.n) return t;
+  var ch = opChave_(t); if (M.m[ch]) return M.m[ch];
+  if ((velhos || []).some(function (v) { return opChave_(v) === ch; })) return t;
+  throw erro('O operador "' + t + '" não está no cadastro de operadores (ou está inativo). Escolha um da lista ou cadastre em Cadastros > Operadores.');
 }
 function cadLista_(u, b) { return {ok: true, def: cadDefApi_(b.ent), itens: cadItens_(b.ent), podeEditar: !!(u.admin || (u.etapas && u.etapas.length)), podeExcluir: !!u.admin}; }
 function cadSalvar_(u, b) {
