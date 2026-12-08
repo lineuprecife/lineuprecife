@@ -1031,6 +1031,7 @@ var SEL_SIT_ = ['Operando', 'Em manutenção', 'Inativo'];
 function sisCols_() { return [{k: 'id', h: 'ID', t: 'sis'}]; }
 function fimCols_() { return [{k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'}, {k: 'por', h: 'Alterado por', t: 'sis'}, {k: 'em', h: 'Alterado em', t: 'sis'}]; }
 var TIPOS_CARGA_OP_ = ['Carga geral', 'Granel sólido', 'Granel líquido', 'Contêiner', 'Passageiros', 'Resíduos sólidos'];   /* tipos de carga que um operador pode ser qualificado a operar (acrescente aqui para ampliar a lista) */
+var ATIV_OP_ = ['Estiva', 'Capatazia ao costado', 'Capatazia em recinto portuário'];   /* atividades portuárias para as quais o operador é pré-qualificado */
 var CAD_ = {
   areas: {aba: 'CAD_AREAS', rot: 'Áreas', un: 'área', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome da área', req: 1, l: 1, max: 60},
@@ -1085,13 +1086,16 @@ var CAD_ = {
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
   agencias: {aba: 'CAD_AGENCIAS', rot: 'Agências', un: 'agência', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Agência de navegação', req: 1, l: 1, max: 80},
-    {k: 'contato', h: 'Contato', r: 'Pessoa de contato', max: 60, l: 1},
+    {k: 'contato', h: 'Contato', r: 'Contato principal', max: 60, l: 1},
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 30, l: 1},
     {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
-    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_())},
+    {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
+    /* campos novos: depois de "Alterado em", para não mudar a posição das colunas da planilha que já existe */
+    {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20, l: 1},
+    {k: 'contatos', h: 'Outros contatos', r: 'Outros contatos (nome e telefone)', t: 'area', max: 300}])},
   operadores: {aba: 'CAD_OPERADORES', rot: 'Operadores', un: 'operador', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Operador portuário', req: 1, l: 1, max: 80},
-    {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20, l: 1},
+    {k: 'doc', h: 'CNPJ', r: 'CNPJ', max: 20},
     {k: 'contato', h: 'Contato', r: 'Responsável técnico / contato', max: 60},
     {k: 'tel', h: 'Telefone', r: 'Telefone', max: 40},
     {k: 'obs', h: 'Observações', r: 'Observações', t: 'area', max: 300}], fimCols_(), [
@@ -1099,7 +1103,13 @@ var CAD_ = {
     {k: 'tipos', h: 'Tipos de carga', r: 'Qualificado para os tipos de carga', t: 'multi', o: TIPOS_CARGA_OP_, l: 1},
     {k: 'validade', h: 'Validade do certificado', r: 'Vencimento do certificado', t: 'data', l: 1},
     {k: 'email', h: 'E-mail', r: 'E-mail', max: 80},
-    {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160}])}
+    {k: 'end', h: 'Endereço', r: 'Endereço (com CEP)', max: 160},
+    {k: 'cert', h: 'Certificado nº', r: 'Certificado nº', max: 12, l: 1},
+    {k: 'emissao', h: 'Emissão do certificado', r: 'Emissão do certificado', t: 'data'},
+    {k: 'licenca', h: 'Vencimento da licença ambiental', r: 'Vencimento da licença ambiental', t: 'data'},
+    {k: 'siscomex', h: 'Credenciado no Siscomex', r: 'Credenciado no Siscomex', t: 'sel', o: ['Sim', 'Não']},
+    {k: 'seguro', h: 'Vencimento do seguro', r: 'Vencimento do seguro (apólice)', t: 'data', l: 1},
+    {k: 'ativ', h: 'Atividades portuárias', r: 'Qualificado para as atividades portuárias', t: 'multi', o: ATIV_OP_}])}
 };
 function cadDef_(ent) { var d = Object.prototype.hasOwnProperty.call(CAD_, ent) ? CAD_[ent] : null; if (!d) throw erro('Cadastro desconhecido.'); return d; }
 function cadAba_(ent) {
@@ -1309,44 +1319,4 @@ function alternarUsuario() {
   var u = usuarios_()[norm(lg)]; if (!u) { ui.alert('Usuário não encontrado.'); return; }
   ss_().getSheetByName(ABA_USU).getRange(u.r, 7).setValue(u.ativo ? 'não' : 'sim');
   ui.alert(u.nome + (u.ativo ? ' foi DESATIVADO(A) e não consegue mais entrar.' : ' foi ATIVADO(A).'));
-}
-
-
-/* ==== CARGA INICIAL DOS OPERADORES PORTUÁRIOS (lista do Porto do Recife) ====
-   Como usar: no editor do Apps Script escolha a função importarOperadores e clique em Executar (uma vez).
-   Não duplica: operador que já existe (mesmo CNPJ ou mesmo nome) é pulado. As validades vêm da lista em papel
-   e podem estar vencidas: atualize depois em Cadastros > Operadores. */
-function importarOperadores() {
-  var L = [
-    ['AGEMAR TRANSPORTES & EMPREENDIMENTOS LTDA', '08.745.465/0001-83', 'MANOEL C. FERREIRA DA SILVA JÚNIOR', '(81) 4009-7070', 'agemar@agemar.com.br', 'Av. Rio Branco, nº243 - 2º Andar - Bairro do Recife - Recife/PE - CEP 50.030-310', ['Carga geral', 'Granel sólido', 'Granel líquido', 'Passageiros'], '05/12/2023'],
-    ['AGÊNCIA MARÍTIMA AMAZÔNIA LTDA', '04.223.673/0001-61', 'MAURICIO MENDES MARTINS NETO', '(81) 3497-0281', 'ag_amazonia@veloxmail.com.br', 'Rua Jornalista Edson Regis, nº 645, Bairro do Ibura - Recife/PE - CEP 51.220-000', ['Carga geral', 'Granel sólido', 'Contêiner', 'Passageiros'], '30/05/2024'],
-    ['CENTRO DE ABASTECIMENTO E LOGISTICA DE PERNAMBUCO-CEASA-PE/O.S.', '06.035.073/0001-03', 'AROLDO GERMANO LIMA GRANJA', '(81) 3035-8000', 'presidencia@ceasa.org.br', 'BR 101 SUL Km 70 - Curado - Recife/PE - CEP 50.790-900', ['Carga geral', 'Granel sólido', 'Contêiner'], '12/10/2019'],
-    ['M&G SÃO CAETANO INDÚSTRIA DE BENEFICIAMENTO LTDA', '17.268.110/0001-31', 'GERALDO LOBO DE VASCONCELOS', '(81) 3322-5900', 'fvv@veloxmail.com.br', 'Rodovia BR 232, Km 140, s/nº, Letra "B", Zona Rural - CEP 55.130-000', ['Carga geral', 'Granel sólido'], '10/01/2022'],
-    ['NAVEGAÇÃO E COMÉRCIO GUARARAPES LTDA', '09.122.847/0001-13', 'RICARDO LUIZ VON SOHSTEN', '(81) 3224-0096', 'r.sohsten@nacorapes.com.br', 'Rua da Assembleia, nº 67, Ed. São Gabriel, Sala 51-A - CEP 50.030-130', ['Carga geral', 'Granel sólido'], '07/12/2023'],
-    ['NAVEGANTES FRETES MARÍTIMOS E APOIO PORTUÁRIO LTDA', '05.526.718/0001-30', 'MAURICIO LUNA DA SILVA JUNIOR', '(81) 99876-5435', 'mauriciolunajr@hotmail.com.br', 'Rua da Consolação, nº 19, Bairro de Floresta Velha, Ilha de Fernando de Noronha/PE - CEP 53.990-000', ['Carga geral', 'Granel sólido', 'Passageiros'], '25/02/2024'],
-    ['RHODES S/A', '32.475.436/0003-95', 'VILMAR ASSIS COSTA', '(81) 3419-3800', 'vilmar@rhodesrec.com.br', 'Porto do Recife, Av. Alfredo Lisboa, S/Nº, Berço 04 - CEP 50.030-150', ['Granel sólido'], '24/05/2024'],
-    ['START NAVEGAÇÃO LTDA', '36.419.638/0002-90', 'MARCOS ANTÔNIO LINS SIQUEIRA', '(81) 3424-1520 / (81) 99847-2552', 'commercial@startrec.com.br', 'Av. Republica do Líbano, 251 Empório Rio Mar Trade Center, Torre C, SL 1701/02 - Pina - CEP 51110-160', ['Carga geral', 'Granel sólido', 'Contêiner'], '26/02/2024'],
-    ['SUAPE COMÉRCIO E NAVEGAÇÃO LTDA', '11.397.874/0001-40', 'FERNANDO GUEDES CAVALCANTI', '(81) 3224-3944', 'suape@terra.com.br', 'Rua Dona Maria César, 170 - Sl.102 - Bairro do Recife - Recife/PE - CEP 50.030-140', ['Granel sólido'], '26/02/2024'],
-    ['SUPERSERVICE INSPEÇÕES E OPERAÇÕES PORTUÁRIAS LTDA', '70.239.454/0001-03', 'MARÍLIA FERNANDA TRINDADE DE SOUZA', '(81) 3224-0915', 'servicer@terra.com.br', 'Pça do Arsenal de Marinha, 35 - 6º Andar - SL 601/02 - Recife/PE - CEP 50.030-360', ['Carga geral', 'Passageiros', 'Contêiner'], '05/12/2023'],
-    ['TOPA TUDO NORONHA TRANSPORTE MARÍTIMO LTDA', '29.645.342/0001-40', 'GERSON DA SILVA LEMES', '(81) 3129-0693', 'comercial@topatudonoronha.com.br', 'Av. Cruz Cabugá, nº 212, Loja 00B1, Bairro de Santo Antônio - CEP 50.040-000', ['Carga geral', 'Resíduos sólidos'], '15/01/2024'],
-    ['TRANSGLOBAL OPERAÇÕES PORTUÁRIAS LTDA', '09.393.735/0001-05', 'FRANCISCO JOSÉ TELES DE SANTANA', '(81) 3551-0307', 'julliana.paz@tsua.com.br', 'Av. Francisco Alves Souza, s/nº - Sala 07 - Centro - Ipojuca/PE - CEP 55.590-970', ['Carga geral', 'Contêiner', 'Granel sólido'], '28/05/2023'],
-    ['UNIVERSO EMPREENDIMENTOS EIRELI', '03.446.513/0001-19', 'HUMBERTO MACHADO FILHO', '(81) 3439-5550', 'orcamento@universoempreendimentos.com', 'Rua Barão de São Borja, nº 493, Bairro de Jardim Fragoso - CEP 53.130-000', ['Carga geral', 'Resíduos sólidos'], '22/05/2024']
-  ];
-  var d = CAD_.operadores, s = cadAba_('operadores'), n = s.getLastRow();
-  var cab = d.cols.map(function (c) { return c.k; }), iDoc = cab.indexOf('doc'), iNome = cab.indexOf('nome');
-  var vals = n > 1 ? s.getRange(2, 1, n - 1, d.cols.length).getValues() : [];
-  var docs = {}, nomes = {};
-  vals.forEach(function (r) { docs[String(r[iDoc]).replace(/\D/g, '')] = 1; nomes[chavePorto_(r[iNome])] = 1; });
-  var add = 0, pulou = [];
-  L.forEach(function (x) {
-    if ((docs[x[1].replace(/\D/g, '')]) || nomes[chavePorto_(x[0])]) { pulou.push(x[0]); return; }
-    var o = {id: 'c' + Utilities.getUuid().slice(0, 8), nome: x[0], doc: x[1], contato: x[2], tel: x[3], obs: '', ativo: 'sim', por: 'importação da lista do Porto', em: agora_(), tipos: x[6].join('; '), validade: x[7], email: x[4], end: x[5]};
-    var linha = d.cols.map(function (c) { return o[c.k] == null ? '' : o[c.k]; });
-    s.appendRow(linha); var ult = s.getLastRow();
-    s.getRange(ult, 1, 1, linha.length).setNumberFormat('@'); s.getRange(ult, 1, 1, linha.length).setValues([linha]);
-    add++;
-  });
-  cacheLimpa_();
-  var msg = add + ' operador(es) incluído(s)' + (pulou.length ? '; já existiam: ' + pulou.join(', ') : '') + '.';
-  Logger.log(msg); return msg;
 }
