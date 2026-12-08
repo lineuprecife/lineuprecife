@@ -1067,7 +1067,7 @@ var CAD_ = {
     {k: 'nome', h: 'Produto', r: 'Nome do produto', req: 1, l: 1, max: 40},
     {k: 'tipo', h: 'Tipo padrão', r: 'Tipo de carga padrão', t: 'sel', o: ['GS', 'GL', 'SC', 'BB', 'CG', 'CT'], l: 1},
     {k: 'ativo', h: 'Ativo', r: 'Cadastro ativo', t: 'ativo'},
-    {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (8 dígitos; mais de um, separe com vírgula)', max: 80, l: 1},
+    {k: 'ncm', h: 'NCM (começo do código)', r: 'NCM (Receita Federal)', max: 240, l: 1},
     {k: 'grupo', h: 'Grupo', r: 'Grupo (opcional, ex.: FERTILIZANTE)', max: 40, l: 1}]},
   motoristas: {aba: 'CAD_MOTORISTAS', rot: 'Motoristas', un: 'motorista', cols: sisCols_().concat([
     {k: 'nome', h: 'Nome', r: 'Nome completo', req: 1, l: 1, max: 80},
@@ -1178,6 +1178,12 @@ function cadSalvar_(u, b) {
     var m = nomeProdutoOk_(novo.nome); if (m) throw erro(m);
     if (novo.ncm && !ncmPrefixos_(novo.ncm).length) throw erro('NCM inválido. Use só números (8 dígitos); vários, separados por vírgula.');
     novo.grupo = novo.grupo.toUpperCase();
+    if (!r.id) {   /* produto novo: mesma regra da janela da embarcação, só nasce de um NCM da tabela da Receita (8 dígitos) */
+      var cods = String(novo.ncm || '').split(/[\s,;]+/).filter(Boolean);
+      if (!cods.length || cods.some(function (x) { return !ncm8_(x); })) throw erro('Produto novo só pode ser criado a partir de NCM da tabela da Receita Federal (8 dígitos). Busque o NCM no campo abaixo.');
+    }
+    if (r.id && chavePorto_(novo.nome) !== String(r.id)) throw erro('O nome de um produto não pode ser trocado: o histórico das embarcações usa o nome. Desative este e cadastre o novo.');
+    novo.ncm = ncmPrefixos_(novo.ncm).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');   /* só dígitos, sem repetição */
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -1189,6 +1195,10 @@ function cadSalvar_(u, b) {
     });
     if (r.id && alvo < 0) throw erro('Este cadastro não existe mais. Atualize a tela.');
     vals.forEach(function (row, i) { if (i !== alvo && chavePorto_(row[iNome]) === chaveNova) throw erro('Já existe ' + d.un + ' com este nome: "' + txt_(row[iNome], 80) + '".'); });
+    if (ent === 'produtos' && novo.ncm) {   /* um NCM pertence a um produto só */
+      var iNcm = pos.indexOf('ncm'), meus = ncmPrefixos_(novo.ncm);
+      vals.forEach(function (row, i) { if (i === alvo) return; var out = ncmPrefixos_(row[iNcm]); meus.forEach(function (c) { if (out.indexOf(c) >= 0) throw erro('O NCM ' + c + ' já pertence ao produto "' + txt_(row[iNome], 80).toUpperCase() + '".'); }); });
+    }
     var linha = d.cols.map(function (c, j) {
       if (c.k === 'id') return alvo >= 0 ? vals[alvo][j] : 'c' + Utilities.getUuid().slice(0, 8);
       if (c.k === 'por') return u.nome;
@@ -1204,7 +1214,9 @@ function cadSalvar_(u, b) {
     cacheLimpa_();
     log_(u, (alvo >= 0 ? 'alterou' : 'cadastrou') + ' ' + d.un, '', novo.nome, '', d.rot + ': ' + d.cols.filter(function (c) { return c.t !== 'sis' && novo[c.k] !== '' && c.k !== 'nome'; }).map(function (c) { return c.r + ' ' + novo[c.k]; }).join(' · '));
   } finally { lock.releaseLock(); }
-  return cadLista_(u, {ent: ent});
+  var resp = cadLista_(u, {ent: ent});
+  if (ent === 'produtos') resp.produtos = catalogo_(true);   /* a tela atualiza a lista de produtos da janela da embarcação sem recarregar */
+  return resp;
 }
 function cadExcluir_(u, b) {
   if (!u.admin) throw erro('Só o administrador pode excluir. Para tirar da lista sem apagar, desmarque "Cadastro ativo".');
