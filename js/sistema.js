@@ -155,6 +155,8 @@ var SIS = (function(){
     var v = o[c.k];
     if(c.t === "num") return fmtNum(v);
     if(c.t === "data"){ if(!v) return '<span class="cd-chip off">Sem data</span>'; var x = validade(v); return '<span class="cd-val">'+esc(v)+' <span class="cd-chip '+x.c+'">'+esc(x.t)+'</span></span>'; }
+    if(c.t === "cabecos"){ var cs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return cs0.length ? '<span class="cd-tags">'+cs0.slice(0, 4).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(cs0.length > 4 ? '<span class="cd-tag">+'+(cs0.length - 4)+'</span>' : "")+'</span>' : "—"; }
+    if(c.t === "defensas"){ var ds0 = []; try{ ds0 = JSON.parse(v || "[]"); }catch(e){} var mv0 = ds0.filter(function(x){ return x.c === "M"; }).length; return ds0.length ? ds0.length + (ds0.length === 1 ? " defensa" : " defensas") + (mv0 ? " · " + mv0 + (mv0 === 1 ? " móvel" : " móveis") : "") : "—"; }
     if(st.item === "produtos" && c.k === "tipo") return v ? esc(nomeEmb(v)) + ' <span class="cd-chip off">' + esc(v) + '</span>' : "—";
     if(st.item === "produtos" && c.k === "ncm"){
       var cs = codigos(v); if(!cs.length) return '<span class="cd-chip warn">Sem NCM</span>';
@@ -277,6 +279,89 @@ var SIS = (function(){
     }
     var r = w.join(" "); return r.length > 30 ? r.slice(0, 30).replace(/\s+\S*$/, "") || r.slice(0, 30) : r;
   }
+  /* ---------- Berço: cabeços na ordem do cais + defensas (fixa ou móvel, e onde estão) ---------- */
+  function bercoWidgets(dg, r0, ro, bercos){
+    var CAB = [], DEF = [], seen = {};
+    String(r0.cabecos || "").split(/[\s,;]+/).forEach(function(x){ if(/^\d+$/.test(x) && +x > 0 && !seen[+x]){ seen[+x] = 1; CAB.push(String(+x)); } });
+    try{ var a0 = JSON.parse(r0.defensas || "[]"); if(Array.isArray(a0)) DEF = a0.map(function(x){ return {t:String(x.t || ""), c:x.c === "M" ? "M" : "F", p:String(x.p || ""), o:String(x.o || "")}; }); }catch(e){}
+    var bc = dg.querySelector('[data-bw="cabecos"]'), bd = dg.querySelector('[data-bw="defensas"]'), msg = function(t){ say("cd-msg", t || "", !!t); };
+    var tipos = {"Yokohama":1, "Cilíndrica":1, "Cônica":1, "Pneumática":1, "Arco":1, "Painel":1, "Roda":1};
+    (bercos || []).forEach(function(b){ try{ JSON.parse(b.defensas || "[]").forEach(function(x){ if(x.t) tipos[x.t] = 1; }); }catch(e){} });
+    function opcoes(){   /* posições possíveis, na ordem em que aparecem no cais */
+      var L = []; if(!CAB.length) return L;
+      L.push({v:"<" + CAB[0], t:"Antes do cabeço " + CAB[0]});
+      CAB.forEach(function(c, i){ L.push({v:c, t:"Junto ao cabeço " + c}); if(i < CAB.length - 1) L.push({v:c + "-" + CAB[i + 1], t:"Entre os cabeços " + c + " e " + CAB[i + 1]}); });
+      L.push({v:">" + CAB[CAB.length - 1], t:"Depois do cabeço " + CAB[CAB.length - 1]});
+      return L;
+    }
+    function rotPos(p){ var o = opcoes().filter(function(x){ return x.v === p; })[0]; return o ? o.t : ""; }
+    function usaCabeco(c){ return DEF.filter(function(d){ return (d.p.match(/\d+/g) || []).indexOf(c) >= 0; }); }
+    function pintaCab(){
+      var h = CAB.length ? CAB.map(function(c, i){
+        return '<div class="ber-r"><span class="ber-o">'+(i + 1)+'º</span><b>Cabeço '+esc(c)+'</b>'+(ro ? "" : '<span class="ber-a"><button type="button" data-cu="'+i+'" aria-label="Subir"'+(i ? "" : " disabled")+'>↑</button><button type="button" data-cd="'+i+'" aria-label="Descer"'+(i < CAB.length - 1 ? "" : " disabled")+'>↓</button><button type="button" class="x" data-cx="'+i+'" aria-label="Remover cabeço '+esc(c)+'">✕</button></span>')+'</div>';
+      }).join("") : '<div class="ber-v">Nenhum cabeço cadastrado ainda.</div>';
+      bc.innerHTML = '<div class="ber-t">Cabeços <small>na ordem em que ficam no cais</small></div>'+h+(ro ? "" : '<div class="ber-add"><input id="bc-in" inputmode="numeric" placeholder="Ex.: 7  ou  1-12" autocomplete="off" aria-label="Cabeço a adicionar"><button type="button" class="btn" id="bc-ad">Adicionar</button></div><div class="ber-h">Um número, vários separados por vírgula, ou uma faixa (1-12). Entram no fim da fila; ajuste com as setas.</div>');
+    }
+    function pintaDef(){
+      var op = opcoes(), fx = DEF.filter(function(d){ return d.c === "F"; }).length, mv = DEF.length - fx;
+      var h = DEF.length ? DEF.map(function(d, i){
+        var sel = '<option value="">'+(CAB.length ? "Escolha a posição" : "Cadastre os cabeços primeiro")+'</option>'+op.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.v === d.p ? " selected" : "")+'>'+esc(o.t)+'</option>'; }).join("")+(d.p && !rotPos(d.p) ? '<option value="'+esc(d.p)+'" selected>Posição antiga ('+esc(d.p)+')</option>' : "");
+        return '<div class="ber-d'+(d.c === "M" ? " mv" : "")+'"><div class="ber-d1"><input class="df-t" data-i="'+i+'" list="dl_defensa" maxlength="40" placeholder="Tipo ou modelo (ex.: Yokohama)" value="'+esc(d.t)+'"'+(ro ? " disabled" : "")+' autocomplete="off">'+(ro ? "" : '<button type="button" class="x" data-dx="'+i+'" aria-label="Remover defensa">✕</button>')+'</div>'+
+          '<div class="ber-seg" role="group" aria-label="Categoria"><button type="button" data-dc="F" data-i="'+i+'" class="'+(d.c === "F" ? "on" : "")+'"'+(ro ? " disabled" : "")+'>Fixa</button><button type="button" data-dc="M" data-i="'+i+'" class="'+(d.c === "M" ? "on" : "")+'"'+(ro ? " disabled" : "")+'>Móvel</button></div>'+
+          '<label><span>'+(d.c === "M" ? "Posição atual ou habitual" : "Posição")+'</span><select class="df-p" data-i="'+i+'"'+(ro || !CAB.length ? " disabled" : "")+'>'+sel+'</select></label>'+
+          '<label><span>Observação</span><input class="df-o" data-i="'+i+'" maxlength="120" placeholder="'+(d.c === "M" ? "Ex.: é movida de acordo com o navio" : "Opcional")+'" value="'+esc(d.o)+'"'+(ro ? " disabled" : "")+' autocomplete="off"></label></div>';
+      }).join("") : '<div class="ber-v">Nenhuma defensa cadastrada ainda.</div>';
+      bd.innerHTML = '<div class="ber-t">Defensas <small>'+(DEF.length ? fx + (fx === 1 ? " fixa" : " fixas") + " · " + mv + (mv === 1 ? " móvel" : " móveis") : "fixas ou móveis, e onde estão")+'</small></div>'+h+(ro ? "" : '<button type="button" class="btn ber-nova" id="df-ad">+ Adicionar defensa</button>')+'<datalist id="dl_defensa">'+Object.keys(tipos).sort().map(function(t){ return '<option value="'+esc(t)+'">'; }).join("")+'</datalist>';
+    }
+    function ordenaDef(){   /* defensas na ordem do cais; sem posição, no fim */
+      var ord = {}; opcoes().forEach(function(o, k){ ord[o.v] = k; });
+      DEF = DEF.map(function(d, k){ return {d:d, k:k, r:ord[d.p] == null ? 9999 : ord[d.p]}; }).sort(function(a, b){ return a.r - b.r || a.k - b.k; }).map(function(x){ return x.d; });
+    }
+    ordenaDef(); pintaCab(); pintaDef();
+    if(ro) return {ler:function(){ return {}; }, valida:function(){ return ""; }};
+    function adicionar(){
+      var inp = bc.querySelector("#bc-in"), tx = inp.value.replace(/(\d+)\s*(?:-|–|—|a|até)\s*(\d+)/gi, "$1-$2"), novos = [], rep = [];
+      tx.split(/[,;\s]+/).filter(Boolean).forEach(function(t){
+        var m = /^(\d+)-(\d+)$/.exec(t), L = [];
+        if(m){ var a = +m[1], b = +m[2], passo = a <= b ? 1 : -1; if(Math.abs(b - a) > 99){ L = null; } else for(var n = a; passo > 0 ? n <= b : n >= b; n += passo) L.push(n); }
+        else if(/^\d+$/.test(t)) L = [+t];
+        else L = null;
+        if(!L){ novos = null; return; }
+        if(novos) L.forEach(function(n){ if(n < 1 || n > 999) return; var c = String(n); if(CAB.indexOf(c) >= 0 || novos.indexOf(c) >= 0) rep.push(c); else novos.push(c); });
+      });
+      if(!novos){ msg("Cabeço inválido. Use só números, por exemplo 7, 1-12 ou 3, 4, 5."); return; }
+      if(!novos.length){ msg(rep.length ? "Cabeço " + rep.join(", ") + " já está na lista." : "Digite o número do cabeço."); return; }
+      if(CAB.length + novos.length > 60){ msg("O máximo é 60 cabeços por berço."); return; }
+      CAB = CAB.concat(novos); msg(rep.length ? "Já estavam na lista: " + rep.join(", ") + "." : ""); pintaCab(); pintaDef(); bc.querySelector("#bc-in").focus();
+    }
+    bc.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.id === "bc-ad"){ adicionar(); return; }
+      var i;
+      if(b.hasAttribute("data-cu") || b.hasAttribute("data-cd")){ i = +(b.getAttribute("data-cu") != null ? b.getAttribute("data-cu") : b.getAttribute("data-cd")); var j = b.hasAttribute("data-cu") ? i - 1 : i + 1; if(j >= 0 && j < CAB.length){ var t = CAB[i]; CAB[i] = CAB[j]; CAB[j] = t; msg(""); pintaCab(); pintaDef(); } return; }
+      if(b.hasAttribute("data-cx")){
+        i = +b.getAttribute("data-cx"); var us = usaCabeco(CAB[i]);
+        if(us.length){ msg("Há defensa posicionada pelo cabeço " + CAB[i] + " (" + us.map(function(d){ return d.t || "sem nome"; }).join(", ") + "). Mude a posição dela antes de tirar o cabeço."); return; }
+        CAB.splice(i, 1); msg(""); pintaCab(); pintaDef();
+      }
+    };
+    bc.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "bc-in"){ e.preventDefault(); adicionar(); } });
+    bd.onclick = function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.id === "df-ad"){ DEF.push({t:"", c:"F", p:"", o:""}); pintaDef(); var ins = bd.querySelectorAll(".df-t"); ins[ins.length - 1].focus(); return; }
+      if(b.hasAttribute("data-dx")){ DEF.splice(+b.getAttribute("data-dx"), 1); pintaDef(); return; }
+      if(b.hasAttribute("data-dc")){ DEF[+b.getAttribute("data-i")].c = b.getAttribute("data-dc"); pintaDef(); }
+    };
+    bd.oninput = function(e){ var el = e.target, i = el.getAttribute("data-i"); if(i == null) return; if(el.classList.contains("df-t")) DEF[+i].t = el.value; else if(el.classList.contains("df-o")) DEF[+i].o = el.value; };
+    bd.onchange = function(e){ var el = e.target; if(el.classList.contains("df-p")) DEF[+el.getAttribute("data-i")].p = el.value; };
+    return {
+      valida:function(){ if(DEF.some(function(d){ return !d.t.trim(); })) return "Toda defensa precisa de um tipo ou modelo (ex.: Yokohama)."; return ""; },
+      ler:function(){
+        ordenaDef(); var L = DEF.map(function(d){ return {d:d}; });
+        return {cabecos:CAB.join(", "), defensas:L.length ? JSON.stringify(L.map(function(x){ return {t:x.d.t.trim(), c:x.d.c, p:x.d.p, o:x.d.o.trim()}; })) : ""};
+      }
+    };
+  }
   function form(ent, id){
     if(ent === "produtos") return formProduto(ent, id);
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
@@ -285,6 +370,7 @@ var SIS = (function(){
     var campos = d.cols.filter(function(c){ return c.t !== "ativo"; }).concat(d.cols.filter(function(c){ return c.t === "ativo"; })).map(function(c){
       if(c.t === "ativo") return rec ? '<label class="w cd-chk"><input type="checkbox" data-k="ativo"'+(rec0.ativo === "nao" ? "" : " checked")+(ro ? " disabled" : "")+'><span>'+esc(c.r)+' <small style="font-weight:500">(desmarque para tirar das listas sem apagar)</small></span></label>' : "";
       var v = rec0[c.k] == null ? "" : rec0[c.k], w = c.t === "area" || c.k === "nome" ? " w" : "";
+      if(c.t === "cabecos" || c.t === "defensas") return '<div class="w ber-w" data-bw="'+c.t+'"></div>';
       if(c.t === "multi"){
         var sel = String(v).split(";").map(function(t){ return t.trim(); });
         return '<fieldset class="w cd-multi" data-km="'+c.k+'"><legend>'+esc(c.r)+'</legend>'+c.o.map(function(op){ return '<label class="cd-op"><input type="checkbox" value="'+esc(op)+'"'+(sel.indexOf(op) >= 0 ? " checked" : "")+(ro ? " disabled" : "")+'><span>'+esc(op)+'</span></label>'; }).join("")+'</fieldset>';
@@ -302,13 +388,16 @@ var SIS = (function(){
         ni.addEventListener("blur", function(){ if(ni.value.trim() && (!ci.value || ci.value === ult)){ ci.value = ult = sugCurto(ni.value); } });
       }
     }
+    var berco = ent === "bercos" ? bercoWidgets(dg, rec0, ro, j.itens) : null;
     function ler(){ var o = rec ? {id:rec.id} : {}; Array.prototype.forEach.call(dg.querySelectorAll("[data-k]"), function(f){ o[f.getAttribute("data-k")] = f.type === "checkbox" ? (f.checked ? "sim" : "nao") : f.value; });
       Array.prototype.forEach.call(dg.querySelectorAll("[data-km]"), function(g){ o[g.getAttribute("data-km")] = Array.prototype.map.call(g.querySelectorAll("input:checked"), function(i){ return i.value; }).join("; "); });
+      if(berco){ var bo = berco.ler(); Object.keys(bo).forEach(function(k){ o[k] = bo[k]; }); }
       return o; }
     function fim(r){ st.cache[ent] = r; dg.close(); if(st.item === ent) cadTela(ent); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var o = ler(), falta = d.cols.filter(function(c){ return c.req && !String(o[c.k] || "").trim(); })[0];
       if(falta){ say("cd-msg", "Preencha: " + falta.r + ".", true); return; }
+      var ev = berco && berco.valida(); if(ev){ say("cd-msg", ev, true); return; }
       $("cd-ok").disabled = true; say("cd-msg", "Salvando…");
       post({acao:"cad_salvar", ent:ent, registro:o}).then(function(r){ fim(r); toast("Salvo."); if(window.opqInvalida) opqInvalida(); }, function(e){ $("cd-ok").disabled = false; say("cd-msg", e.message, true); });
     };
