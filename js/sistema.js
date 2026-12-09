@@ -157,7 +157,6 @@ var SIS = (function(){
     if(c.t === "data"){ if(!v) return '<span class="cd-chip off">Sem data</span>'; var x = validade(v); return '<span class="cd-val">'+esc(v)+' <span class="cd-chip '+x.c+'">'+esc(x.t)+'</span></span>'; }
     if(c.t === "cabecos"){ var cs0 = String(v == null ? "" : v).split(/[\s,;]+/).filter(Boolean); return cs0.length ? '<span class="cd-tags">'+cs0.slice(0, 4).map(function(x){ return '<span class="cd-tag">'+esc(x)+'</span>'; }).join("")+(cs0.length > 4 ? '<span class="cd-tag">+'+(cs0.length - 4)+'</span>' : "")+'</span>' : "—"; }
     if(c.t === "defensas"){ var ds0 = []; try{ ds0 = JSON.parse(v || "[]"); }catch(e){} var mv0 = ds0.filter(function(x){ return x.c === "M"; }).length; return ds0.length ? ds0.length + (ds0.length === 1 ? " defensa" : " defensas") + (mv0 ? " · " + mv0 + (mv0 === 1 ? " móvel" : " móveis") : "") : "—"; }
-    if(st.item === "produtos" && c.k === "tipo") return v ? esc(nomeEmb(v)) + ' <span class="cd-chip off">' + esc(v) + '</span>' : "—";
     if(st.item === "produtos" && c.k === "ncm"){
       var cs = codigos(v); if(!cs.length) return '<span class="cd-chip warn">Sem NCM</span>';
       return '<span class="cd-tags">'+cs.slice(0, 2).map(function(x){ return '<span class="cd-tag">'+esc(fmtNcm(x))+'</span>'; }).join("")+(cs.length > 2 ? '<span class="cd-tag">+'+(cs.length - 2)+'</span>' : "")+'</span>';
@@ -173,9 +172,9 @@ var SIS = (function(){
       function(e){ if(st.item === ent) el.in.innerHTML = '<div class="cd-vazio"><b>Não foi possível abrir</b>'+esc(e.message)+'<div style="margin-top:12px"><button class="btn" type="button" id="cd-tent">Tentar de novo</button></div></div>', $("cd-tent").onclick = function(){ cadastro(ent); }; });
   }
   function cadTela(ent){
-    var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l; });
+    var j = st.cache[ent], d = j.def, cols = d.cols.filter(function(c){ return c.l && !(ent === "produtos" && c.k === "tipo"); });
     el.in.innerHTML = '<div class="cd-top"><input class="q" id="cd-q" type="search" placeholder="Buscar em '+esc(d.rot.toLowerCase())+'…" aria-label="Buscar" autocomplete="off" value="'+esc(st.busca)+'"><span class="n" id="cd-n"></span>'+(j.podeEditar ? '<button class="btn pri" id="cd-new" type="button">+ Novo '+esc(d.un)+'</button>' : "")+'</div><div id="cd-lista"></div>'+
-      (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
+      (ent === "produtos" ? '<p class="cd-note">Esta é a mesma lista usada nas embarcações. O tipo de carga (granel, big bag...) se escolhe na própria embarcação. Produto novo nasce de um NCM da tabela da Receita Federal e cada NCM pertence a um produto só. O nome não muda depois de criado, porque o histórico usa o nome. Produtos não são apagados: desmarque “Cadastro ativo” para tirar da lista.</p>' : "")+
       (ent === "bercos" || ent === "embalagens" ? '<p class="cd-note">Este cadastro ainda não alimenta o mapa nem a janela do Line-up: ele guarda os dados-base para os próximos módulos.</p>' : "");
     var q = $("cd-q");
     function lista(){
@@ -196,11 +195,11 @@ var SIS = (function(){
   function fmtNcm(c){ return c.length >= 6 ? c.slice(0, 4) + "." + c.slice(4, 6) + (c.length > 6 ? "." + c.slice(6) : "") : c; }   /* 17011400 -> 1701.14.00 · 283620 -> 2836.20 · 1701 -> 1701 */
   function codigos(v){ return String(v == null ? "" : v).split(/[\s,;]+/).map(function(x){ return x.replace(/\D/g, ""); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; }); }
 
-  /* ---------- formulário de Produtos: igual ao da janela da embarcação (NCM da Receita, tipo por extenso, grupo em lista) ---------- */
+  /* ---------- formulário de Produtos: igual ao da janela da embarcação (NCM da Receita, grupo em lista) ---------- */
   function formProduto(ent, id){
     var j = st.cache[ent], d = j.def, rec = id ? j.itens.filter(function(o){ return o.id === id; })[0] : null;
     if(id && !rec) return;
-    var ro = !j.podeEditar, r0 = rec || {nome:"", tipo:"", grupo:"", ncm:"", ativo:"sim"}, ncms = codigos(r0.ncm);
+    var ro = !j.podeEditar, r0 = rec || {nome:"", grupo:"", ncm:"", ativo:"sim"}, ncms = codigos(r0.ncm);
     var mapa = {}, outros = {}, exatos = {}, grupos = {};
     j.itens.forEach(function(o){
       var c = codigos(o.ncm); if(c.length) mapa[o.nome] = c; if(o.grupo) grupos[o.grupo] = 1;
@@ -208,13 +207,11 @@ var SIS = (function(){
       if(c.length) outros[o.nome] = c; c.forEach(function(x){ if(x.length === 8) exatos[x] = o.nome; });
     });
     var gl = Object.keys(grupos).sort(), gAtual = r0.grupo || "";
-    var tp = '<option value="">Sem tipo padrão</option>' + EMBS.map(function(m){ return '<option value="'+m[1]+'"'+(m[1] === r0.tipo ? " selected" : "")+'>'+esc(m[0]+" ("+m[1]+")")+'</option>'; }).join("");
     var gp = '<option value="">Sem grupo</option>' + gl.map(function(g){ return '<option value="'+esc(g)+'"'+(g === gAtual ? " selected" : "")+'>'+esc(g)+'</option>'; }).join("") + (ro ? "" : '<option value="__novo">+ Novo grupo…</option>');
     var dg = dlg('<h2>'+(rec ? "Editar" : "Novo")+' produto</h2><div class="fg">'+
       '<label class="w"><span>Nome curto <small>(é o que o público vê)</small>'+(rec ? "" : " *")+'</span><input data-k="nome" maxlength="40" autocomplete="off" placeholder="Ex.: Sulfato de amônio" value="'+esc(r0.nome)+'"'+(ro || rec ? " disabled" : "")+'></label>'+
-      (rec ? '<small class="pr-dica">O nome não pode ser trocado: o histórico das embarcações usa o nome.</small>' : '<small class="pr-dica">Um produto de cada vez. Sem sacos, granel ou big bag no nome: isso vai no tipo de carga.</small>')+
-      '<label><span>Tipo de carga padrão</span><select data-k="tipo"'+(ro ? " disabled" : "")+'>'+tp+'</select></label>'+
-      '<label><span>Grupo <small>(opcional)</small></span><select id="pr-g"'+(ro ? " disabled" : "")+'>'+gp+'</select></label>'+
+      (rec ? '<small class="pr-dica">O nome não pode ser trocado: o histórico das embarcações usa o nome.</small>' : '<small class="pr-dica">Um produto de cada vez. Sem sacos, granel ou big bag no nome.</small>')+
+      '<label class="w"><span>Grupo <small>(opcional)</small></span><select id="pr-g"'+(ro ? " disabled" : "")+'>'+gp+'</select></label>'+
       '<label class="w" id="pr-gn" hidden><span>Nome do novo grupo</span><input id="pr-gni" maxlength="40" autocomplete="off" placeholder="Ex.: FERTILIZANTE"></label>'+
       '<div class="pr-w ncm-w"><span class="ncm-lab">NCM <small>(Receita Federal'+(rec ? "" : " · pelo menos um")+')</small></span><div class="pr-chips" id="pr-chips"></div>'+
       (ro ? "" : '<input class="ncm-in" id="pr-q" autocomplete="off" maxlength="60" placeholder="Digite o nome ou o código. Ex.: açúcar, 1701"><div class="ncm-res" id="pr-res" hidden></div>')+'</div>'+
@@ -258,7 +255,7 @@ var SIS = (function(){
     function fim(r){ st.cache[ent] = r; if(r.produtos && typeof catalogoAplicar === "function") catalogoAplicar(r.produtos); dg.close(); if(st.item === ent) cadTela(ent); }
     if($("cd-ok")) $("cd-ok").onclick = function(){
       var g = sg.value === "__novo" ? dg.querySelector("#pr-gni").value.trim() : sg.value;
-      var o = {nome:nomeIn.value.trim(), tipo:dg.querySelector('[data-k="tipo"]').value, grupo:g, ncm:ncms.join(", ")};
+      var o = {nome:nomeIn.value.trim(), grupo:g, ncm:ncms.join(", ")};
       if(rec){ o.id = rec.id; o.ativo = dg.querySelector('[data-k="ativo"]').checked ? "sim" : "nao"; }
       if(!o.nome){ say("cd-msg", "Preencha o nome do produto.", true); nomeIn.focus(); return; }
       if(!rec && !ncms.length){ say("cd-msg", "Escolha pelo menos um NCM: produto novo só nasce de um NCM da Receita Federal.", true); q.focus(); return; }

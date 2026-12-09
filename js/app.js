@@ -110,7 +110,7 @@ var PROD_TIPO = {}, PROD_NCM = {}, PROD_GRUPO = {};   /* PROD_GRUPO: grupo (opci
 function catalogoAplicar(lista){   /* a lista fechada de produtos vem do servidor a cada leitura de quem entrou; sem ela vale a lista acima */
   if(!lista || !lista.length) return;
   PRODUTOS_PADRAO = lista.map(function(x){ return x.nome; }); PROD_TIPO = {}; PROD_NCM = {}; PROD_GRUPO = {};
-  lista.forEach(function(x){ if(x.grupo) PROD_GRUPO[x.nome] = x.grupo; if(x.tipo) PROD_TIPO[x.nome] = x.tipo; if(x.ncm && x.ncm.length) PROD_NCM[x.nome] = x.ncm; });
+  lista.forEach(function(x){ if(x.grupo) PROD_GRUPO[x.nome] = x.grupo; if(x.ncm && x.ncm.length) PROD_NCM[x.nome] = x.ncm; });
 }
 function embNorm(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
 function embStem(s){ return embNorm(s).replace(/(ES|S)$/, ""); }

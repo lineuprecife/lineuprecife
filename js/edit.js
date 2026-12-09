@@ -854,11 +854,10 @@ function abrirForm(cfg){
     if(calc) l.t = qtdFmt(String(Math.round(u * pu * 1000) / 1000).replace(".", ","));
     if(box){ box.readOnly = calc; if(calc) box.value = l.t; }
   }
-  /* tipo de carga padrão do produto (o que a aba PRODUTOS diz; combustível = granel líquido; contêiner = contêiner). Só preenche se estiver vazio. */
+  /* tipo de carga sugerido: combustível = granel líquido; contêiner = contêiner. Só preenche se estiver vazio. */
   function tipoPadraoLinha(l){
     if(l.e.length) return false;
-    var sg = PROD_TIPO[l.p], ix = sg ? EMBS.map(function(m){ return m[1]; }).indexOf(sg) : -1;
-    if(ix >= 0) l.e = [ix]; else if(ehCombustivel(l.p)) l.e = [EMB_GL]; else if(/^CONT[EÊ]INER/i.test(l.p)) l.e = [EMB_CT]; else return false;
+    if(ehCombustivel(l.p)) l.e = [EMB_GL]; else if(/^CONT[EÊ]INER/i.test(l.p)) l.e = [EMB_CT]; else return false;
     return true;
   }
   /* ---- NCM (Receita Federal): busca por nome ou código, dentro de cada produto ---- */
@@ -915,14 +914,13 @@ function abrirForm(cfg){
     return h;
   }
   function novoPainel(l, i){   /* NCM que ainda não tem nome no line-up: dá um nome curto (é o que o público vê); o NCM e a descrição oficial ficam guardados */
-    var it = NCM.item(l.nnNcm), tp = '<option value="">Tipo de carga (opcional)…</option>' + EMBS.map(function(m){ return '<option value="'+m[1]+'">'+esc(m[0]+" ("+m[1]+")")+'</option>'; }).join("");
+    var it = NCM.item(l.nnNcm);
     var gs = {}; Object.keys(PROD_GRUPO).forEach(function(k){ gs[PROD_GRUPO[k]] = 1; });
     var gp = '<option value="">Sem grupo</option>' + Object.keys(gs).sort().map(function(g){ return '<option value="'+esc(g)+'">'+esc(g)+'</option>'; }).join("");
     return '<div class="ln-novo" data-i="'+i+'"><strong>Nome deste NCM no line-up</strong>'+
       '<div class="ncm-chip"><b>'+esc(NCM.fmt(l.nnNcm))+'</b><span>'+esc(it ? NCM.rotulo(it) : "")+'</span></div>'+
       '<label class="ln-nl"><span>Nome curto <small>(é o que o público vê)</small></span><input class="ln-nn" data-i="'+i+'" maxlength="40" autocomplete="off" placeholder="Ex.: Sulfato de amônio" value="'+esc(l.nn || "")+'"></label>'+
-      '<small>Um produto de cada vez. Sem sacos, granel ou big bag no nome: isso vai no tipo de carga.</small>'+
-      '<select class="ln-nt" data-i="'+i+'" aria-label="Tipo de carga padrão">'+tp+'</select>'+
+      '<small>Um produto de cada vez. Sem sacos, granel ou big bag no nome.</small>'+
       '<select class="ln-ng" data-i="'+i+'" aria-label="Grupo">'+gp+'</select>'+
       '<div class="ln-na"><button type="button" class="cg-add" data-nok="'+i+'">Cadastrar e usar</button><button type="button" class="ln-nc" data-nx="'+i+'">Cancelar</button></div>'+
       '<small class="msg bad ln-nmsg" data-i="'+i+'"></small></div>';
@@ -1080,11 +1078,10 @@ function abrirForm(cfg){
       if(ncmX){ var lx = LIN[+ncmX.getAttribute("data-ncmx")]; if(lx){ lx.n = ""; lx.nq = ""; lnDraw(); lnSync(); sujo = true; var ni = lnBox.querySelector('.ncm-in[data-i="'+ncmX.getAttribute("data-ncmx")+'"]'); if(ni) ni.focus(); } return; }
       if(nx){ var lc = LIN[+nx.getAttribute("data-nx")]; if(lc){ lc.novo = false; lnDraw(); } return; }
       if(nok){
-        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], pn = lnBox.querySelector(".ln-novo"), nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", tipo = (lnBox.querySelector('.ln-nt[data-i="'+ik+'"]') || {}).value || "", grupo = (lnBox.querySelector('.ln-ng[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
+        var ik = +nok.getAttribute("data-nok"), lk = LIN[ik], pn = lnBox.querySelector(".ln-novo"), nome = (lnBox.querySelector('.ln-nn[data-i="'+ik+'"]') || {}).value || "", grupo = (lnBox.querySelector('.ln-ng[data-i="'+ik+'"]') || {}).value || "", mg = lnBox.querySelector('.ln-nmsg[data-i="'+ik+'"]');
         if(!lk) return; nok.disabled = true; if(mg) mg.textContent = "";
-        post({acao:"produto_novo", nome:nome, tipo:tipo, grupo:grupo, ncm:lk.nnNcm || ""}).then(function(j){
+        post({acao:"produto_novo", nome:nome, grupo:grupo, ncm:lk.nnNcm || ""}).then(function(j){
           catalogoAplicar(j.produtos); lk.p = j.nome; lk.novo = false; lk.nn = ""; lk.nnNcm = "";
-          var ix2 = PROD_TIPO[j.nome] ? EMBS.map(function(m){ return m[1]; }).indexOf(PROD_TIPO[j.nome]) : -1; if(!lk.e.length && ix2 >= 0) lk.e = [ix2];
           lnDraw(); lnSync(); sujo = true; toast("Produto " + j.nome + " cadastrado na lista.");
         }, function(er){ nok.disabled = false; if(mg) mg.textContent = er.message; });
         return;
