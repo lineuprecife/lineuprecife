@@ -322,6 +322,7 @@ function refreshApi(){
     if(typeof linksAplicar === "function") linksAplicar(j.links);   /* atalhos do rodapé (Acesso rápido) */
     if(typeof catalogoAplicar === "function") catalogoAplicar(j.produtos);   /* lista fechada de produtos */
     if(typeof catalogoPortosAplicar === "function") catalogoPortosAplicar(j.portos);   /* lista fechada de portos */
+    if(typeof bercosAplicar === "function") bercosAplicar(j.bercos);   /* cabeços e defensas de cada berço (mapa ampliado) */
     var by = {rascunhos:[], previstos:[], fundeados:[], atracados:[], desatracados:[]}, lim = Date.now() - (CONFIG.diasDesatracados || 7) * 864e5;
     (j.navios || []).forEach(function(r){
       var sit = SITS.filter(function(x){ return x[1] === r.situacao; })[0]; if(!sit) return;
