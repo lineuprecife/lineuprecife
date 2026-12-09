@@ -416,7 +416,6 @@ var SIS = (function(){
   function fechar(){ abrir("operacional", "lineup"); }
   /* chamados por edit.js */
   function entrou(){
-    if(window.Comunicado) Comunicado.reabrir();   /* o Comunicado Importante volta a aparecer ao entrar no sistema */
     var v = ""; try{ v = sessionStorage.getItem("lu_sis") || ""; }catch(x){}
     if(v === "lineup") v = "operacional|lineup";   /* valor das versões anteriores */
     var p = v.split("|"), x = p[0] && sec(p[0]);

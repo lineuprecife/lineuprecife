@@ -1,8 +1,8 @@
 /* Comunicado Importante em janela de destaque.
-   · Aparece sozinho quando há comunicado: ao abrir o Line-up e de novo ao entrar no sistema (login ou recarregar a página).
-   · Fecha só no botão "Entendi" (ou na tecla Esc). Fechado, não volta a cada atualização dos dados:
-     só reaparece se o texto mudar, ou ao entrar no sistema.
-   · app.js chama Comunicado.mostrar(lista de textos) a cada leitura; sistema.js chama Comunicado.reabrir() ao entrar. */
+   · Aparece sozinho quando há comunicado, ao abrir o Line-up.
+   · Fecha só no botão "Entendi" (ou na tecla Esc). Fechado, não volta a cada atualização dos dados
+     nem ao entrar no sistema: só reaparece se o texto mudar (ou em uma nova sessão do navegador).
+   · app.js chama Comunicado.mostrar(lista de textos) a cada leitura. */
 (function(){
   var KEY = "lu_comunicado", el = null, aberto = false, textoAtual = "", ultimoFoco = null, trava = "";
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -46,7 +46,6 @@
       if(!txt){ if(aberto){ aberto = true; fecha(); } marca(""); return; }   /* o comunicado foi retirado */
       if(aberto){ if(txt !== textoAtual) abre(txt); return; }
       if(lido() !== txt) abre(txt);
-    },
-    reabrir: function(){ marca(""); }   /* ao entrar no sistema o comunicado volta a aparecer, uma vez */
+    }
   };
 })();
