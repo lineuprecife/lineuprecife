@@ -486,9 +486,25 @@ function lista_(publico, dias, u) {
     Object.keys(a).forEach(function (k) { if (a[k] === '' || a[k] == null) delete a[k]; });   /* menos dados trafegando */
     navios.push(a);
   });
-  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true)};
+  return {ok: true, aviso: d.aviso.texto, atualizado: (function (m) { return m > 0 ? Utilities.formatDate(new Date(m), 'America/Recife', 'dd/MM/yyyy HH:mm') : ''; })   /* hora de Brasília, qualquer que seja o fuso configurado na planilha */(Math.max(ult.em ? +new Date(ult.em) || 0 : 0, ultAlt)), responsavel: responsavel_(ult), navios: navios, links: linksLer_(), produtos: publico ? undefined : catalogo_(true), portos: publico ? undefined : portosCatalogo_(true), bercos: bercosPublicos_()};
 }
 /* Responsável pelo preenchimento (cabeçalho da página): o último usuário que mexeu no sistema, com os contatos atuais da aba USUARIOS. */
+/* Estrutura física dos berços, PÚBLICA: cabeços (na ordem do cais) e defensas (fixas ou móveis) cadastrados em Cadastros > Berços.
+   Não cria a aba se ela não existir (a leitura pública não escreve nada na planilha). */
+function bercosPublicos_() {
+  var out = [];
+  try {
+    if (!ss_().getSheetByName(cadDef_('bercos').aba)) return out;
+    cadItens_('bercos').forEach(function (o) {
+      if (o.ativo === 'nao') return;
+      var c = String(o.cabecos || '').split(/[\s,;]+/).filter(Boolean), d = [];
+      try { d = o.defensas ? JSON.parse(o.defensas) : []; } catch (e) { d = []; }
+      if (!c.length && !d.length) return;
+      out.push({n: String(o.nome), l: o.comp === '' || o.comp == null ? '' : o.comp, c: c, d: d.map(function (x) { return {t: x.t, c: x.c, p: x.p, o: x.o}; })});
+    });
+  } catch (e) { }
+  return out;
+}
 function responsavel_(ult) {
   if (!ult || !ult.nome) return null;
   var all = usuarios_(), u = ult.login ? all[ult.login] : null;
